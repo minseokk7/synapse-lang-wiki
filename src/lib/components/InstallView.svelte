@@ -199,7 +199,7 @@ snc hash .\\snc.exe`}
       <div class="rounded-lg border border-white/10 bg-[var(--bg-panel)] p-6">
         <div class="gestalt-sublabel font-mono text-[var(--ok)]">NEXT STEP</div>
         <h2 class="mt-1.5 mb-2 text-lg font-semibold text-white/95">
-          {wikiStore.locale === 'ko' ? '설치 후 첫 3분 워크플로우' : 'First 3 Minutes After Install'}
+          {wikiStore.locale === 'ko' ? '설치 후 검증 워크플로우' : 'Post-Install Verification'}
         </h2>
         <p class="mt-0 mb-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
           {wikiStore.locale === 'ko'

@@ -47,7 +47,7 @@
                 wikiStore.navigate('tour');
               }}
             >
-              {wikiStore.locale === 'ko' ? '15분 투어' : '15-Minute Tour'}
+              {wikiStore.locale === 'ko' ? '빠른 시작' : 'Quickstart'}
             </a>
           </li>
           <li>

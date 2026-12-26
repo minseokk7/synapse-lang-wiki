@@ -161,16 +161,16 @@ export const GETTING_STARTED_ARTICLES: readonly WikiArticle[] = [
   {
     slug: 'tour',
     category: 'start',
-    badge: { ko: '15분 투어', en: '15-Minute Tour' },
+    badge: { ko: '빠른 시작', en: 'Quickstart' },
     title: {
-      ko: '15분 만에 끝내는 Synapse Lang 투어',
-      en: 'A 15-Minute Tour of Synapse Lang'
+      ko: '빠른 시작 가이드',
+      en: 'Quickstart Guide'
     },
     summary: {
       ko: 'Hello World부터 불변 바인딩, 함수와 능력 이펙트, 구조체·열거형·패턴 매칭, Zero-Lifetime 소유권(`let own`/`defer`/`region`), 그리고 AOT·VM 이중 실행까지 5단계로 익힙니다.',
       en: 'Learn Synapse Lang in 5 progressive steps: Hello World, bindings & capability effects, structs/enums/match, zero-lifetime ownership (`let own`/`defer`/`region`), and dual AOT + VM execution.'
     },
-    keywords: ['tour', 'tutorial', 'hello world', 'learn', 'beginner', '입문', '튜토리얼', '기초'],
+    keywords: ['quickstart', 'tour', 'tutorial', 'hello world', 'learn', 'getting started', '빠른 시작', '입문', '튜토리얼'],
     sections: [
       {
         id: 'step-1-hello',

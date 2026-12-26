@@ -134,8 +134,8 @@ export const UI_LABELS = {
   },
   searchButton: { ko: '검색', en: 'Search' },
   searchEmpty: {
-    ko: '일치하는 항목이 없습니다. 다른 키워드(예: tour, vm, island, f64_fma, E90, docker)로 검색해 보세요.',
-    en: 'No matches found. Try keywords like tour, vm, island, f64_fma, E90, or docker.'
+    ko: '일치하는 항목이 없습니다. 다른 키워드(예: quickstart, vm, island, f64_fma, E90, docker)로 검색해 보세요.',
+    en: 'No matches found. Try keywords like quickstart, vm, island, f64_fma, E90, or docker.'
   },
   searchHint: {
     ko: '방향키로 이동 · Enter로 열기 · Esc로 닫기',
@@ -166,7 +166,7 @@ export const UI_LABELS = {
     ko: 'Cargo·Rust·LLVM·MSVC 의존성 0% — AOT 네이티브 컴파일러와 프로덕션 바이트코드 VM 인터프리터를 단일 바이너리에 통합한 자가 호스팅 시스템 프로그래밍 언어',
     en: 'Zero-dependency self-hosting systems programming language uniting an AOT native compiler and a production bytecode VM interpreter in one binary'
   },
-  homeStartBtn: { ko: '15분 투어 시작하기', en: 'Start 15-Min Tour' },
+  homeStartBtn: { ko: '빠른 시작', en: 'Get Started' },
   homeInstallBtn: { ko: '설치하기', en: 'Install snc' },
   homeDocsBtn: { ko: '공식 문서 보기', en: 'Read Docs' },
   homeInstallLabel: { ko: '1줄 설치 (관리자 권한 불필요)', en: 'One-Line Install (No Admin)' },
