@@ -4,6 +4,7 @@ import { HUB_ROUTES_META } from '../src/lib/config/routes';
 import { RELEASE_ASSETS, SITE_CONFIG, TOP_NAV_ITEMS } from '../src/lib/config/site';
 import { WIKI_ARTICLES } from '../src/lib/data/articles';
 import { EXAMPLE_SHOWCASES } from '../src/lib/data/examples';
+import { PLAYGROUND_PRESETS } from '../src/lib/data/playgroundPresets';
 import type { ContentBlock, WikiArticle } from '../src/lib/types/wiki';
 
 interface PrerenderTarget {
@@ -67,6 +68,14 @@ function buildHubStaticBody(key: keyof typeof HUB_ROUTES_META): string {
     (a) =>
       `<li><a href="/docs/${escapeHtmlAttr(a.slug)}">${escapeHtmlText(a.title.en)} — ${escapeHtmlText(a.title.ko)}</a></li>`
   ).join('');
+
+  if (key === 'playground') {
+    const presetItems = PLAYGROUND_PRESETS.map(
+      (p) =>
+        `<li><strong>${escapeHtmlText(p.label.en)} (${escapeHtmlText(p.label.ko)})</strong>: ${escapeHtmlText(p.description.en)}</li>`
+    ).join('');
+    return `${renderTopNavHtml()}<main><h1>${escapeHtmlText(meta.title.en)}</h1><p>${escapeHtmlText(meta.description.ko)}</p><p>${escapeHtmlText(meta.description.en)}</p><section><h2>Interactive Browser WASM Presets</h2><ul>${presetItems}</ul><p><a href="${escapeHtmlAttr(SITE_CONFIG.links.codespaces)}">Open full CLI environment in GitHub Codespaces</a></p></section></main>`;
+  }
 
   if (key === 'install') {
     const assetItems = RELEASE_ASSETS.map(

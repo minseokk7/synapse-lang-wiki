@@ -1,6 +1,6 @@
 export type Locale = 'ko' | 'en';
 
-export type PageKind = 'home' | 'install' | 'benchmarks' | 'examples' | 'docs';
+export type PageKind = 'home' | 'playground' | 'install' | 'benchmarks' | 'examples' | 'docs';
 
 export interface LocalizedText {
   readonly ko: string;

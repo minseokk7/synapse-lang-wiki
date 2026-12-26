@@ -57,6 +57,12 @@ function buildIndex(): readonly IndexedDocument[] {
     readonly badgeEn: string;
   }[] = [
     {
+      key: 'playground',
+      keywords: 'playground wasm sandbox run try online codespaces editor verify 플레이그라운드 실행 웹어셈블리 코드스페이스',
+      badgeKo: '플레이그라운드',
+      badgeEn: 'Playground'
+    },
+    {
       key: 'install',
       keywords: 'install download setup scoop bun npm powershell curl sha256 vscode open-vsx 설치 다운로드',
       badgeKo: '설치 허브',
@@ -188,7 +194,9 @@ export function searchWiki(rawQuery: string, locale: Locale): readonly SearchHit
   const query = rawQuery.trim().toLowerCase();
 
   if (!query) {
-    const featuredHubs: SearchHit[] = (['install', 'benchmarks', 'examples'] as const).map(
+    const featuredHubs: SearchHit[] = (
+      ['playground', 'install', 'benchmarks', 'examples'] as const
+    ).map(
       (key, idx) => {
         const meta = HUB_ROUTES_META[key];
         return {

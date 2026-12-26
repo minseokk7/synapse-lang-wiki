@@ -40,6 +40,18 @@
         <ul class="m-0 list-none space-y-2 p-0 text-xs">
           <li>
             <a
+              href="/playground"
+              class="text-white/60 no-underline hover:text-white"
+              onclick={(e) => {
+                e.preventDefault();
+                wikiStore.navigatePath('/playground');
+              }}
+            >
+              {wikiStore.locale === 'ko' ? '플레이그라운드 (WASM)' : 'Playground (WASM)'}
+            </a>
+          </li>
+          <li>
+            <a
               href="/docs/tour"
               class="text-white/60 no-underline hover:text-white"
               onclick={(e) => {
@@ -158,6 +170,16 @@
               class="text-white/60 no-underline hover:text-white"
             >
               GitHub ↗
+            </a>
+          </li>
+          <li>
+            <a
+              href={SITE_CONFIG.links.codespaces}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-white/60 no-underline hover:text-white"
+            >
+              GitHub Codespaces ↗
             </a>
           </li>
           <li>

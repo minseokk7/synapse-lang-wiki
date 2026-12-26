@@ -21,6 +21,18 @@ export const HUB_ROUTES_META: Readonly<Record<Exclude<PageKind, 'docs'>, RouteSe
     },
     schemaType: 'SoftwareApplication'
   },
+  playground: {
+    path: '/playground',
+    title: {
+      ko: '브라우저 WASM 플레이그라운드 — Synapse Lang',
+      en: 'Browser WASM Playground — Synapse Lang'
+    },
+    description: {
+      ko: '설치 없이 브라우저에서 바로 실행하는 Synapse Lang WebAssembly 플레이그라운드. 정적 Micro-TCB 검증, OWN-ISLAND, SMT 계약, 격리 힙 UAF 샌드박스, 50,000 깊이 TCO와 Q16.16 SNN을 100% 클라이언트에서 체험하세요.',
+      en: 'Zero-install client-side Synapse Lang WebAssembly Playground. Run Micro-TCB static verification, OWN-ISLAND, SMT contracts, quarantined heap UAF sandbox, 50k-depth TCO, and Q16.16 SNN directly in your browser.'
+    },
+    schemaType: 'SoftwareApplication'
+  },
   install: {
     path: '/install',
     title: {

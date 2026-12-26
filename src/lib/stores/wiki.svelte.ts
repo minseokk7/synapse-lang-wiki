@@ -47,6 +47,17 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     };
   }
 
+  if (cleanPath === 'playground') {
+    const isCodeHash = hash.startsWith('code=');
+    return {
+      pageKind: 'playground',
+      slug: SITE_CONFIG.defaultSlug,
+      sectionId: hash && !isCodeHash ? hash : null,
+      canonicalPath: '/playground',
+      redirected: false
+    };
+  }
+
   if (cleanPath === 'install') {
     return {
       pageKind: 'install',

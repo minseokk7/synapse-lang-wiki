@@ -1,0 +1,248 @@
+import type { LocalizedText } from '../types/wiki';
+
+export interface PlaygroundPreset {
+  readonly id: string;
+  readonly label: LocalizedText;
+  readonly description: LocalizedText;
+  readonly defaultMode: 'run' | 'verify';
+  readonly code: string;
+}
+
+export const PLAYGROUND_PRESETS: readonly PlaygroundPreset[] = [
+  {
+    id: 'quickstart',
+    label: { ko: '빠른 시작 · #[cfg(vm)]', en: 'Quickstart · #[cfg(vm)]' },
+    description: {
+      ko: '엔진 조건부 컴파일(#[cfg(vm)]/#[cfg(aot)]), let own 자동 해제, defer, 능력 이펙트 기본 예제',
+      en: 'Engine conditional compilation (#[cfg(vm)]/#[cfg(aot)]), let own RAII cleanup, defer, and capability effects.'
+    },
+    defaultMode: 'run',
+    code: `// 브라우저 WebAssembly 샌드박스에서 설치 없이 바로 실행됩니다!
+#[cfg(vm)]
+fn engine_name() -> str effects { pure } {
+  return "synapse-wasm-vm";
+}
+
+#[cfg(aot)]
+fn engine_name() -> str effects { pure } {
+  return "synapse-aot-native";
+}
+
+fn sum_range(limit: i64) -> i64
+  requires { limit >= 0 }
+  ensures { result >= 0 }
+  effects { pure }
+{
+  let mut acc = 0;
+  let mut i = 1;
+  while i <= limit invariant { i >= 1 && acc >= 0 } {
+    acc = acc + i;
+    i = i + 1;
+  }
+  return acc;
+}
+
+pub fn main() -> i64 effects { io, mem } {
+  // let own 은 스코프 종료 시 RAII로 자동 해제됩니다 (--leak-fail 통과!)
+  let own buf = mem_alloc(32);
+  mem_set_i64(buf, 0, sum_range(100));
+
+  println("Hello from Synapse Lang (Browser WASM)!");
+  print_str("Engine: ");
+  println(engine_name());
+  print_str("sum(1..100) = ");
+  print_i64(mem_get_i64(buf, 0));
+  return 0;
+}`
+  },
+  {
+    id: 'smt-security',
+    label: { ko: 'SMT 계약 · Secret/Tainted', en: 'SMT · Secret/Tainted' },
+    description: {
+      ko: 'requires/ensures 계약 검증과 Tainted 살균 · Secret 출력 차단(E82) 테스트',
+      en: 'Runtime & static contract checks with Tainted sanitization and Secret output isolation (E82).'
+    },
+    defaultMode: 'run',
+    code: `use std.sanitize;
+
+fn safe_ratio(total: i64, count: i64) -> i64
+  requires { total >= 0 && count > 0 }
+  ensures { result >= 0 && result <= total }
+  effects { pure }
+{
+  return total / count;
+}
+
+fn handle_request(raw_id: Tainted<i64>, api_secret: Secret<i64>) -> i64 effects { io, mem } {
+  // 1) Tainted 입력은 살균 함수를 거쳐 Trusted로 승격해야 합니다
+  let clean_id: Trusted<i64> = sanitize_i32(raw_id, 1, 100);
+  let ratio = safe_ratio(clean_id * 84, 2);
+
+  // 2) 아래 줄의 주석을 풀고 실행하면 정적 보안 오류 E82(SN-SEC-002)가 즉시 차단합니다!
+  // print_i64(api_secret);
+
+  print_str("Verified safe_ratio = ");
+  print_i64(ratio);
+  return 0;
+}
+
+pub fn main() -> i64 effects { io, mem } {
+  return handle_request(1, 987654321);
+}`
+  },
+  {
+    id: 'own-island',
+    label: { ko: 'OWN-ISLAND · freeze()', en: 'OWN-ISLAND · freeze()' },
+    description: {
+      ko: 'Tier 2 Owned Island 순환 그래프 구축 + Tier 4 freeze() 동결 공유 + E91 정적 가드',
+      en: 'Tier 2 Owned Island cyclic graph + Tier 4 freeze() read-only sharing + E91 compile-time guard.'
+    },
+    defaultMode: 'run',
+    code: `use std.island;
+
+pub fn main() -> i64 effects { io, mem } {
+  let isl = island_new(8192);
+
+  // 순환 고리 A -> B -> C -> A 구축 (헤더 오버헤드 0B)
+  let a = island_alloc(isl, 24);
+  let b = island_alloc(isl, 24);
+  let c = island_alloc(isl, 24);
+
+  mem_set_i64(a, 0, 100); mem_set_i64(a, 1, b);
+  mem_set_i64(b, 0, 200); mem_set_i64(b, 1, c);
+  mem_set_i64(c, 0, 300); mem_set_i64(c, 1, a);
+
+  // Tier 4 동결: 이후 가변 할당 시도 시 컴파일 오류 E91 차단!
+  freeze(isl);
+  // 아래 줄 주석을 해제하면 E91 (E_OWN_FROZEN_MUTATE)이 발생합니다:
+  // let illegal = island_alloc(isl, 16);
+
+  let next_b = mem_get_i64(a, 1);
+  let next_c = mem_get_i64(next_b, 1);
+  let back_a = mem_get_i64(next_c, 1);
+  assert(back_a == a);
+
+  let total = mem_get_i64(a, 0) + mem_get_i64(next_b, 0) + mem_get_i64(next_c, 0);
+  print_str("Frozen cyclic sum = ");
+  print_i64(total);
+
+  // 원자 참조 카운트 복제 및 O(1) 일괄 증발
+  let shared = island_share_clone(isl);
+  island_share_release(shared);
+  island_share_release(isl);
+  return 0;
+}`
+  },
+  {
+    id: 'sandbox-uaf',
+    label: { ko: '샌드박스 트랩 (UAF 107)', en: 'Sandbox Trap (UAF 107)' },
+    description: {
+      ko: '지연 해제 격리 힙이 Use-After-Free(107)의 할당 줄·해제 줄을 정밀 탐지하는 데모',
+      en: 'Demonstrates quarantined delayed-free heap catching Use-After-Free (107) with exact alloc/free lines.'
+    },
+    defaultMode: 'run',
+    code: `// 세대 격리 힙 샌드박스 메모리 안전성 데모
+// 실행 시 Use-After-Free(exitCode=107, E_VM_UAF)가 할당/해제 줄 번호와 함께 차단됩니다.
+pub fn main() -> i64 effects { io, mem } {
+  let ptr = mem_alloc(32);
+  mem_set_i64(ptr, 0, 42);
+  print_str("Before free: ");
+  print_i64(mem_get_i64(ptr, 0));
+
+  mem_free(ptr);
+
+  // 이미 해제된 포인터 역참조 -> E_VM_UAF (107) 트랩 발생!
+  // (이 줄을 제거하면 정상 종료 exit=0 됩니다)
+  let bad = mem_get_i64(ptr, 0);
+  print_i64(bad);
+  return 0;
+}`
+  },
+  {
+    id: 'tco-closures',
+    label: { ko: '5만 깊이 TCO · 클로저 · match', en: '50k TCO · Closures · match' },
+    description: {
+      ko: 'O(1) 꼬리 재귀 최적화(50,000 깊이), 렉시컬 캡처 클로저, enum/match 망라성 검증',
+      en: 'O(1) tail-call recursion (50,000 depth), lexical capture closures, and exhaustive enum/match.'
+    },
+    defaultMode: 'run',
+    code: `enum Op {
+  Scale(i64),
+  Shift(i64, i64),
+  Reset,
+}
+
+fn tail_sum(n: i64, acc: i64) -> i64 effects { pure } {
+  if n <= 0 { return acc; }
+  // O(1) 꼬리 호출 최적화로 50,000 깊이도 스택 오버플로우 없이 실행
+  return tail_sum(n - 1, acc + n);
+}
+
+fn apply_op(op: Op, base: i64) -> i64 effects { pure } {
+  let mut out = 0;
+  match op {
+    Op::Scale(k) => { out = base * k; },
+    Op::Shift(a, b) => { out = base + a + b; },
+    Op::Reset => { out = 0; },
+  }
+  return out;
+}
+
+pub fn main() -> i64 effects { io } {
+  let factor = 10;
+  let bias = 7;
+  let affine = |a, b| a * factor + b + bias;
+
+  print_str("tail_sum(50000) = ");
+  print_i64(tail_sum(50000, 0));
+
+  print_str("closure affine(3, 5) = ");
+  print_i64(affine(3, 5));
+
+  print_str("match Op::Shift = ");
+  print_i64(apply_op(Op::Shift(10, 20), 12));
+  return 0;
+}`
+  },
+  {
+    id: 'snn-q16',
+    label: { ko: 'Q16.16 SNN 뉴런 시뮬레이션', en: 'Q16.16 SNN Neuron Sim' },
+    description: {
+      ko: '부동소수점 오차 없는 순수 정수 Q16.16 결정론 LIF 스파이킹 뉴런 시뮬레이션',
+      en: 'Bit-exact pure-integer Q16.16 deterministic LIF spiking neuron simulation.'
+    },
+    defaultMode: 'run',
+    code: `// 순수 정수 Q16.16 결정론 LIF 스파이킹 뉴런 (1.0 = 65536)
+const Q_ONE: i64 = 65536;
+const DECAY_Q16: i64 = 52429;   // 0.80 in Q16.16
+const THRESH_Q16: i64 = 65536;  // 1.00 firing threshold
+
+fn lif_step(v_mem: i64, input_q16: i64) -> i64 effects { pure } {
+  // 막전위 감쇠 + 입력 시냅스 전류 적분 (비트 시프트 결정론 연산)
+  let decayed = sar(v_mem * DECAY_Q16, 16);
+  return decayed + input_q16;
+}
+
+pub fn main() -> i64 effects { io } {
+  let mut v = 0;
+  let mut spikes = 0;
+  let mut t = 0;
+
+  while t < 16 {
+    let input = if (t % 3) == 0 { 32768 } else { 19661 }; // 0.50 or 0.30
+    v = lif_step(v, input);
+    if v >= THRESH_Q16 {
+      spikes = spikes + 1;
+      v = v - THRESH_Q16; // soft reset
+      print_str("SPIKE @ t=");
+      print_i64(t);
+    }
+    t = t + 1;
+  }
+
+  print_str("Total Q16.16 spikes = ");
+  print_i64(spikes);
+  return 0;
+}`
+  }
+];

@@ -53,7 +53,7 @@
           <a
             href={item.path}
             class={[
-              'dsp-btn relative inline-flex h-8 items-center rounded-md px-3 text-[0.84rem] font-medium no-underline',
+              'dsp-btn relative inline-flex h-8 items-center rounded-md px-2.5 text-[0.84rem] font-medium whitespace-nowrap no-underline lg:px-3',
               wikiStore.pageKind === item.id
                 ? 'bg-white/[0.08] text-white'
                 : 'text-white/62 hover:bg-white/[0.04] hover:text-white/92'

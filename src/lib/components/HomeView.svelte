@@ -344,6 +344,15 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
 
             <button
               type="button"
+              class="dsp-btn inline-flex h-10 items-center gap-2 rounded-md border border-[var(--accent-border)] bg-[var(--accent-tint)] px-4 text-sm font-semibold text-white hover:border-[var(--accent)] hover:bg-[var(--accent)]/20"
+              onclick={() => wikiStore.navigatePath('/playground')}
+            >
+              <span class="h-1.5 w-1.5 rounded-sm bg-[var(--ok)]" aria-hidden="true"></span>
+              <span>{wikiStore.locale === 'ko' ? '브라우저에서 실행' : 'Try in Browser'}</span>
+            </button>
+
+            <button
+              type="button"
               class="dsp-btn inline-flex h-10 items-center rounded-md border border-white/15 bg-white/[0.04] px-4 text-sm font-medium text-white/92 hover:border-white/25 hover:bg-white/[0.08]"
               onclick={() => wikiStore.navigatePath('/install')}
             >

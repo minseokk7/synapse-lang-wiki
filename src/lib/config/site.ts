@@ -22,6 +22,7 @@ export const SITE_CONFIG = {
   ogImagePath: '/og-image.png',
   links: {
     github: 'https://github.com/synapse-sn/synapse-lang',
+    codespaces: 'https://codespaces.new/synapse-sn/synapse-lang',
     releases: 'https://github.com/synapse-sn/synapse-lang/releases/latest',
     issues: 'https://github.com/synapse-sn/synapse-lang/issues',
     npm: 'https://www.npmjs.com/package/synapse-lang',
@@ -40,6 +41,7 @@ export const TOP_NAV_ITEMS: readonly {
   readonly label: LocalizedText;
 }[] = [
   { id: 'docs', path: '/docs/overview', label: { ko: '문서', en: 'Docs' } },
+  { id: 'playground', path: '/playground', label: { ko: '플레이그라운드', en: 'Playground' } },
   { id: 'install', path: '/install', label: { ko: '설치', en: 'Install' } },
   { id: 'benchmarks', path: '/benchmarks', label: { ko: '벤치마크', en: 'Benchmarks' } },
   { id: 'examples', path: '/examples', label: { ko: '예제', en: 'Examples' } }

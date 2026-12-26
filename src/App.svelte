@@ -9,6 +9,7 @@
   import Header from './lib/components/Header.svelte';
   import HomeView from './lib/components/HomeView.svelte';
   import InstallView from './lib/components/InstallView.svelte';
+  import PlaygroundView from './lib/components/PlaygroundView.svelte';
   import SearchModal from './lib/components/SearchModal.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import TableOfContents from './lib/components/TableOfContents.svelte';
@@ -61,6 +62,8 @@
     <Sidebar />
     {#if wikiStore.pageKind === 'home'}
       <HomeView />
+    {:else if wikiStore.pageKind === 'playground'}
+      <PlaygroundView />
     {:else if wikiStore.pageKind === 'install'}
       <InstallView />
     {:else if wikiStore.pageKind === 'benchmarks'}

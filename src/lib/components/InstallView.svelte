@@ -60,6 +60,35 @@
           ? '관리자 권한·LLVM·MSVC·Cargo 없이 3초 만에 단일 컴파일러 + 프로덕션 VM(`snc`)을 설치합니다. 모든 공식 바이너리는 SHA-256 무결성 검증을 지원합니다.'
           : 'Install the single `snc` binary (AOT compiler + production VM) in 3 seconds with zero admin rights, LLVM, MSVC, or Cargo. Every official binary ships with SHA-256 verification.'}
       </p>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-[var(--bg-panel)] px-4 py-3">
+        <div class="text-xs text-[var(--ink-secondary)]">
+          <span class="font-mono font-semibold text-[var(--accent-text)]">ZERO-INSTALL</span>
+          <span class="mx-1.5 text-white/25">·</span>
+          <span>
+            {wikiStore.locale === 'ko'
+              ? '설치 전에 브라우저 WASM 플레이그라운드 또는 GitHub Codespaces에서 바로 실행해 보세요.'
+              : 'Want to try Synapse Lang first without downloading? Launch the Browser WASM Playground or GitHub Codespaces.'}
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="dsp-btn inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 font-mono text-[11px] font-semibold text-white hover:bg-[#e55100]"
+            onclick={() => wikiStore.navigatePath('/playground')}
+          >
+            <span>{wikiStore.locale === 'ko' ? 'WASM 플레이그라운드 →' : 'WASM Playground →'}</span>
+          </button>
+          <a
+            href={SITE_CONFIG.links.codespaces}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="dsp-btn inline-flex h-8 items-center gap-1 rounded-md border border-white/15 bg-white/[0.04] px-3 font-mono text-[11px] font-medium text-white/85 no-underline hover:border-white/25 hover:text-white"
+          >
+            <span>GitHub Codespaces ↗</span>
+          </a>
+        </div>
+      </div>
     </header>
 
     <!-- Interactive Platform Installer -->
