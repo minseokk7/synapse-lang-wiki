@@ -16,7 +16,7 @@ export const SITE_CONFIG = {
   name: 'Synapse Lang',
   compilerBinary: 'snc',
   defaultSlug: 'overview',
-  canonicalOrigin: 'https://synapse-lang-wiki.pages.dev',
+  canonicalOrigin: 'https://sn.minseok.online',
   links: {
     github: 'https://github.com/synapse-sn/synapse-lang',
     releases: 'https://github.com/synapse-sn/synapse-lang/releases/latest',

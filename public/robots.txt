@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://synapse-lang-wiki.pages.dev/sitemap.xml
+Sitemap: https://sn.minseok.online/sitemap.xml
