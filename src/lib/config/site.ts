@@ -1,0 +1,153 @@
+import type { Locale, LocalizedText, WikiCategory } from '../types/wiki';
+import { VESPER_TOKENS } from './tokens';
+
+export { VESPER_TOKENS };
+
+export const STORAGE_KEYS = {
+  locale: 'synapse-lang-wiki:locale'
+} as const;
+
+export const SEARCH_CONFIG = {
+  maxResults: 24,
+  debounceMs: 40
+} as const;
+
+export const SITE_CONFIG = {
+  name: 'Synapse Lang',
+  compilerBinary: 'snc',
+  defaultSlug: 'overview',
+  canonicalOrigin: 'https://synapse-lang-wiki.pages.dev',
+  links: {
+    github: 'https://github.com/synapse-sn/synapse-lang',
+    releases: 'https://github.com/synapse-sn/synapse-lang/releases/latest',
+    npm: 'https://www.npmjs.com/package/synapse-lang',
+    vscodeMarketplace: 'https://marketplace.visualstudio.com/items?itemName=synapse-sn.synapse-snc',
+    openVsx: 'https://open-vsx.org/extension/synapse-sn/synapse-lang',
+    synapseKit: 'https://synapse.minseok.online',
+    installPs1: 'https://synapse.minseok.online/install.ps1',
+    installSh: 'https://synapse.minseok.online/install.sh',
+    scoopManifest: 'https://synapse.minseok.online/scoop.json'
+  }
+} as const;
+
+export interface ReleaseAssetItem {
+  readonly file: string;
+  readonly platform: LocalizedText;
+  readonly sizeLabel: string;
+  readonly sizeBytes: number;
+  readonly sha256: string;
+  readonly url: string;
+  readonly note: LocalizedText;
+}
+
+export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
+  {
+    file: 'snc.exe',
+    platform: {
+      ko: 'Windows x86-64 (AVX2 / FMA3)',
+      en: 'Windows x86-64 (AVX2 / FMA3)'
+    },
+    sizeLabel: '1.99 MB',
+    sizeBytes: 2089984,
+    sha256: '350F0F094567F7B958ABF84364A1B1F260FE3B2545A31D57FD4371302BDD18D9',
+    url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc.exe',
+    note: {
+      ko: '3-Stage --release 고정점 (Stage2 == Stage3) · 아이콘 내장 PE32+',
+      en: '3-Stage --release fixed point (Stage2 == Stage3) · embedded icon PE32+'
+    }
+  },
+  {
+    file: 'snc-sse2.exe',
+    platform: {
+      ko: 'Windows x86-64 (SSE2 베이스라인)',
+      en: 'Windows x86-64 (SSE2 Baseline)'
+    },
+    sizeLabel: '1.99 MB',
+    sizeBytes: 2088448,
+    sha256: 'E68CD2FFF638C98FA733A99A5E1FDF454685B7354C3AB736F3ACE640756643B8',
+    url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-sse2.exe',
+    note: {
+      ko: 'VEX/AVX 명령 0개 감사 완료 · 구형 CPU 호환 + Dekker 무오차 FMA 폴백',
+      en: 'Audited 0 VEX/AVX instructions · legacy CPU compatible + Dekker exact FMA fallback'
+    }
+  },
+  {
+    file: 'snc-linux-x86_64',
+    platform: {
+      ko: 'Linux x86-64 (Static PIE ELF64)',
+      en: 'Linux x86-64 (Static PIE ELF64)'
+    },
+    sizeLabel: '1.96 MB',
+    sizeBytes: 2056369,
+    sha256: 'AA1691F592226C20DD81FF15060CF6F9B6C130F46F8CC346DB24CA97366B5CF1',
+    url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-linux-x86_64',
+    note: {
+      ko: '외부 libc 의존성 없는 단일 정적 PIE 실행 파일 · 크로스 OS 비트 일치 검증',
+      en: 'Zero-dependency static PIE executable · verified cross-OS bit-identical'
+    }
+  }
+] as const;
+
+export const WIKI_CATEGORIES: readonly WikiCategory[] = [
+  { id: 'start', title: { ko: '시작하기', en: 'Getting Started' }, order: 1 },
+  { id: 'language', title: { ko: '언어 핵심 명세', en: 'Language Core' }, order: 2 },
+  { id: 'runtime', title: { ko: '메모리 & OWN-ISLAND', en: 'Memory & OWN-ISLAND' }, order: 3 },
+  { id: 'domains', title: { ko: 'SNN · Zero-WebView UI', en: 'SNN · Zero-WebView UI' }, order: 4 },
+  { id: 'compiler', title: { ko: '컴파일러 & 벤치마크', en: 'Compiler & Benchmarks' }, order: 5 },
+  { id: 'reference', title: { ko: 'CLI · 표준 라이브러리 · 오류 코드', en: 'CLI · Stdlib · Errors' }, order: 6 }
+] as const;
+
+export const UI_LABELS = {
+  brandSubtitle: { ko: '공식 문서 위키', en: 'Official Docs Wiki' },
+  searchPlaceholder: {
+    ko: '문서, CLI 플래그, std 모듈, 오류 코드(E90) 검색…',
+    en: 'Search docs, CLI flags, std modules, error codes (E90)…'
+  },
+  searchButton: { ko: '검색', en: 'Search' },
+  searchEmpty: {
+    ko: '일치하는 항목이 없습니다. 다른 키워드(예: island, f64_fma, E90, wasm)로 검색해 보세요.',
+    en: 'No matches found. Try keywords like island, f64_fma, E90, or wasm.'
+  },
+  searchHint: {
+    ko: '방향키로 이동 · Enter로 열기 · Esc로 닫기',
+    en: 'Arrows to navigate · Enter to open · Esc to close'
+  },
+  onThisPage: { ko: '이 페이지 목차', en: 'On this page' },
+  copy: { ko: '복사', en: 'Copy' },
+  copied: { ko: '복사됨', en: 'Copied' },
+  copyFailed: { ko: '복사 실패', en: 'Copy failed' },
+  previous: { ko: '이전 문서', en: 'Previous' },
+  next: { ko: '다음 문서', en: 'Next' },
+  openMenu: { ko: '문서 메뉴 열기', en: 'Open navigation menu' },
+  closeMenu: { ko: '문서 메뉴 닫기', en: 'Close navigation menu' },
+  closeDialog: { ko: '닫기', en: 'Close' },
+  skipToContent: { ko: '본문으로 건너뛰기', en: 'Skip to main content' },
+  languageToggleLabel: { ko: '언어 전환 (한국어 / English)', en: 'Switch language (Korean / English)' },
+  ecosystemLink: { ko: 'Synapse Kit 사이트', en: 'Synapse Kit Site' },
+  githubLink: { ko: 'GitHub 저장소', en: 'GitHub Repo' },
+  releasesLink: { ko: '공식 릴리즈', en: 'Releases' },
+  npmLink: { ko: 'npm 패키지', en: 'npm Package' },
+  stdFilterPlaceholder: { ko: '모듈명 또는 API 검색 (예: island, ring, ui_layout)…', en: 'Filter modules or APIs (e.g. island, ring, ui_layout)…' },
+  errorFilterPlaceholder: { ko: '오류 코드 또는 키워드 검색 (예: E90, SN-EFF-001, freeze)…', en: 'Filter error codes or keywords (e.g. E90, SN-EFF-001, freeze)…' },
+  totalModules: { ko: '표시 중인 모듈', en: 'Visible modules' },
+  totalErrors: { ko: '표시 중인 진단 코드', en: 'Visible diagnostics' },
+  wikiHome: { ko: '위키 홈', en: 'Wiki Home' },
+  homeTagline: {
+    ko: 'Cargo·Rust·LLVM·MSVC 의존성 0%의 순수 자가 호스팅 시스템 프로그래밍 언어 공식 문서 위키',
+    en: 'Official documentation wiki for the zero-dependency, self-hosting systems programming language'
+  },
+  homeStartBtn: { ko: '설치 및 빠른 시작', en: 'Install & Quick Start' },
+  homeOverviewBtn: { ko: '언어 개요 읽기', en: 'Read Overview' },
+  homeInstallLabel: { ko: '1줄 설치 (관리자 권한 불필요)', en: 'One-Line Install (No Admin)' },
+  homeIndexTitle: { ko: '전체 문서 인덱스', en: 'Documentation Index' },
+  homeVerifyTitle: { ko: '실증 검증 상태', en: 'Verification Status' },
+  homeQuickRefTitle: { ko: '빠른 레퍼런스', en: 'Quick Reference' },
+  footerNotice: {
+    ko: 'Synapse Lang (synapse-sn/synapse-lang) 공식 위키 · 0-Dependency Self-Hosting Systems Language. Microsoft Azure Synapse Analytics 및 동명의 타 프로젝트와는 무관합니다.',
+    en: 'Official Synapse Lang (synapse-sn/synapse-lang) Wiki · 0-Dependency Self-Hosting Systems Language. Not affiliated with Microsoft Azure Synapse Analytics or unrelated projects.'
+  }
+} as const satisfies Record<string, LocalizedText>;
+
+export function t(text: LocalizedText, locale: Locale): string {
+  return text[locale];
+}

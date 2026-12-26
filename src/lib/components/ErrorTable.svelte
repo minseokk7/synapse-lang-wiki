@@ -1,0 +1,102 @@
+<script lang="ts">
+  import { UI_LABELS, t } from '../config/site';
+  import { ERROR_CODES } from '../data/errors';
+  import { wikiStore } from '../stores/wiki.svelte';
+  import { renderInlineProse } from '../utils/snHighlight';
+  import type { ErrorCodeItem, LocalizedText } from '../types/wiki';
+
+  type StageFilter = 'all' | ErrorCodeItem['stage'];
+
+  const STAGES: readonly { id: StageFilter; label: LocalizedText }[] = [
+    { id: 'all', label: { ko: '전체 (32)', en: 'All (32)' } },
+    { id: 'island', label: { ko: 'OWN-ISLAND (E90–E95)', en: 'OWN-ISLAND (E90–E95)' } },
+    { id: 'security', label: { ko: '보안 (E81–E82)', en: 'Security (E81–E82)' } },
+    { id: 'contract', label: { ko: 'SMT 계약', en: 'SMT Contracts' } },
+    { id: 'ownership', label: { ko: '소유권 · Async', en: 'Ownership & Async' } },
+    { id: 'effect', label: { ko: '이펙트', en: 'Effects' } },
+    { id: 'type', label: { ko: '타입 · 트레이트', en: 'Types & Traits' } },
+    { id: 'codegen', label: { ko: '코드젠 · FFI', en: 'Codegen & FFI' } }
+  ];
+
+  let stage = $state<StageFilter>('all');
+  let query = $state('');
+
+  let filtered = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    return ERROR_CODES.filter((item) => {
+      if (stage !== 'all' && item.stage !== stage) return false;
+      if (!q) return true;
+      return (
+        item.code.toLowerCase().includes(q) ||
+        item.diagnosticId.toLowerCase().includes(q) ||
+        item.summary.ko.toLowerCase().includes(q) ||
+        item.summary.en.toLowerCase().includes(q) ||
+        item.fix.ko.toLowerCase().includes(q) ||
+        item.fix.en.toLowerCase().includes(q)
+      );
+    });
+  });
+</script>
+
+<div class="my-4 overflow-hidden rounded-lg border border-white/10 bg-[var(--bg-panel)]">
+  <div class="space-y-2.5 border-b border-white/10 bg-white/[0.02] p-3.5">
+    <div class="flex flex-wrap gap-1">
+      {#each STAGES as st (st.id)}
+        <button
+          type="button"
+          class={[
+            'dsp-btn rounded-md border px-2.5 py-1 text-xs font-medium',
+            stage === st.id
+              ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+              : 'border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.07] hover:text-white/90'
+          ]}
+          onclick={() => {
+            stage = st.id;
+          }}
+        >
+          {t(st.label, wikiStore.locale)}
+        </button>
+      {/each}
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <input
+        bind:value={query}
+        type="search"
+        placeholder={t(UI_LABELS.errorFilterPlaceholder, wikiStore.locale)}
+        aria-label={t(UI_LABELS.errorFilterPlaceholder, wikiStore.locale)}
+        class="h-8 w-full flex-1 rounded-md border border-white/10 bg-[var(--bg-code)] px-3 text-xs text-white/90 placeholder-white/40 outline-none focus:border-[var(--accent)] sm:max-w-sm"
+      />
+      <span class="tabular font-mono text-[11px] text-white/50">
+        {t(UI_LABELS.totalErrors, wikiStore.locale)}: <strong class="text-white/90">{filtered.length}</strong> / {ERROR_CODES.length}
+      </span>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full border-collapse text-left text-xs">
+      <thead>
+        <tr class="border-b border-white/10 bg-white/[0.02]">
+          <th class="gestalt-sublabel px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '코드' : 'Code'}</th>
+          <th class="gestalt-sublabel px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '진단 ID' : 'Diagnostic'}</th>
+          <th class="gestalt-sublabel px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '원인' : 'Cause'}</th>
+          <th class="gestalt-sublabel px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '권장 조치' : 'Fix-It'}</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-white/[0.06]">
+        {#each filtered as err (err.code)}
+          <tr class="align-top transition-colors duration-150 hover:bg-white/[0.025]">
+            <td class="tabular px-3.5 py-2.5 font-mono font-bold text-[var(--err)]">{err.code}</td>
+            <td class="px-3.5 py-2.5 font-mono text-[11px] text-white/80">{err.diagnosticId}</td>
+            <td class="px-3.5 py-2.5 leading-relaxed text-white/88">
+              {t(err.summary, wikiStore.locale)}
+            </td>
+            <td class="px-3.5 py-2.5 leading-relaxed text-white/62">
+              {@html renderInlineProse(t(err.fix, wikiStore.locale))}
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+</div>
