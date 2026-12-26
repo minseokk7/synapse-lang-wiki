@@ -154,7 +154,8 @@ kbd {
   color: var(--ink);
 }
 
-.toc-link:is(:target-current, .target-current) {
+.toc-link.target-current,
+.toc-link[aria-current='true'] {
   color: var(--ink);
   border-left-color: var(--accent);
   font-weight: 600;

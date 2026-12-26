@@ -1,8 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { HUB_ROUTES_META } from '../src/lib/config/routes';
-import { SITE_CONFIG } from '../src/lib/config/site';
+import { RELEASE_ASSETS, SITE_CONFIG, TOP_NAV_ITEMS } from '../src/lib/config/site';
 import { WIKI_ARTICLES } from '../src/lib/data/articles';
+import { EXAMPLE_SHOWCASES } from '../src/lib/data/examples';
+import type { ContentBlock, WikiArticle } from '../src/lib/types/wiki';
 
 interface PrerenderTarget {
   readonly routePath: string;
@@ -12,6 +14,7 @@ interface PrerenderTarget {
   readonly ogType: 'website' | 'article';
   readonly schemaJson: string;
   readonly priority: string;
+  readonly staticBodyHtml: string;
 }
 
 function escapeHtmlAttr(raw: string): string {
@@ -29,7 +32,73 @@ function escapeHtmlText(raw: string): string {
     .replaceAll('>', '&gt;');
 }
 
-function patchHtmlHead(template: string, target: PrerenderTarget): string {
+function renderTopNavHtml(): string {
+  const links = [
+    `<a href="/">${escapeHtmlText(SITE_CONFIG.name)}</a>`,
+    ...TOP_NAV_ITEMS.map(
+      (item) => `<a href="${escapeHtmlAttr(item.path)}">${escapeHtmlText(item.label.en)} / ${escapeHtmlText(item.label.ko)}</a>`
+    )
+  ].join(' · ');
+  return `<header><nav aria-label="Primary">${links}</nav></header>`;
+}
+
+function extractParagraphSnippets(blocks: readonly ContentBlock[]): string {
+  const out: string[] = [];
+  for (const b of blocks) {
+    if (b.kind === 'paragraph') {
+      out.push(`<p>${escapeHtmlText(b.text.ko)}</p><p>${escapeHtmlText(b.text.en)}</p>`);
+      break;
+    }
+    if (b.kind === 'list' && b.items.length > 0) {
+      const items = b.items
+        .slice(0, 4)
+        .map((it) => `<li>${escapeHtmlText(it.text.en)}</li>`)
+        .join('');
+      out.push(`<ul>${items}</ul>`);
+      break;
+    }
+  }
+  return out.join('');
+}
+
+function buildHubStaticBody(key: keyof typeof HUB_ROUTES_META): string {
+  const meta = HUB_ROUTES_META[key];
+  const docLinks = WIKI_ARTICLES.map(
+    (a) =>
+      `<li><a href="/docs/${escapeHtmlAttr(a.slug)}">${escapeHtmlText(a.title.en)} — ${escapeHtmlText(a.title.ko)}</a></li>`
+  ).join('');
+
+  if (key === 'install') {
+    const assetItems = RELEASE_ASSETS.map(
+      (a) =>
+        `<li><code>${escapeHtmlText(a.file)}</code> (${escapeHtmlText(a.sizeLabel)}) — SHA-256: <code>${escapeHtmlText(a.sha256)}</code></li>`
+    ).join('');
+    return `${renderTopNavHtml()}<main><h1>${escapeHtmlText(meta.title.en)}</h1><p>${escapeHtmlText(meta.description.ko)}</p><p>${escapeHtmlText(meta.description.en)}</p><section><h2>Official Release Binaries</h2><ul>${assetItems}</ul></section></main>`;
+  }
+
+  if (key === 'examples') {
+    const exItems = EXAMPLE_SHOWCASES.map(
+      (ex) =>
+        `<li><a href="/examples#${escapeHtmlAttr(ex.id)}">${escapeHtmlText(ex.title.en)}</a>: ${escapeHtmlText(ex.summary.en)}</li>`
+    ).join('');
+    return `${renderTopNavHtml()}<main><h1>${escapeHtmlText(meta.title.en)}</h1><p>${escapeHtmlText(meta.description.ko)}</p><p>${escapeHtmlText(meta.description.en)}</p><section><h2>Verified Examples</h2><ul>${exItems}</ul></section></main>`;
+  }
+
+  return `${renderTopNavHtml()}<main><h1>${escapeHtmlText(meta.title.en)}</h1><p>${escapeHtmlText(meta.description.ko)}</p><p>${escapeHtmlText(meta.description.en)}</p><section><h2>Official Documentation</h2><ul>${docLinks}</ul></section></main>`;
+}
+
+function buildArticleStaticBody(article: WikiArticle): string {
+  const sectionsHtml = article.sections
+    .map(
+      (sec) =>
+        `<section id="${escapeHtmlAttr(sec.id)}"><h2>${escapeHtmlText(sec.title.en)} — ${escapeHtmlText(sec.title.ko)}</h2>${extractParagraphSnippets(sec.blocks)}</section>`
+    )
+    .join('');
+
+  return `${renderTopNavHtml()}<main><article><h1>${escapeHtmlText(article.title.en)} — ${escapeHtmlText(article.title.ko)}</h1><p>${escapeHtmlText(article.summary.ko)}</p><p>${escapeHtmlText(article.summary.en)}</p>${sectionsHtml}</article></main>`;
+}
+
+function patchHtml(template: string, target: PrerenderTarget): string {
   const canonical = `${SITE_CONFIG.canonicalOrigin}${target.routePath}`;
   const ogImage = `${SITE_CONFIG.canonicalOrigin}${SITE_CONFIG.ogImagePath}`;
 
@@ -79,6 +148,10 @@ function patchHtmlHead(template: string, target: PrerenderTarget): string {
     /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
     `<script type="application/ld+json">${target.schemaJson}</script>`
   );
+  html = html.replace(
+    /<div id="app"><\/div>/,
+    `<div id="app"><div class="sr-only" data-ssg-snapshot="true">${target.staticBodyHtml}</div></div>`
+  );
 
   return html;
 }
@@ -125,7 +198,8 @@ function buildTargets(distDir: string): readonly PrerenderTarget[] {
       description: meta.description.en,
       ogType: 'website',
       schemaJson: JSON.stringify(schema),
-      priority: key === 'home' ? '1.0' : '0.9'
+      priority: key === 'home' ? '1.0' : '0.9',
+      staticBodyHtml: buildHubStaticBody(key)
     });
   }
 
@@ -160,7 +234,8 @@ function buildTargets(distDir: string): readonly PrerenderTarget[] {
       description,
       ogType: 'article',
       schemaJson: JSON.stringify(schema),
-      priority: article.category === 'start' ? '0.85' : '0.8'
+      priority: article.category === 'start' ? '0.85' : '0.8',
+      staticBodyHtml: buildArticleStaticBody(article)
     });
   }
 
@@ -206,7 +281,7 @@ function main(): void {
 
   for (const target of targets) {
     mkdirSync(dirname(target.outFile), { recursive: true });
-    writeFileSync(target.outFile, patchHtmlHead(template, target), 'utf8');
+    writeFileSync(target.outFile, patchHtml(template, target), 'utf8');
   }
 
   // SPA fallback 404.html (Cloudflare Pages)
@@ -221,7 +296,7 @@ function main(): void {
   writeFileSync(join(publicDir, 'robots.txt'), robotsTxt, 'utf8');
 
   process.stdout.write(
-    `[prerender] generated ${targets.length} static routes + 404.html + sitemap.xml + robots.txt\n`
+    `[prerender] generated ${targets.length} static routes (with semantic SSG bodies) + 404.html + sitemap.xml + robots.txt\n`
   );
 }
 
