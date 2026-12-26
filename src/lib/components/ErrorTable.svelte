@@ -77,16 +77,16 @@
     <table class="w-full border-collapse text-left text-xs">
       <thead>
         <tr class="border-b border-white/10 bg-white/[0.02]">
-          <th class="gestalt-sublabel px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '코드' : 'Code'}</th>
-          <th class="gestalt-sublabel px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '진단 ID' : 'Diagnostic'}</th>
-          <th class="gestalt-sublabel px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '원인' : 'Cause'}</th>
-          <th class="gestalt-sublabel px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '권장 조치' : 'Fix-It'}</th>
+          <th class="gestalt-sublabel whitespace-nowrap px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '코드' : 'Code'}</th>
+          <th class="gestalt-sublabel whitespace-nowrap px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '진단 ID' : 'Diagnostic'}</th>
+          <th class="gestalt-sublabel whitespace-nowrap px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '원인' : 'Cause'}</th>
+          <th class="gestalt-sublabel whitespace-nowrap px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '권장 조치' : 'Fix-It'}</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-white/[0.06]">
         {#each filtered as err (err.code)}
           <tr class="align-top transition-colors duration-150 hover:bg-white/[0.025]">
-            <td class="tabular px-3.5 py-2.5 font-mono font-bold text-[var(--err)]">{err.code}</td>
+            <td class="tabular whitespace-nowrap px-3.5 py-2.5 font-mono font-bold text-[var(--err)]">{err.code}</td>
             <td class="px-3.5 py-2.5 font-mono text-[11px] text-white/80">{err.diagnosticId}</td>
             <td class="px-3.5 py-2.5 leading-relaxed text-white/88">
               {t(err.summary, wikiStore.locale)}

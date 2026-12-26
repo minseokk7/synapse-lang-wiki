@@ -33,7 +33,7 @@
   });
 
   function selectHit(hit: SearchHit): void {
-    wikiStore.navigate(hit.articleSlug, hit.sectionId);
+    wikiStore.navigatePath(hit.path, hit.sectionId);
     query = '';
   }
 

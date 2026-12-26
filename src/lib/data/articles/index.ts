@@ -1,14 +1,18 @@
 import type { CategoryId, WikiArticle } from '../../types/wiki';
 import { GETTING_STARTED_ARTICLES } from './gettingStarted';
 import { LANGUAGE_CORE_ARTICLES } from './languageCore';
-import { MEMORY_AND_DOMAINS_ARTICLES } from './memoryAndDomains';
-import { COMPILER_AND_REF_ARTICLES } from './compilerAndRef';
+import { RUNTIME_AND_VM_ARTICLES } from './runtimeAndVm';
+import { DOMAINS_AND_INTEROP_ARTICLES } from './domainsAndInterop';
+import { COMPILER_AND_DEPLOY_ARTICLES } from './compilerAndDeploy';
+import { REFERENCE_DOCS_ARTICLES } from './referenceDocs';
 
 export const WIKI_ARTICLES: readonly WikiArticle[] = [
   ...GETTING_STARTED_ARTICLES,
   ...LANGUAGE_CORE_ARTICLES,
-  ...MEMORY_AND_DOMAINS_ARTICLES,
-  ...COMPILER_AND_REF_ARTICLES
+  ...RUNTIME_AND_VM_ARTICLES,
+  ...DOMAINS_AND_INTEROP_ARTICLES,
+  ...COMPILER_AND_DEPLOY_ARTICLES,
+  ...REFERENCE_DOCS_ARTICLES
 ];
 
 export const ARTICLES_BY_SLUG: ReadonlyMap<string, WikiArticle> = new Map(

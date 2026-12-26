@@ -1,6 +1,16 @@
-/install.ps1  https://synapse.minseok.online/install.ps1  302
-/install.sh   https://synapse.minseok.online/install.sh   302
-/scoop.json   https://synapse.minseok.online/scoop.json   302
-/github       https://github.com/synapse-sn/synapse-lang  302
-/releases     https://github.com/synapse-sn/synapse-lang/releases/latest  302
-/*            /index.html                                 200
+# Legacy Wiki -> Official Site + /docs/* 301 Permanent Redirects
+/installation           /install                    301
+/compiler-benchmarks    /benchmarks                 301
+/overview               /docs/overview              301
+/syntax-types           /docs/syntax-types          301
+/effects-contracts      /docs/effects-contracts     301
+/own-island             /docs/own-island            301
+/snn-dsp                /docs/snn-dsp               301
+/zero-webview-ui        /docs/zero-webview-ui       301
+/cli-tooling            /docs/cli-tooling           301
+/stdlib-catalog         /docs/stdlib-catalog        301
+/error-codes            /docs/error-codes           301
+/docs                   /docs/overview              301
+
+# SPA fallback for any unmatched dynamic routes
+/*                      /index.html                 200

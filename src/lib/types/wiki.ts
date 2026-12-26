@@ -1,5 +1,7 @@
 export type Locale = 'ko' | 'en';
 
+export type PageKind = 'home' | 'install' | 'benchmarks' | 'examples' | 'docs';
+
 export interface LocalizedText {
   readonly ko: string;
   readonly en: string;
@@ -145,15 +147,47 @@ export interface StdModuleItem {
 export interface ErrorCodeItem {
   readonly code: string;
   readonly diagnosticId: string;
-  readonly stage: 'lexer' | 'parser' | 'type' | 'ownership' | 'effect' | 'contract' | 'security' | 'island' | 'codegen';
+  readonly stage:
+    | 'lexer'
+    | 'parser'
+    | 'type'
+    | 'ownership'
+    | 'effect'
+    | 'contract'
+    | 'security'
+    | 'island'
+    | 'codegen';
   readonly summary: LocalizedText;
   readonly fix: LocalizedText;
 }
 
+export type ExampleCategoryId =
+  | 'all'
+  | 'systems'
+  | 'memory'
+  | 'vm_sandbox'
+  | 'snn_dsp'
+  | 'ui_wasm'
+  | 'ffi_net';
+
+export interface ExampleShowcaseItem {
+  readonly id: string;
+  readonly category: Exclude<ExampleCategoryId, 'all'>;
+  readonly badge: LocalizedText;
+  readonly title: LocalizedText;
+  readonly summary: LocalizedText;
+  readonly filename: string;
+  readonly command: string;
+  readonly output: string;
+  readonly highlights: readonly LocalizedText[];
+  readonly code: string;
+  readonly relatedDocSlug: string;
+}
+
 export interface SearchHit {
   readonly id: string;
-  readonly kind: 'article' | 'section' | 'stdlib' | 'error';
-  readonly articleSlug: string;
+  readonly kind: 'page' | 'article' | 'section' | 'stdlib' | 'error' | 'example';
+  readonly path: string;
   readonly sectionId?: string;
   readonly title: string;
   readonly subtitle: string;

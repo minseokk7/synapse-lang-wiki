@@ -1,10 +1,20 @@
-import { SITE_CONFIG, STORAGE_KEYS } from '../config/site';
+import { LEGACY_REDIRECTS, SITE_CONFIG, STORAGE_KEYS } from '../config/site';
 import { ARTICLES_BY_SLUG, WIKI_ARTICLES } from '../data/articles';
-import type { Locale, WikiArticle } from '../types/wiki';
+import type { Locale, PageKind, WikiArticle } from '../types/wiki';
+
+interface ResolvedRoute {
+  readonly pageKind: PageKind;
+  readonly slug: string;
+  readonly sectionId: string | null;
+  readonly canonicalPath: string;
+  readonly redirected: boolean;
+}
 
 function readInitialLocale(): Locale {
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEYS.locale);
+    const saved =
+      window.localStorage.getItem(STORAGE_KEYS.locale) ??
+      window.localStorage.getItem('synapse-lang-wiki:locale');
     if (saved === 'ko' || saved === 'en') {
       return saved;
     }
@@ -14,33 +24,146 @@ function readInitialLocale(): Locale {
   return 'ko';
 }
 
-function resolveSlugFromLocation(): { slug: string; sectionId: string | null } {
-  try {
-    const cleanPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
-    const hash = window.location.hash.replace(/^#/, '');
-    if (!cleanPath && !hash) {
-      return { slug: '', sectionId: null };
-    }
-    if (cleanPath && ARTICLES_BY_SLUG.has(cleanPath)) {
-      return { slug: cleanPath, sectionId: hash || null };
-    }
+function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
+  const cleanPath = rawPath.replace(/^\/+|\/+$/g, '');
+  const hash = rawHash.replace(/^#/, '');
+
+  if (!cleanPath) {
     if (hash && ARTICLES_BY_SLUG.has(hash)) {
-      return { slug: hash, sectionId: null };
+      return {
+        pageKind: 'docs',
+        slug: hash,
+        sectionId: null,
+        canonicalPath: `/docs/${hash}`,
+        redirected: true
+      };
     }
-  } catch {
-    // URL 파싱 예외 시 홈으로 안전하게 복귀
+    return {
+      pageKind: 'home',
+      slug: SITE_CONFIG.defaultSlug,
+      sectionId: hash || null,
+      canonicalPath: '/',
+      redirected: false
+    };
   }
-  return { slug: '', sectionId: null };
+
+  if (cleanPath === 'install') {
+    return {
+      pageKind: 'install',
+      slug: SITE_CONFIG.defaultSlug,
+      sectionId: hash || null,
+      canonicalPath: '/install',
+      redirected: false
+    };
+  }
+
+  if (cleanPath === 'benchmarks') {
+    return {
+      pageKind: 'benchmarks',
+      slug: SITE_CONFIG.defaultSlug,
+      sectionId: hash || null,
+      canonicalPath: '/benchmarks',
+      redirected: false
+    };
+  }
+
+  if (cleanPath === 'examples') {
+    return {
+      pageKind: 'examples',
+      slug: SITE_CONFIG.defaultSlug,
+      sectionId: hash || null,
+      canonicalPath: '/examples',
+      redirected: false
+    };
+  }
+
+  if (cleanPath === 'docs') {
+    return {
+      pageKind: 'docs',
+      slug: SITE_CONFIG.defaultSlug,
+      sectionId: hash || null,
+      canonicalPath: `/docs/${SITE_CONFIG.defaultSlug}`,
+      redirected: true
+    };
+  }
+
+  if (cleanPath.startsWith('docs/')) {
+    const docSlug = cleanPath.slice('docs/'.length).replace(/\/+$/g, '');
+    if (ARTICLES_BY_SLUG.has(docSlug)) {
+      return {
+        pageKind: 'docs',
+        slug: docSlug,
+        sectionId: hash || null,
+        canonicalPath: `/docs/${docSlug}`,
+        redirected: false
+      };
+    }
+    return {
+      pageKind: 'docs',
+      slug: SITE_CONFIG.defaultSlug,
+      sectionId: null,
+      canonicalPath: `/docs/${SITE_CONFIG.defaultSlug}`,
+      redirected: true
+    };
+  }
+
+  const legacyTarget = LEGACY_REDIRECTS[cleanPath];
+  if (legacyTarget) {
+    const redirected = parsePath(legacyTarget, hash);
+    return { ...redirected, redirected: true };
+  }
+
+  if (ARTICLES_BY_SLUG.has(cleanPath)) {
+    return {
+      pageKind: 'docs',
+      slug: cleanPath,
+      sectionId: hash || null,
+      canonicalPath: `/docs/${cleanPath}`,
+      redirected: true
+    };
+  }
+
+  return {
+    pageKind: 'home',
+    slug: SITE_CONFIG.defaultSlug,
+    sectionId: null,
+    canonicalPath: '/',
+    redirected: true
+  };
 }
 
-class WikiStore {
+function resolveRouteFromLocation(): ResolvedRoute {
+  try {
+    return parsePath(window.location.pathname, window.location.hash);
+  } catch {
+    return {
+      pageKind: 'home',
+      slug: SITE_CONFIG.defaultSlug,
+      sectionId: null,
+      canonicalPath: '/',
+      redirected: false
+    };
+  }
+}
+
+class SiteStore {
   locale = $state<Locale>('ko');
-  activeSlug = $state<string>('');
+  pageKind = $state<PageKind>('home');
+  activeSlug = $state<string>(SITE_CONFIG.defaultSlug);
   activeSectionId = $state<string>('');
   searchOpen = $state<boolean>(false);
   drawerOpen = $state<boolean>(false);
 
-  isHome = $derived<boolean>(this.activeSlug === '');
+  isHome = $derived<boolean>(this.pageKind === 'home');
+  isDocs = $derived<boolean>(this.pageKind === 'docs');
+
+  activePath = $derived<string>(
+    this.pageKind === 'home'
+      ? '/'
+      : this.pageKind === 'docs'
+        ? `/docs/${this.activeSlug}`
+        : `/${this.pageKind}`
+  );
 
   currentArticle = $derived<WikiArticle>(
     ARTICLES_BY_SLUG.get(this.activeSlug) ?? WIKI_ARTICLES[0]
@@ -50,16 +173,30 @@ class WikiStore {
     this.locale = readInitialLocale();
     document.documentElement.lang = this.locale;
 
-    const initial = resolveSlugFromLocation();
+    const initial = resolveRouteFromLocation();
+    this.pageKind = initial.pageKind;
     this.activeSlug = initial.slug;
+    if (initial.redirected) {
+      const target = initial.sectionId
+        ? `${initial.canonicalPath}#${initial.sectionId}`
+        : initial.canonicalPath;
+      try {
+        window.history.replaceState({ path: initial.canonicalPath }, '', target);
+      } catch {
+        // replaceState 불가 환경 무시
+      }
+    }
     if (initial.sectionId) {
       this.activeSectionId = initial.sectionId;
       queueMicrotask(() => this.scrollToSection(initial.sectionId!));
     }
 
     const onPopState = () => {
-      const next = resolveSlugFromLocation();
+      const next = resolveRouteFromLocation();
+      this.pageKind = next.pageKind;
       this.activeSlug = next.slug;
+      this.drawerOpen = false;
+      this.searchOpen = false;
       if (next.sectionId) {
         this.scrollToSection(next.sectionId);
       } else {
@@ -110,16 +247,36 @@ class WikiStore {
   }
 
   navigateHome(): void {
-    this.activeSlug = '';
-    this.activeSectionId = '';
+    this.navigatePath('/');
+  }
+
+  navigatePath(path: string, sectionId?: string): void {
+    const resolved = parsePath(path, sectionId ?? '');
+    const prevPath = this.activePath;
+    this.pageKind = resolved.pageKind;
+    this.activeSlug = resolved.slug;
     this.drawerOpen = false;
     this.searchOpen = false;
+
+    const targetUrl = resolved.sectionId
+      ? `${resolved.canonicalPath}#${resolved.sectionId}`
+      : resolved.canonicalPath;
     try {
-      window.history.pushState({ slug: '', sectionId: null }, '', '/');
+      window.history.pushState({ path: resolved.canonicalPath, sectionId: resolved.sectionId }, '', targetUrl);
     } catch {
-      // pushState 불가 환경 무시
+      // file:// 등 pushState 불가 환경에서는 상태만 전환
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+
+    if (resolved.sectionId) {
+      this.activeSectionId = resolved.sectionId;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => this.scrollToSection(resolved.sectionId!));
+      });
+    } else if (prevPath !== resolved.canonicalPath) {
+      this.activeSectionId =
+        resolved.pageKind === 'docs' ? (this.currentArticle.sections[0]?.id ?? '') : '';
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   }
 
   navigate(slug: string, sectionId?: string): void {
@@ -127,29 +284,11 @@ class WikiStore {
       this.navigateHome();
       return;
     }
-
-    const resolvedSlug = ARTICLES_BY_SLUG.has(slug) ? slug : SITE_CONFIG.defaultSlug;
-    const changedArticle = resolvedSlug !== this.activeSlug;
-    this.activeSlug = resolvedSlug;
-    this.drawerOpen = false;
-    this.searchOpen = false;
-
-    const targetUrl = sectionId ? `/${resolvedSlug}#${sectionId}` : `/${resolvedSlug}`;
-    try {
-      window.history.pushState({ slug: resolvedSlug, sectionId: sectionId ?? null }, '', targetUrl);
-    } catch {
-      // file:// 등 pushState 불가 환경에서는 상태만 전환
+    if (slug.startsWith('/')) {
+      this.navigatePath(slug, sectionId);
+      return;
     }
-
-    if (sectionId) {
-      this.activeSectionId = sectionId;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => this.scrollToSection(sectionId));
-      });
-    } else if (changedArticle) {
-      this.activeSectionId = this.currentArticle.sections[0]?.id ?? '';
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
+    this.navigatePath(`/docs/${slug}`, sectionId);
   }
 
   scrollToSection(sectionId: string): void {
@@ -158,7 +297,13 @@ class WikiStore {
     el.scrollIntoView({ behavior: 'auto', block: 'start' });
     el.focus({ preventScroll: true });
     this.activeSectionId = sectionId;
+    try {
+      const targetUrl = `${this.activePath}#${sectionId}`;
+      window.history.replaceState({ path: this.activePath, sectionId }, '', targetUrl);
+    } catch {
+      // 히스토리 API 미지원 환경 무시
+    }
   }
 }
 
-export const wikiStore = new WikiStore();
+export const wikiStore = new SiteStore();

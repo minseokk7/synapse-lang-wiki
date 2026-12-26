@@ -1,13 +1,15 @@
+import { HUB_ROUTES_META } from '../config/routes';
 import { SEARCH_CONFIG } from '../config/site';
 import { WIKI_ARTICLES } from '../data/articles';
 import { ERROR_CODES } from '../data/errors';
+import { EXAMPLE_SHOWCASES } from '../data/examples';
 import { STD_MODULES } from '../data/stdlib';
 import type { ContentBlock, Locale, SearchHit } from '../types/wiki';
 
 interface IndexedDocument {
   readonly id: string;
   readonly kind: SearchHit['kind'];
-  readonly articleSlug: string;
+  readonly path: string;
   readonly sectionId?: string;
   readonly titleKo: string;
   readonly titleEn: string;
@@ -48,11 +50,55 @@ function extractBlockText(block: ContentBlock): string {
 function buildIndex(): readonly IndexedDocument[] {
   const docs: IndexedDocument[] = [];
 
+  const hubEntries: readonly {
+    readonly key: keyof typeof HUB_ROUTES_META;
+    readonly keywords: string;
+    readonly badgeKo: string;
+    readonly badgeEn: string;
+  }[] = [
+    {
+      key: 'install',
+      keywords: 'install download setup scoop bun npm powershell curl sha256 vscode open-vsx 설치 다운로드',
+      badgeKo: '설치 허브',
+      badgeEn: 'Install Hub'
+    },
+    {
+      key: 'benchmarks',
+      keywords: 'benchmarks shootout performance binary-trees fannkuch n-body size aot vm sandbox 벤치마크 성능',
+      badgeKo: '벤치마크',
+      badgeEn: 'Benchmarks'
+    },
+    {
+      key: 'examples',
+      keywords: 'examples showcase snippets code samples demo tutorial 예제 샘플 코드',
+      badgeKo: '예제 허브',
+      badgeEn: 'Examples'
+    }
+  ];
+
+  for (const hub of hubEntries) {
+    const meta = HUB_ROUTES_META[hub.key];
+    docs.push({
+      id: `page:${hub.key}`,
+      kind: 'page',
+      path: meta.path,
+      titleKo: meta.title.ko.replace(/ — Synapse Lang$/, ''),
+      titleEn: meta.title.en.replace(/ — Synapse Lang$/, ''),
+      subtitleKo: meta.description.ko,
+      subtitleEn: meta.description.en,
+      badgeKo: hub.badgeKo,
+      badgeEn: hub.badgeEn,
+      primaryHaystack: `${meta.path} ${meta.title.ko} ${meta.title.en} ${hub.keywords}`.toLowerCase(),
+      secondaryHaystack: `${meta.description.ko} ${meta.description.en}`.toLowerCase()
+    });
+  }
+
   for (const article of WIKI_ARTICLES) {
+    const articlePath = `/docs/${article.slug}`;
     docs.push({
       id: `article:${article.slug}`,
       kind: 'article',
-      articleSlug: article.slug,
+      path: articlePath,
       titleKo: article.title.ko,
       titleEn: article.title.en,
       subtitleKo: article.summary.ko,
@@ -68,13 +114,13 @@ function buildIndex(): readonly IndexedDocument[] {
       docs.push({
         id: `section:${article.slug}#${section.id}`,
         kind: 'section',
-        articleSlug: article.slug,
+        path: articlePath,
         sectionId: section.id,
         titleKo: section.title.ko,
         titleEn: section.title.en,
         subtitleKo: article.title.ko,
         subtitleEn: article.title.en,
-        badgeKo: '섹션',
+        badgeKo: '문서 섹션',
         badgeEn: 'Section',
         primaryHaystack: `${section.id} ${section.title.ko} ${section.title.en}`.toLowerCase(),
         secondaryHaystack: `${article.title.ko} ${article.title.en} ${bodyText}`.toLowerCase()
@@ -82,11 +128,28 @@ function buildIndex(): readonly IndexedDocument[] {
     }
   }
 
+  for (const ex of EXAMPLE_SHOWCASES) {
+    docs.push({
+      id: `example:${ex.id}`,
+      kind: 'example',
+      path: '/examples',
+      sectionId: ex.id,
+      titleKo: ex.title.ko,
+      titleEn: ex.title.en,
+      subtitleKo: ex.summary.ko,
+      subtitleEn: ex.summary.en,
+      badgeKo: '예제 코드',
+      badgeEn: 'Example',
+      primaryHaystack: `${ex.id} ${ex.filename} ${ex.title.ko} ${ex.title.en} ${ex.badge.ko} ${ex.badge.en}`.toLowerCase(),
+      secondaryHaystack: `${ex.summary.ko} ${ex.summary.en} ${ex.command} ${ex.code}`.toLowerCase()
+    });
+  }
+
   for (const mod of STD_MODULES) {
     docs.push({
       id: `std:${mod.name}`,
       kind: 'stdlib',
-      articleSlug: 'stdlib-catalog',
+      path: '/docs/stdlib-catalog',
       sectionId: 'interactive-stdlib',
       titleKo: `${mod.name} (${mod.file})`,
       titleEn: `${mod.name} (${mod.file})`,
@@ -103,7 +166,7 @@ function buildIndex(): readonly IndexedDocument[] {
     docs.push({
       id: `err:${err.code}`,
       kind: 'error',
-      articleSlug: 'error-codes',
+      path: '/docs/error-codes',
       sectionId: 'diagnostic-index',
       titleKo: `${err.code} · ${err.diagnosticId}`,
       titleEn: `${err.code} · ${err.diagnosticId}`,
@@ -125,15 +188,32 @@ export function searchWiki(rawQuery: string, locale: Locale): readonly SearchHit
   const query = rawQuery.trim().toLowerCase();
 
   if (!query) {
-    return WIKI_ARTICLES.map((article, idx) => ({
+    const featuredHubs: SearchHit[] = (['install', 'benchmarks', 'examples'] as const).map(
+      (key, idx) => {
+        const meta = HUB_ROUTES_META[key];
+        return {
+          id: `page:${key}`,
+          kind: 'page',
+          path: meta.path,
+          title: meta.title[locale].replace(/ — Synapse Lang$/, ''),
+          subtitle: meta.description[locale],
+          badge: locale === 'ko' ? '허브' : 'Hub',
+          score: 200 - idx
+        };
+      }
+    );
+
+    const featuredArticles: SearchHit[] = WIKI_ARTICLES.slice(0, 12).map((article, idx) => ({
       id: `article:${article.slug}`,
       kind: 'article',
-      articleSlug: article.slug,
+      path: `/docs/${article.slug}`,
       title: article.title[locale],
       subtitle: article.summary[locale],
       badge: article.badge[locale],
-      score: 100 - idx
+      score: 120 - idx
     }));
+
+    return [...featuredHubs, ...featuredArticles];
   }
 
   const tokens = query.split(/\s+/).filter(Boolean);
@@ -159,14 +239,16 @@ export function searchWiki(rawQuery: string, locale: Locale): readonly SearchHit
 
     if (!allTokensMatched) continue;
 
-    if (doc.kind === 'article') score += 18;
+    if (doc.kind === 'page') score += 26;
+    else if (doc.kind === 'article') score += 18;
+    else if (doc.kind === 'example') score += 14;
     else if (doc.kind === 'error' && /^e\d+/i.test(query)) score += 50;
     else if (doc.kind === 'stdlib' && query.includes('std')) score += 22;
 
     scored.push({
       id: doc.id,
       kind: doc.kind,
-      articleSlug: doc.articleSlug,
+      path: doc.path,
       sectionId: doc.sectionId,
       title: locale === 'ko' ? doc.titleKo : doc.titleEn,
       subtitle: locale === 'ko' ? doc.subtitleKo : doc.subtitleEn,

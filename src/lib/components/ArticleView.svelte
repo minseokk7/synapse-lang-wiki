@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SITE_CONFIG, UI_LABELS, t } from '../config/site';
+  import { UI_LABELS, t } from '../config/site';
   import { getAdjacentArticles } from '../data/articles';
   import { wikiStore } from '../stores/wiki.svelte';
   import { renderInlineProse } from '../utils/snHighlight';
@@ -28,9 +28,18 @@
     <!-- Top Status / Meta Strip -->
     <header class="border-b border-white/10 pb-6">
       <div class="gestalt-sublabel mb-2.5 flex items-center gap-2 font-mono">
-        <span class="text-[var(--accent-text)]">{t(article.badge, wikiStore.locale)}</span>
+        <a
+          href="/docs/overview"
+          class="text-white/50 no-underline hover:text-white/85"
+          onclick={(e) => {
+            e.preventDefault();
+            wikiStore.navigate('overview');
+          }}
+        >
+          docs
+        </a>
         <span class="text-white/25" aria-hidden="true">/</span>
-        <span>{SITE_CONFIG.compilerBinary}</span>
+        <span class="text-[var(--accent-text)]">{t(article.badge, wikiStore.locale)}</span>
       </div>
 
       <h1 class="m-0 text-2xl font-bold tracking-tight text-white/95 sm:text-[1.95rem] sm:leading-tight">
@@ -206,7 +215,7 @@
     >
       {#if adjacent.prev}
         <a
-          href={`/${adjacent.prev.slug}`}
+          href={`/docs/${adjacent.prev.slug}`}
           class="dsp-btn group flex flex-col gap-1 bg-[var(--bg-panel)] px-4 py-3 no-underline hover:bg-[#19191d]"
           onclick={(e) => {
             e.preventDefault();
@@ -224,7 +233,7 @@
 
       {#if adjacent.next}
         <a
-          href={`/${adjacent.next.slug}`}
+          href={`/docs/${adjacent.next.slug}`}
           class="dsp-btn group flex flex-col items-end gap-1 bg-[var(--bg-panel)] px-4 py-3 text-right no-underline hover:bg-[#19191d]"
           onclick={(e) => {
             e.preventDefault();

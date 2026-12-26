@@ -1,8 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { SITE_CONFIG, UI_LABELS, WIKI_CATEGORIES, t } from '../config/site';
+  import { SITE_CONFIG, TOP_NAV_ITEMS, UI_LABELS, WIKI_CATEGORIES, t } from '../config/site';
   import { getArticlesByCategory } from '../data/articles';
   import { wikiStore } from '../stores/wiki.svelte';
+
+  const CATEGORY_GROUPS = WIKI_CATEGORIES.map((category) => ({
+    category,
+    items: getArticlesByCategory(category.id)
+  })).filter((group) => group.items.length > 0);
 
   let drawerEl = $state<HTMLDialogElement | null>(null);
   let scrollerEl = $state<HTMLDivElement | null>(null);
@@ -25,6 +30,7 @@
   }
 
   function closeDrawerElement(): void {
+    wikiStore.drawerOpen = false;
     if (!drawerEl || !scrollerEl || !drawerEl.open) return;
     scrollerEl.scrollTo({ left: scrollerEl.offsetWidth, behavior: 'auto' });
   }
@@ -98,55 +104,84 @@
   });
 </script>
 
-{#snippet navTree()}
-  <!-- Gestalt Proximity: 20px between semantic groups, 2px inside each group -->
+{#snippet docsTree(includeHubs: boolean)}
   <div class="flex flex-col gap-5">
-    <div>
-      <a
-        href="/"
-        class={[
-          'dsp-btn flex items-center justify-between border-l-2 py-1.5 pl-2.5 pr-2 text-[0.835rem] leading-snug no-underline',
-          wikiStore.isHome
-            ? 'border-[var(--accent)] bg-white/[0.06] font-semibold text-white/95'
-            : 'border-transparent text-white/65 hover:bg-white/[0.035] hover:text-white/92'
-        ]}
-        aria-current={wikiStore.isHome ? 'page' : undefined}
-        onclick={(e) => {
-          e.preventDefault();
-          wikiStore.navigateHome();
-        }}
-      >
-        <span>{t(UI_LABELS.wikiHome, wikiStore.locale)}</span>
-        <span class="font-mono text-[10px] text-white/35">/</span>
-      </a>
-    </div>
-
-    {#each WIKI_CATEGORIES as category (category.id)}
-      <div>
+    {#if includeHubs}
+      <div class="border-b border-white/[0.08] pb-3">
         <div class="gestalt-sublabel mb-1.5 px-2.5">
-          {t(category.title, wikiStore.locale)}
+          {wikiStore.locale === 'ko' ? '사이트 탐색' : 'Site Navigation'}
         </div>
         <ul class="m-0 list-none space-y-0.5 p-0">
-          {#each getArticlesByCategory(category.id) as article (article.slug)}
+          <li>
+            <a
+              href="/"
+              class={[
+                'dsp-btn flex items-center justify-between border-l-2 py-1.5 pl-2.5 pr-2 text-[0.84rem] no-underline',
+                wikiStore.isHome
+                  ? 'border-[var(--accent)] bg-white/[0.06] font-semibold text-white/95'
+                  : 'border-transparent text-white/65 hover:bg-white/[0.035] hover:text-white/92'
+              ]}
+              onclick={(e) => {
+                e.preventDefault();
+                wikiStore.navigateHome();
+              }}
+            >
+              <span>{t(UI_LABELS.siteHome, wikiStore.locale)}</span>
+              <span class="font-mono text-[10px] text-white/35">/</span>
+            </a>
+          </li>
+          {#each TOP_NAV_ITEMS as hub (hub.id)}
             <li>
               <a
-                href={`/${article.slug}`}
+                href={hub.path}
                 class={[
-                  'dsp-btn flex items-center border-l-2 py-1.5 pl-2.5 pr-2 text-[0.835rem] leading-snug no-underline',
-                  wikiStore.activeSlug === article.slug
+                  'dsp-btn flex items-center justify-between border-l-2 py-1.5 pl-2.5 pr-2 text-[0.84rem] no-underline',
+                  wikiStore.pageKind === hub.id
                     ? 'border-[var(--accent)] bg-white/[0.06] font-semibold text-white/95'
-                    : 'border-transparent text-white/60 hover:bg-white/[0.035] hover:text-white/90'
+                    : 'border-transparent text-white/65 hover:bg-white/[0.035] hover:text-white/92'
                 ]}
-                aria-current={wikiStore.activeSlug === article.slug ? 'page' : undefined}
                 onclick={(e) => {
                   e.preventDefault();
-                  wikiStore.navigate(article.slug);
+                  wikiStore.navigatePath(hub.path);
                 }}
               >
-                <span class="truncate">{t(article.title, wikiStore.locale)}</span>
+                <span>{t(hub.label, wikiStore.locale)}</span>
+                <span class="font-mono text-[10px] text-white/35">{hub.path}</span>
               </a>
             </li>
           {/each}
+        </ul>
+      </div>
+    {/if}
+
+    {#each CATEGORY_GROUPS as group (group.category.id)}
+      <div>
+        <div class="gestalt-sublabel mb-1.5 px-2.5">
+          {t(group.category.title, wikiStore.locale)}
+        </div>
+        <ul class="m-0 list-none space-y-0.5 p-0">
+          {#each group.items as article (article.slug)}
+              <li>
+                <a
+                  href={`/docs/${article.slug}`}
+                  class={[
+                    'dsp-btn flex items-center border-l-2 py-1.5 pl-2.5 pr-2 text-[0.825rem] leading-snug no-underline',
+                    wikiStore.isDocs && wikiStore.activeSlug === article.slug
+                      ? 'border-[var(--accent)] bg-white/[0.06] font-semibold text-white/95'
+                      : 'border-transparent text-white/60 hover:bg-white/[0.035] hover:text-white/90'
+                  ]}
+                  aria-current={
+                    wikiStore.isDocs && wikiStore.activeSlug === article.slug ? 'page' : undefined
+                  }
+                  onclick={(e) => {
+                    e.preventDefault();
+                    wikiStore.navigate(article.slug);
+                  }}
+                >
+                  <span class="truncate">{t(article.title, wikiStore.locale)}</span>
+                </a>
+              </li>
+            {/each}
         </ul>
       </div>
     {/each}
@@ -185,48 +220,50 @@
   </div>
 {/snippet}
 
-<!-- Desktop Grounded Left Rail (Figure-Ground: #111114 rail vs #0E0E10 canvas) -->
-<aside
-  class="hidden w-[252px] shrink-0 border-r border-white/[0.08] bg-[var(--bg-rail)] lg:block"
-  aria-label={t(UI_LABELS.brandSubtitle, wikiStore.locale)}
->
-  <nav class="sticky top-[52px] max-h-[calc(100svh-52px)] overflow-y-auto px-3 py-5">
-    {@render navTree()}
-  </nav>
-</aside>
+<!-- Desktop Grounded Left Rail: shown ONLY inside /docs/* portal -->
+{#if wikiStore.isDocs}
+  <aside
+    class="hidden w-[256px] shrink-0 border-r border-white/[0.08] bg-[var(--bg-rail)] lg:block"
+    aria-label={t(UI_LABELS.brandSubtitle, wikiStore.locale)}
+  >
+    <nav class="sticky top-[56px] max-h-[calc(100svh-56px)] overflow-y-auto px-3 py-5">
+      {@render docsTree(false)}
+    </nav>
+  </aside>
+{/if}
 
-<!-- Mobile Swipeable Navigation Drawer (native <dialog>) -->
+<!-- Mobile Swipeable Navigation Drawer (available on every route) -->
 <dialog
   bind:this={drawerEl}
   id="wiki-mobile-drawer"
-  class="drawer-dialog lg:hidden"
+  class="drawer-dialog"
   aria-label={t(UI_LABELS.brandSubtitle, wikiStore.locale)}
 >
   <div bind:this={scrollerEl} class="drawer-scroller">
-    <nav bind:this={sheetEl} class="drawer-sheet">
-      <div class="flex h-[52px] items-center justify-between border-b border-white/10 px-3.5">
+    <nav bind:this={sheetEl} class="drawer-sheet" aria-label={t(UI_LABELS.brandSubtitle, wikiStore.locale)}>
+      <div class="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
         <div class="flex items-center gap-2">
-          <img src="/icon.png" alt="" width="20" height="20" class="h-5 w-5 rounded-[4px]" />
-          <span class="text-sm font-semibold text-white/92">{SITE_CONFIG.name}</span>
-          <span class="font-mono text-[11px] text-white/50">Wiki</span>
+          <img
+            src="/icon.png"
+            alt="Synapse Lang"
+            width="20"
+            height="20"
+            class="h-5 w-5 rounded-[4px] border border-white/12 bg-black/50 object-contain p-0.5"
+          />
+          <span class="text-sm font-semibold text-white/95">{SITE_CONFIG.name}</span>
         </div>
-        <!-- HTML <dialog> 드로어 명세에 따라 닫기 버튼에 초기 포커스 지정 -->
-        <!-- svelte-ignore a11y_autofocus -->
         <button
           type="button"
-          class="dsp-btn inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-white/85 hover:bg-white/[0.1]"
+          class="dsp-btn inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-xs text-white/75 hover:bg-white/[0.08] hover:text-white"
           aria-label={t(UI_LABELS.closeMenu, wikiStore.locale)}
-          autofocus
           onclick={closeDrawerElement}
         >
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
-          </svg>
+          ✕
         </button>
       </div>
-      <div class="flex-1 overflow-y-auto px-3 py-5">
-        {@render navTree()}
-      </div>
+
+      {@render docsTree(true)}
     </nav>
+    <div class="drawer-dismiss" aria-hidden="true"></div>
   </div>
 </dialog>
