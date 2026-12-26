@@ -32,13 +32,13 @@
     ok?: boolean;
   }[] = [
     {
-      label: { ko: '자가 호스팅 바이너리', en: 'Self-Hosted Binary' },
-      value: '1.99 MB',
-      detail: { ko: 'Stage2 == Stage3 고정점 · 0-Dep', en: 'Stage2 == Stage3 fixed point · 0-Dep' }
+      label: { ko: '이중 실행 엔진 (0-Dep)', en: 'Dual Engine (0-Dep)' },
+      value: 'AOT + VM',
+      detail: { ko: 'Stage2 == Stage3 고정점 · 단일 바이너리', en: 'Stage2 == Stage3 fixed point · single binary' }
     },
     {
       label: { ko: 'Micro-TCB 자가 감사', en: 'Micro-TCB Self-Audit' },
-      value: '867 fns',
+      value: '885 fns',
       detail: { ko: 'unsafe 0건 · SMT 0건 통과', en: '0 unsafe · 0 SMT violations' },
       ok: true
     },
@@ -50,14 +50,14 @@
     {
       label: { ko: '표준 모듈 / 빌드 타깃', en: 'Stdlib / Build Targets' },
       value: '55 / 8',
-      detail: { ko: 'std/*.sn · Native / WASM / VM', en: 'std/*.sn · Native / WASM / VM' }
+      detail: { ko: 'std/*.sn · Native / WASM / .snb VM', en: 'std/*.sn · Native / WASM / .snb VM' }
     }
   ];
 
   const VERIFY_BADGES: readonly { label: LocalizedText; status: string }[] = [
     { label: { ko: '3-Stage 고정점', en: '3-Stage Fixed Point' }, status: 'PASS' },
     { label: { ko: '5-모드 차등 퍼저', en: '5-Mode Diff Fuzzer' }, status: '500/500' },
-    { label: { ko: '--cpu sse2 무-VEX', en: '--cpu sse2 Zero-VEX' }, status: 'PASS' },
+    { label: { ko: '프로덕션 VM · 샌드박스', en: 'Prod VM · Sandbox' }, status: 'PASS' },
     { label: { ko: '멀티 OS CI · ARM64', en: 'Multi-OS CI · ARM64' }, status: 'GREEN' }
   ];
 

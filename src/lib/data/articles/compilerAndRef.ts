@@ -74,8 +74,8 @@ export const COMPILER_AND_REF_ARTICLES: readonly WikiArticle[] = [
               {
                 lead: { ko: '3-Stage 비트 동일 자가 호스팅 고정점', en: '3-Stage Bit-Identical Self-Hosting Fixed Point' },
                 text: {
-                  ko: '`snc_self.sn` + 모듈화된 프런트엔드/SSA/백엔드(`867 fns`)가 자신을 컴파일해 `SHA256(Stage2) == SHA256(Stage3)`를 만족하며, Windows(`1.99 MB`)와 Linux(`1.96 MB`) 모두 크로스 OS 고정점을 달성했습니다.',
-                  en: '`snc_self.sn` and its modular compiler passes (`867 fns`) bootstrap themselves to `SHA256(Stage2) == SHA256(Stage3)` across both Windows (`1.99 MB`) and Linux (`1.96 MB`).'
+                  ko: '`snc_self.sn` + 모듈화된 프런트엔드/SSA/VM/백엔드(`885 fns`)가 자신을 컴파일해 `SHA256(Stage2) == SHA256(Stage3)`를 만족하며, Windows와 Linux 모두 크로스 OS 고정점을 달성했습니다.',
+                  en: '`snc_self.sn` and its modular compiler & VM passes (`885 fns`) bootstrap themselves to `SHA256(Stage2) == SHA256(Stage3)` across both Windows and Linux.'
                 }
               }
             ]
@@ -113,8 +113,70 @@ export const COMPILER_AND_REF_ARTICLES: readonly WikiArticle[] = [
               ['arm64-linux', 'Linux AArch64 Static ELF64', { ko: 'NEON 128-bit (`FMLA V0.2D`), 16-파라미터 스택 슬롯, Raspberry Pi 실기 검증', en: 'NEON 128-bit (`FMLA V0.2D`), 16-param stack ABI, verified on Raspberry Pi' }],
               ['arm64-macos', 'macOS Apple Silicon Mach-O 64', { ko: '`LC_UUID` + `LC_BUILD_VERSION` + Ad-Hoc SHA-256 CodeDirectory 서명', en: '`LC_UUID` + `LC_BUILD_VERSION` + Ad-Hoc SHA-256 CodeDirectory signing' }],
               ['wasm', 'WebAssembly 1.0 + SIMD128 (.wasm)', { ko: 'O(1) 프리리스트 선형 메모리 할당기 + `--wit` JS/WIT 글루 생성', en: 'O(1) free-list allocator + optional `--wit` JS/WIT glue' }],
-              ['bytecode', 'Synapse Bytecode (.snb)', { ko: '융합 슈퍼명령어, 세대 힙 가드 VM, `--sandbox`, `--leak-fail` 지원', en: 'Fused superinstructions, generational heap VM, `--sandbox`, `--leak-fail`' }]
+              ['bytecode', 'Synapse Bytecode (.snb)', { ko: '프로덕션 VM 인터프리터: O(1) 힙 재활용·동적 확장, TCO, 클로저, extern FFI, SIMD, `--sandbox`/`--leak-fail`', en: 'Production VM interpreter: O(1) heap recycling & dynamic growth, TCO, closures, extern FFI, SIMD, `--sandbox`/`--leak-fail`' }]
             ]
+          }
+        ]
+      },
+      {
+        id: 'dual-engine-vm',
+        title: { ko: 'AOT 컴파일러 vs 프로덕션 바이트코드 VM 인터프리터', en: 'AOT Compiler vs Production Bytecode VM Interpreter' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: 'Synapse Lang은 동일 프런트엔드(`#[cfg]`, 매크로, OWN-ISLAND, `async`, 제네릭/`dyn Trait`, 소유권 검사)를 공유하는 두 개의 프로덕션 실행 엔진을 단일 `snc` 바이너리에 내장합니다. 일반 `--vm` 모드는 스텝 무제한·512 MB 기본 한도·O(1) 해시 힙 슬롯 재활용 및 동적 확장(최대 100만 동시 객체)·O(1) 꼬리 호출(TCO)·`extern "C"` FFI·SIMD 직결을 제공하며, `--sandbox` 모드는 지연 해제 격리(UAF/Double-Free/OOB/Leak 100% 탐지)와 이펙트·스텝 상한을 강제합니다.',
+              en: 'Synapse Lang ships two production execution engines sharing one frontend (`#[cfg]`, macros, OWN-ISLAND, `async`, generics/`dyn Trait`, ownership checker) inside `snc`. Standard `--vm` runs with unlimited steps, 512 MB default cap, O(1) hash-indexed heap recycling & dynamic growth (up to 1M live objects), O(1) tail-call optimization, `extern "C"` FFI, and native SIMD; `--sandbox` enforces quarantine delayed-free auditing (UAF/Double-Free/OOB/Leak) plus strict effect and step limits.'
+            }
+          },
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '구분', en: 'Capability' } },
+              { label: { ko: 'AOT 네이티브 (`snc run` / `build`)', en: 'AOT Native (`snc run` / `build`)' } },
+              { label: { ko: '프로덕션 VM (`snc run --vm`)', en: 'Production VM (`snc run --vm`)' } },
+              { label: { ko: '샌드박스 VM (`--sandbox`)', en: 'Sandbox VM (`--sandbox`)' } }
+            ],
+            rows: [
+              [
+                { ko: '실행 한도', en: 'Runtime Limits' },
+                { ko: 'OS 네이티브 무제한', en: 'Native OS unlimited' },
+                { ko: '스텝 무제한 · 512 MB · 동적 힙 확장', en: 'Unlimited steps · 512 MB · dynamic heap' },
+                { ko: '2,000만 스텝 · 32 MB · 격리 힙', en: '20M steps · 32 MB · quarantined heap' }
+              ],
+              [
+                { ko: '언어·FFI 지원', en: 'Language & FFI' },
+                { ko: '전체 문법 + OS C-콜백(CreateThread/WndProc)', en: 'Full language + OS C-callbacks (CreateThread/WndProc)' },
+                { ko: '클로저·TCO·`extern "C"` FFI·`dll_call`·SIMD·`.snb` 캐시', en: 'Closures, TCO, `extern "C"` FFI, `dll_call`, SIMD, `.snb` cache' },
+                { ko: '`pure|io|mem|gc` 기본 (FFI/Shell/FS 기본 차단)', en: '`pure|io|mem|gc` default (FFI/Shell/FS blocked)' }
+              ],
+              [
+                { ko: '메모리 안전성', en: 'Memory Safety' },
+                { ko: '정적 소유권·이펙트·OWN-ISLAND 컴파일 검증', en: 'Static ownership, effects & OWN-ISLAND checks' },
+                { ko: 'O(1) 해시 경계·UAF·OOM 가드 + 즉시 OS 해제', en: 'O(1) hash bounds/UAF/OOM guard + real OS free' },
+                { ko: '지연 해제 격리 감사 (UAF 107 / DF 108 / Leak 111)', en: 'Delayed-free quarantine (UAF 107 / DF 108 / Leak 111)' }
+              ],
+              [
+                { ko: '최적 용도', en: 'Best Fit' },
+                { ko: '초고속 서버, 실시간 오디오 DSP, GUI, 배포 바이너리', en: 'High-throughput servers, real-time DSP, GUI, release binaries' },
+                { ko: '즉시 스크립팅, REPL, `eval`, `.snb` 포터블 실행, DAP 디버깅', en: 'Instant scripting, REPL, `eval`, portable `.snb`, live DAP' },
+                { ko: '비신뢰 플러그인, AI 에이전트 코드 실행 (`snc vm-rpc`)', en: 'Untrusted plugins, AI agent execution (`snc vm-rpc`)' }
+              ]
+            ]
+          },
+          {
+            kind: 'code',
+            lang: 'powershell',
+            filename: 'Production VM & Sandbox CLI',
+            code: `# 프로덕션 바이트코드 VM 실행 (.snb 캐시 자동 저장·재사용, 스텝 무제한)
+snc run app.sn --vm
+
+# 비신뢰 코드 격리 샌드박스 실행 (UAF/Double-Free/OOB/Leak + JSON 스냅샷)
+snc run untrusted.sn --sandbox --leak-fail --max-steps=500000 --json
+
+# 즉시 표현식 평가 & 대화형 REPL
+snc eval "21 * 2"
+snc repl`
           }
         ]
       }

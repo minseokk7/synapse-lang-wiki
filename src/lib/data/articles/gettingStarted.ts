@@ -10,8 +10,8 @@ export const GETTING_STARTED_ARTICLES: readonly WikiArticle[] = [
       en: 'Synapse Lang Overview'
     },
     summary: {
-      ko: 'Cargo·Rust·LLVM·MSVC 의존성 0%의 순수 자가 호스팅 시스템 프로그래밍 언어. OWN-ISLAND 5계층 메모리, 정적 SMT 계약, 능력 이펙트, SNN 오디오 DSP 및 Zero-WebView 네이티브 UI를 단일 2 MB 미만 컴파일러(`snc`)로 제공합니다.',
-      en: 'A zero-dependency, self-hosting systems programming language with zero Cargo/Rust/LLVM/MSVC toolchain requirements. Combines OWN-ISLAND 5-tier memory, static SMT contracts, capability effects, neuromorphic SNN DSP, and a Zero-WebView UI engine inside a single <2 MB `snc` binary.'
+      ko: 'Cargo·Rust·LLVM·MSVC 의존성 0%의 순수 자가 호스팅 시스템 프로그래밍 언어. AOT 네이티브 컴파일러와 프로덕션 바이트코드 VM 인터프리터를 단일 `snc` 바이너리에 통합하고 OWN-ISLAND 5계층 메모리, 정적 SMT 계약, 능력 이펙트, SNN 오디오 DSP, Zero-WebView UI를 제공합니다.',
+      en: 'A zero-dependency, self-hosting systems programming language uniting an AOT native compiler and a production bytecode VM interpreter inside a single `snc` binary — with OWN-ISLAND 5-tier memory, static SMT contracts, capability effects, SNN DSP, and Zero-WebView UI.'
     },
     keywords: [
       'synapse',
@@ -43,7 +43,7 @@ export const GETTING_STARTED_ARTICLES: readonly WikiArticle[] = [
               },
               {
                 label: { ko: 'Micro-TCB 자가 감사', en: 'Micro-TCB Self-Audit' },
-                value: '867 fns',
+                value: '885 fns',
                 detail: {
                   ko: '--strict --forbid-unsafe · unsafe 0건 · SMT 0건',
                   en: '--strict --forbid-unsafe · 0 unsafe · 0 SMT violations'
@@ -89,10 +89,10 @@ export const GETTING_STARTED_ARTICLES: readonly WikiArticle[] = [
             kind: 'list',
             items: [
               {
-                lead: { ko: 'Zero-Dependency 자가 호스팅 컴파일러', en: 'Zero-Dependency Self-Hosting Compiler' },
+                lead: { ko: 'AOT 컴파일러 + 프로덕션 바이트코드 VM 이중 엔진', en: 'Dual Engine: AOT Compiler + Production Bytecode VM' },
                 text: {
-                  ko: '외부 링커·LLVM·MSVC·GCC 없이 단일 `snc` 바이너리가 직접 PE32+/DLL, ELF64/SO, Linux ARM64, macOS Apple Silicon Mach-O, WASM 1.0+SIMD128, `.snb` 바이트코드까지 8종 타깃을 생성합니다.',
-                  en: 'A single `snc` binary directly emits 8 targets — Windows PE32+/DLL, Linux ELF64/SO, Linux ARM64, macOS Mach-O, WASM 1.0+SIMD128, and `.snb` bytecode — with zero external linker or LLVM.'
+                  ko: '외부 링커·LLVM·MSVC·GCC 없이 단일 `snc` 바이너리가 8종 타깃(PE32+/DLL, ELF64/SO, Linux ARM64, macOS Mach-O, WASM 1.0+SIMD128, `.snb` 바이트코드)을 생성하며, 동시에 O(1) 힙 슬롯 재활용·동적 확장, O(1) 꼬리 호출 최적화(TCO), 클로저·`extern "C"` FFI·SIMD를 지원하는 프로덕션 바이트코드 인터프리터(`--vm`)와 격리 샌드박스(`--sandbox`)를 내장합니다.',
+                  en: 'A single `snc` binary emits 8 targets (PE32+/DLL, ELF64/SO, Linux ARM64, macOS Mach-O, WASM 1.0+SIMD128, `.snb` bytecode) with zero external toolchain, and also includes a production bytecode VM interpreter (`--vm`) with O(1) heap recycling & dynamic growth, O(1) tail-call optimization, closures, `extern "C"` FFI, hardware SIMD, and strict `--sandbox` quarantine.'
                 }
               },
               {

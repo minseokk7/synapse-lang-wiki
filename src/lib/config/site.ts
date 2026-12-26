@@ -133,8 +133,8 @@ export const UI_LABELS = {
   totalErrors: { ko: '표시 중인 진단 코드', en: 'Visible diagnostics' },
   wikiHome: { ko: '위키 홈', en: 'Wiki Home' },
   homeTagline: {
-    ko: 'Cargo·Rust·LLVM·MSVC 의존성 0%의 순수 자가 호스팅 시스템 프로그래밍 언어 공식 문서 위키',
-    en: 'Official documentation wiki for the zero-dependency, self-hosting systems programming language'
+    ko: 'Cargo·Rust·LLVM·MSVC 의존성 0% — AOT 네이티브 컴파일러와 프로덕션 바이트코드 VM 인터프리터를 단일 바이너리에 통합한 자가 호스팅 시스템 프로그래밍 언어 공식 위키',
+    en: 'Official wiki for the zero-dependency, self-hosting systems language uniting an AOT native compiler and a production bytecode VM interpreter in one binary'
   },
   homeStartBtn: { ko: '설치 및 빠른 시작', en: 'Install & Quick Start' },
   homeOverviewBtn: { ko: '언어 개요 읽기', en: 'Read Overview' },
