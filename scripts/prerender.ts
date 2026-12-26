@@ -90,7 +90,7 @@ function buildTargets(distDir: string): readonly PrerenderTarget[] {
     keyof typeof HUB_ROUTES_META,
     (typeof HUB_ROUTES_META)[keyof typeof HUB_ROUTES_META]
   ][]) {
-    const outFile = key === 'home' ? join(distDir, 'index.html') : join(distDir, key, 'index.html');
+    const outFile = key === 'home' ? join(distDir, 'index.html') : join(distDir, `${key}.html`);
     const canonical = `${SITE_CONFIG.canonicalOrigin}${meta.path}`;
     const schema =
       meta.schemaType === 'SoftwareApplication'
@@ -155,7 +155,7 @@ function buildTargets(distDir: string): readonly PrerenderTarget[] {
 
     targets.push({
       routePath,
-      outFile: join(distDir, 'docs', article.slug, 'index.html'),
+      outFile: join(distDir, 'docs', `${article.slug}.html`),
       title,
       description,
       ogType: 'article',
