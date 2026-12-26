@@ -220,8 +220,31 @@ pub fn build_tree_snapshot() -> i64 effects { mem } {
                   ko: '소스 콘텐츠 해시 쌍 기반으로 `.synapse/cache/<h1>_<h2>.snb`를 자동 저장·재사용하며 로드 시 모든 점프·로컬·함수·extern 인덱스를 선검증합니다.',
                   en: 'Automatically caches verified bytecode under `.synapse/cache/<h1>_<h2>.snb` keyed by dual source hashes, validating every jump/local/fn/extern index on load.'
                 }
+              },
+              {
+                lead: { ko: '엔진별 조건부 컴파일 (`#[cfg(vm)]` / `#[cfg(aot)]`)', en: 'Engine Conditional Compilation (`#[cfg(vm)]` / `#[cfg(aot)]`)' },
+                text: {
+                  ko: '`#[cfg(vm)]`, `#[cfg(not(vm))]`, `#[cfg(aot)]`, `#[cfg(engine = "vm"|"aot")]`를 `all(...)`/`any(...)`와 자유롭게 조합해 AOT 실시간 속도 예산이나 OS 스레드 경로와 VM 스크립팅 경로를 단일 소스에서 깔끔하게 분기할 수 있습니다.',
+                  en: 'Combine `#[cfg(vm)]`, `#[cfg(not(vm))]`, `#[cfg(aot)]`, and `#[cfg(engine = "vm"|"aot")]` with `all(...)`/`any(...)` to branch AOT real-time/OS-thread paths and VM scripting paths cleanly in one source file.'
+                }
               }
             ]
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'cfg_engine_branch.sn',
+            code: `#[cfg(aot)]
+fn check_realtime_budget(dt_ms: i64) -> i64 effects { pure } {
+  if dt_ms >= 500 { return 140; } // AOT 48kHz 실시간 예산 강제
+  return 0;
+}
+
+#[cfg(vm)]
+fn check_realtime_budget(dt_ms: i64) -> i64 effects { pure } {
+  if dt_ms < 0 { return 140; }    // VM은 기능·체크섬 정확도 검증에 집중
+  return 0;
+}`
           }
         ]
       },
