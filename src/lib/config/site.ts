@@ -78,9 +78,9 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Windows x86-64 (AVX2 / FMA3)',
       en: 'Windows x86-64 (AVX2 / FMA3)'
     },
-    sizeLabel: '2.04 MB',
-    sizeBytes: 2141184,
-    sha256: '508941824C16F2D6F65E58E23BC5B8E6364802CD5700342552264F259B3095BD',
+    sizeLabel: '2.12 MB',
+    sizeBytes: 2217984,
+    sha256: 'BB307E511ED02853F2FAB1D02873863998BB3CE2119051D7B5F2FFCF88691EC4',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc.exe',
     note: {
       ko: '3-Stage --release 고정점 (Stage2 == Stage3) · 아이콘 내장 PE32+ · SHA256SUMS 검증',
@@ -93,9 +93,9 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Windows x86-64 (SSE2 베이스라인)',
       en: 'Windows x86-64 (SSE2 Baseline)'
     },
-    sizeLabel: '2.04 MB',
-    sizeBytes: 2139648,
-    sha256: 'E354BE0F76F9A9B6001A887D2273E0267E9830A6310558B8BEA3110C2B934C6D',
+    sizeLabel: '2.11 MB',
+    sizeBytes: 2215936,
+    sha256: 'E75BDA0A587C80E454493BDFEF494F65377DE1BCDCCA4CFAB9517AB1EE20DE01',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-sse2.exe',
     note: {
       ko: 'VEX/AVX 명령 0개 감사 완료 · 구형 CPU 자동 폴백 + Dekker 무오차 FMA',
@@ -108,9 +108,9 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Linux x86-64 (Static PIE ELF64)',
       en: 'Linux x86-64 (Static PIE ELF64)'
     },
-    sizeLabel: '2.01 MB',
-    sizeBytes: 2107744,
-    sha256: '813772139DCE6823D2581255ADD3D0D4F7EAF592CDF5C9A9CEF23BD24355943E',
+    sizeLabel: '2.08 MB',
+    sizeBytes: 2184532,
+    sha256: '731EC0286747D76535CD517D3D4C9FCC529B9BB719BB2D2162FDCA74C13EDFFE',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-linux-x86_64',
     note: {
       ko: '외부 libc 의존성 없는 단일 정적 PIE 실행 파일 · 크로스 OS 비트 일치 검증',

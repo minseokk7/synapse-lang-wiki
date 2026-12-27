@@ -103,8 +103,8 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/simd.sn',
     category: 'core',
     targets: 'x86-64 / ARM64 / WASM',
-    summary: { ko: '크로스 아키텍처 SIMD 벡터 연산 (AVX2 / NEON / WASM SIMD128)', en: 'Cross-architecture SIMD kernels (AVX2 / NEON / WASM SIMD128)' },
-    apis: ['simd_dot_f64', 'simd_axpy_f64', 'simd_zero_i64']
+    summary: { ko: '크로스 아키텍처 SIMD 벡터 연산 (AVX2 / NEON / WASM SIMD128 · Int8 내적)', en: 'Cross-architecture SIMD kernels (AVX2 / NEON / WASM SIMD128 · signed Int8 dot)' },
+    apis: ['simd_dot_f64', 'simd_axpy_f64', 'simd_zero_i64', 'simd_i8_dot_vec']
   },
   {
     name: 'std.rand',
@@ -317,8 +317,24 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/snn_deep.sn',
     category: 'snn_dsp',
     targets: 'All (AVX2/NEON)',
-    summary: { ko: '다층 RSNN, ALIF(적응 임계값), e-prop, R-STDP 강화학습, 희소 CSR 시냅스 & AVX2/NEON 커널', en: 'Multi-layer RSNN, ALIF, online e-prop, R-STDP, sparse CSR synapses & AVX2/NEON kernels' },
-    apis: ['dsnn_new', 'dsnn_eprop_step', 'dsnn_rstdp_reward', 'dsnn_csr_matvec']
+    summary: { ko: '다층 RSNN, ALIF(적응 임계값), e-prop, R-STDP, Int8 희소 양자화(`.snqs`) & AVX2/NEON 커널', en: 'Multi-layer RSNN, ALIF, online e-prop, R-STDP, sparse Int8 quantization (`.snqs`) & AVX2/NEON kernels' },
+    apis: ['dsnn_new', 'dsnn_eprop_step', 'dsnn_rstdp_reward', 'dsnn_save_quant_i8_sparse', 'dsnn_load_quant_i8']
+  },
+  {
+    name: 'std.snn_jev',
+    file: 'std/snn_jev.sn',
+    category: 'snn_dsp',
+    targets: 'All (AOT / VM / WASM)',
+    summary: { ko: '0-Copy `SNJV` 3-채널 하이브리드 SNN 추론기 (Q16.16 Platt/Softmax 보정, 16-opcode 가드 VM, 온라인 R-STDP, Ed25519 서명 검증)', en: 'Zero-copy `SNJV` 3-channel hybrid SNN runtime (Q16.16 Platt/Softmax calibration, 16-opcode guard VM, online R-STDP, Ed25519 verification)' },
+    apis: ['jev_load_file', 'jev_load_bytes_verified', 'jev_eval_noul_ex', 'jev_eval_choice_text', 'jev_apply_feedback']
+  },
+  {
+    name: 'std.snn_md',
+    file: 'std/snn_md.sn',
+    category: 'snn_dsp',
+    targets: 'All (0-Dep)',
+    summary: { ko: '순수 `.sn` Markdown 가중치 컴파일러(`.md` → `.snjv`), Fail-Closed 보안 게이트 및 슬림 `.md` 가중치 카드 검증', en: 'Pure `.sn` Markdown Weight compiler (`.md` → `.snjv`), fail-closed security gate, and slim `.md` weight card verifier' },
+    apis: ['snn_md_security_gate', 'snn_md_compile_file', 'snn_md_compile_bytes', 'snn_md_export_deep_card', 'snn_md_verify_deep_card']
   },
   {
     name: 'std.snn_dsp',

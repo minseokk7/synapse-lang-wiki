@@ -148,13 +148,21 @@ pub fn handle_health(req: i64, res: i64) -> i64 effects { io, net, mem } {
       en: 'Neuromorphic SNN & Real-Time 48kHz Audio DSP'
     },
     summary: {
-      ko: '순수 정수 Q16.16 결정론 기반의 스파이킹 신경망(`std.snn`, `std.snn_deep`)과 오디오 콜백 무할당 16채널 특징 추출기(`std.snn_dsp`), AVX2/ARM64 NEON SIMD 가속을 소개합니다.',
-      en: 'Deterministic Q16.16 fixed-point spiking neural networks (`std.snn`, `std.snn_deep`) paired with a zero-alloc 48kHz 16-channel audio DSP pipeline (`std.snn_dsp`) accelerated by AVX2 and ARM64 NEON.'
+      ko: '순수 정수 Q16.16 결정론 기반의 스파이킹 신경망(`std.snn`, `std.snn_deep`), Markdown 가중치 컴파일러(`std.snn_md`)와 `SNJV` 0-Copy 3-채널 하이브리드 추론(`std.snn_jev`), 실시간 48kHz 오디오 DSP(`std.snn_dsp`)를 소개합니다.',
+      en: 'Deterministic Q16.16 spiking neural networks (`std.snn`, `std.snn_deep`), the Markdown Weight compiler (`std.snn_md`) and `SNJV` 0-Copy 3-channel hybrid runtime (`std.snn_jev`), plus real-time 48kHz audio DSP (`std.snn_dsp`).'
     },
     keywords: [
       'snn',
       'snn_deep',
       'snn_dsp',
+      'snn_jev',
+      'snn_md',
+      'mdw',
+      'snjv',
+      'ed25519',
+      'int8',
+      'dendritic',
+      'guard',
       'q16',
       'lif',
       'alif',
@@ -243,6 +251,109 @@ pub fn process_audio_block(
   snn_dsp_fe_process(fe, q16_scratch, 128, feats_out);
   return snn_deep_forward_q16(net, feats_out, 8);
 }`
+          }
+        ]
+      },
+      {
+        id: 'mdw-snjv-hybrid',
+        title: {
+          ko: 'Markdown 가중치 컴파일(MDW) & SNJV 0-Copy 3-채널 하이브리드 SNN',
+          en: 'Markdown Weight Compiler (MDW) & SNJV 0-Copy 3-Channel Hybrid SNN'
+        },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`std.snn_md`와 `std.snn_jev`는 사람이 읽고 Git으로 감사할 수 있는 `.md` 정책 문서를 외부 런타임 없이 곧바로 0-Copy `SNJV` 바이너리로 컴파일·추론하는 System-1 의사결정 스택입니다. 3-채널 하이브리드 아키텍처와 Int8 희소 양자화(`simd_i8_dot_vec`)를 결합해 수십 KB RAM 안에서 0.1 ms 미만의 결정론 추론을 수행합니다.',
+              en: '`std.snn_md` and `std.snn_jev` compile human-auditable `.md` policy documents directly into zero-copy `SNJV` binaries with zero external runtime. Combining a 3-channel hybrid architecture with Int8 sparse quantization (`simd_i8_dot_vec`), decisions execute deterministically in sub-millisecond latency within tens of KB of RAM.'
+            }
+          },
+          {
+            kind: 'list',
+            items: [
+              {
+                lead: { ko: 'Channel A — 희소 Int8 시냅스 + 한국어 부정 스코프', en: 'Channel A — Sparse Int8 Synapses & Negation Scope' },
+                text: {
+                  ko: '오름차순 정렬된 20-bit FNV-1a 버킷과 Int8 시냅스 가중치를 이진 탐색·내적하며, 부정 문맥과 온라인 R-STDP `deltaWeights` 피드백(`jev_apply_feedback`)을 실시간 반영합니다.',
+                  en: 'Evaluates sorted 20-bit FNV-1a buckets with Int8 synaptic weights, negation scoping, and online R-STDP `deltaWeights` feedback (`jev_apply_feedback`).'
+                }
+              },
+              {
+                lead: { ko: 'Channel B — 비선형 수상돌기 분지(Dendritic Coincidence)', en: 'Channel B — Nonlinear Dendritic Coincidence Branches' },
+                text: {
+                  ko: '`all` / `any` / `not_any` 동시 발화 게이트로 단순 선형 가중합이 분리하지 못하는 복합 XOR 규칙을 결정론 Q16.16 연산으로 분리합니다.',
+                  en: 'Separates non-linear XOR patterns that linear weight sums cannot express using `all` / `any` / `not_any` dendritic coincidence gates in integer Q16.16.'
+                }
+              },
+              {
+                lead: { ko: 'Channel C — 0-Eval 16-Opcode 심볼릭 가드 스택 VM', en: 'Channel C — Zero-Eval 16-Opcode Symbolic Guard Stack VM' },
+                text: {
+                  ko: '`hard_true` · `hard_false` · `bias` 정책 규칙을 점프 없는 선형 바이트코드 VM으로 평가하며, `hard_false` 차단 우선권과 Fail-Closed 예외 처리를 강제합니다.',
+                  en: 'Evaluates `hard_true`, `hard_false`, and `bias` rules inside a jump-free stack VM with fail-closed error handling and strict `hard_false` precedence.'
+                }
+              },
+              {
+                lead: { ko: 'Fail-Closed 보안 게이트 & RFC 8032 Ed25519 서명 피닝', en: 'Fail-Closed Security Gate & RFC 8032 Ed25519 Pinning' },
+                text: {
+                  ko: '컴파일 전 숨은 유니코드(Zero-Width/Bidi/Tags), 프롬프트 인젝션, 평문 시크릿을 즉시 차단하고, `.snjv` 96B 서명 트레일러는 상수시간 공개키 피닝으로 무결성을 검증합니다.',
+                  en: 'Blocks hidden Unicode (Zero-Width/Bidi/Tags), prompt injections, and secret leaks before compilation, and enforces constant-time pinned RFC 8032 Ed25519 verification on signed `.snjv` trailers.'
+                }
+              }
+            ]
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'md_to_snjv_eval.sn',
+            code: `use std.snn_md;
+use std.snn_jev;
+
+pub fn eval_policy_md(md_path: str, query: str) -> i64 effects { io, fs_read, fs_write, mem } {
+  // 1) .md 정책 문서를 보안 게이트 검증 후 0-Copy SNJV 바이너리로 컴파일
+  let sz = snn_md_compile_file(md_path, "build/policy.snjv");
+  if sz < 72 { return -1; }
+
+  // 2) SNJV 로드 + 상태 기반 Channel C 심볼릭 가드 평가
+  let model = jev_load_file("build/policy.snjv");
+  if model == 0 { return -2; }
+
+  let state = jev_state_new();
+  jev_state_set_str(state, "user.tier", "vip");
+
+  let own verd = mem_alloc(16);
+  let own st_out = mem_alloc(16);
+  let prob_q16 = jev_eval_noul_ex(model, 0, query, state, verd, st_out);
+
+  jev_state_free(state);
+  jev_free(model);
+  return prob_q16;
+}`
+          }
+        ]
+      },
+      {
+        id: 'snn-cli-pipeline',
+        title: { ko: 'snc snn 통합 CLI & 서명 · 가중치 카드 파이프라인', en: 'snc snn CLI, Signing & Weight Card Pipeline' },
+        blocks: [
+          {
+            kind: 'code',
+            lang: 'powershell',
+            filename: 'snc snn Workflow',
+            code: `# 1. 엔진 상태 및 Int8 SIMD / SNJV 0-Copy 벤치마크
+snc snn status
+snc snn bench
+
+# 2. .md 정책 문서 -> SNJV 컴파일 및 슬림 감사 카드 검사
+snc snn compile-md policy.md -o policy.snjv
+snc snn inspect policy.md
+
+# 3. 0-Dep RFC 8032 Ed25519 키쌍 생성, 바이너리 서명 및 공개키 피닝 검증
+snc snn keygen keys\\snn_release
+snc snn sign policy.snjv --key keys\\snn_release.ed25519 -o policy.signed.snjv
+snc snn verify policy.signed.snjv --pub keys\\snn_release.ed25519.pub
+
+# 4. 양자화 Deep SNN(.snqs)용 1 KB 미만 슬림 .md 가중치 카드 내보내기
+snc snn export-md model_card.md`
           }
         ]
       }

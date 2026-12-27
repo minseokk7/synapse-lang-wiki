@@ -31,6 +31,7 @@ export const REFERENCE_DOCS_ARTICLES: readonly WikiArticle[] = [
       'cppimport',
       'bindgen',
       'pkg',
+      'snn',
       'trace',
       'hardened',
       'fuel'
@@ -57,6 +58,7 @@ export const REFERENCE_DOCS_ARTICLES: readonly WikiArticle[] = [
               ['snc lsp | snc dap', { ko: '0-Dep stdio JSON-RPC 2.0 LSP 3.0 서버 및 실시간 브레이크포인트 DAP 디버거', en: 'Zero-dep stdio JSON-RPC 2.0 LSP 3.0 server & live breakpoint DAP debugger' }],
               ['snc cimport | rsimport | cppimport | bindgen', { ko: 'C 헤더, Rust(`catch_unwind`), C++(`try/catch`), Tauri v2 자동 FFI 바인딩 생성', en: 'Generate C, Rust (`catch_unwind`), C++ (`try/catch`), and Tauri v2 FFI bindings' }],
               ['snc pkg <search|publish|install|lock|keygen|sign-pk|verify-pk>', { ko: '중앙 레지스트리, SemVer 해결, 0-Dep RFC 8032 Ed25519 패키지 서명·검증', en: 'Registry client, SemVer solver, and 0-Dep RFC 8032 Ed25519 signing/verification' }],
+              ['snc snn <status|bench|compile-md|keygen|sign|verify|export-md|inspect>', { ko: 'SNN 엔진 진단·벤치마크, `.md` → `SNJV` 0-Copy 컴파일, Ed25519 가중치 서명·검증 및 감사 카드 검사', en: 'SNN status/bench, `.md` → `SNJV` 0-Copy compilation, Ed25519 weight signing/verification & card inspection' }],
               ['snc hash <file> | snc trace <dbg> <rva> | snc bootstrap | snc clean', { ko: 'FIPS 180-4 SHA-256, 크래시 RVA 심볼화, 3-Stage 자가 부트스트랩, 캐시 정리', en: 'FIPS 180-4 SHA-256, crash RVA symbolizer, 3-stage bootstrap, cache cleanup' }]
             ]
           }
@@ -96,14 +98,14 @@ snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
   {
     slug: 'stdlib-catalog',
     category: 'reference',
-    badge: { ko: '표준 라이브러리 · 55모듈', en: 'Standard Library · 55 Modules' },
+    badge: { ko: '표준 라이브러리 · 57모듈', en: 'Standard Library · 57 Modules' },
     title: {
-      ko: '표준 라이브러리 카탈로그 (std/* 55종)',
-      en: 'Standard Library Catalog (55 std/* Modules)'
+      ko: '표준 라이브러리 카탈로그 (std/* 57종)',
+      en: 'Standard Library Catalog (57 std/* Modules)'
     },
     summary: {
-      ko: '코어 자료구조, OWN-ISLAND 메모리, 크로스 플랫폼 OS/비동기/네트워크, SNN 오디오 DSP, Zero-WebView UI 엔진 12모듈, 보안/FFI까지 55개 전체 표준 모듈을 실시간 필터로 탐색하세요.',
-      en: 'Browse and filter all 55 `std/*.sn` modules covering core data structures, OWN-ISLAND memory, cross-platform OS/async/net, SNN DSP, the 12-module Zero-WebView UI engine, and security/FFI.'
+      ko: '코어 자료구조, OWN-ISLAND 메모리, 크로스 플랫폼 OS/비동기/네트워크, SNN·MDW·오디오 DSP, Zero-WebView UI 엔진 12모듈, 보안/FFI까지 57개 전체 표준 모듈을 실시간 필터로 탐색하세요.',
+      en: 'Browse and filter all 57 `std/*.sn` modules covering core data structures, OWN-ISLAND memory, cross-platform OS/async/net, SNN/MDW/audio DSP, the 12-module Zero-WebView UI engine, and security/FFI.'
     },
     keywords: [
       'std',
@@ -116,13 +118,15 @@ snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
       'island',
       'ring',
       'snn',
+      'snn_jev',
+      'snn_md',
       'ui_dom',
       '표준 라이브러리'
     ],
     sections: [
       {
         id: 'interactive-stdlib',
-        title: { ko: '전체 55개 모듈 탐색기', en: 'Interactive 55-Module Explorer' },
+        title: { ko: '전체 57개 모듈 탐색기', en: 'Interactive 57-Module Explorer' },
         blocks: [
           {
             kind: 'stdCatalog'

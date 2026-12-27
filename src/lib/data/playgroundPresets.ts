@@ -244,5 +244,68 @@ pub fn main() -> i64 effects { io } {
   print_i64(spikes);
   return 0;
 }`
+  },
+  {
+    id: 'snn-mdw-guard',
+    label: { ko: '3-Channel SNN · 심볼릭 가드', en: '3-Channel SNN · Symbolic Guard' },
+    description: {
+      ko: '희소 Int8 시냅스 + 수상돌기 동시 발화(AND 게이트) + Channel C hard_false Fail-Closed 가드 결정론 데모',
+      en: 'Deterministic demo of sparse Int8 synapses, dendritic AND coincidence gating, and Channel C fail-closed hard_false override.'
+    },
+    defaultMode: 'run',
+    code: `// 3-Channel Hybrid SNN 결정론 시뮬레이터 (Q16.16: 1.0 = 65536)
+const Q_ONE: i64 = 65536;
+const HARD_FALSE_PROB: i64 = 39; // P ~= 0.0006 (Fail-Closed 강제 차단)
+
+fn clamp_i64(v: i64, lo: i64, hi: i64) -> i64 effects { pure } {
+  if v < lo { return lo; }
+  if v > hi { return hi; }
+  return v;
+}
+
+// Q16.16 piecewise-linear sigmoid 근사 (0.0 -> 32768)
+fn q16_sigmoid(x_q16: i64) -> i64 effects { pure } {
+  let clamped = clamp_i64(x_q16, -262144, 262144);
+  return 32768 + sar(clamped, 3);
+}
+
+// Channel A(희소 시냅스) + Channel B(수상돌기 AND) + Channel C(심볼릭 가드)
+fn eval_hybrid_policy(
+  has_opened: i64,
+  days_elapsed: i64,
+  is_vip: i64,
+  is_defective: i64
+) -> i64 effects { pure } {
+  // Channel C: 예외 정책은 hard_false 우선권으로 즉시 차단
+  if is_vip != 0 || is_defective != 0 {
+    return HARD_FALSE_PROB;
+  }
+
+  // Channel A: 희소 시냅스 가중합 (Q16.16)
+  let mut score = 0;
+  if has_opened != 0 { score = score + 65536; }
+  if days_elapsed > 14 { score = score + 98304; }
+
+  // Channel B: 비선형 수상돌기 AND 분지 (개봉 && 14일 초과 동시 발화)
+  if has_opened != 0 && days_elapsed > 14 {
+    score = score + 117965; // dendritic gain +1.80
+  }
+
+  return q16_sigmoid(score - 98304);
+}
+
+pub fn main() -> i64 effects { io } {
+  let p_standard = eval_hybrid_policy(1, 25, 0, 0);
+  let p_unopened = eval_hybrid_policy(0, 5, 0, 0);
+  let p_vip_guard = eval_hybrid_policy(1, 25, 1, 0);
+
+  print_str("Standard (opened, 25d) Q16 prob = ");
+  print_i64(p_standard);
+  print_str("Unopened (5d) Q16 prob = ");
+  print_i64(p_unopened);
+  print_str("VIP Guard hard_false Q16 prob = ");
+  print_i64(p_vip_guard);
+  return 0;
+}`
   }
 ];
