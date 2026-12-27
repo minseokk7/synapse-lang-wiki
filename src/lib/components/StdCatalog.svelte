@@ -5,7 +5,10 @@
   import type { LocalizedText, StdCategoryId } from '../types/wiki';
 
   const CATEGORIES: readonly { id: StdCategoryId; label: LocalizedText }[] = [
-    { id: 'all', label: { ko: '전체 (55)', en: 'All (55)' } },
+    {
+      id: 'all',
+      label: { ko: `전체 (${STD_MODULES.length})`, en: `All (${STD_MODULES.length})` }
+    },
     { id: 'core', label: { ko: '코어 · 자료구조', en: 'Core & Data' } },
     { id: 'memory', label: { ko: '메모리 · Island', en: 'Memory & Island' } },
     { id: 'os_async', label: { ko: 'OS · 비동기 · 넷', en: 'OS & Async' } },
@@ -66,6 +69,12 @@
       <span class="tabular font-mono text-[11px] text-white/50">
         {t(UI_LABELS.totalModules, wikiStore.locale)}: <strong class="text-white/90">{filteredModules.length}</strong> / {STD_MODULES.length}
       </span>
+    </div>
+
+    <div class="rounded border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px] leading-relaxed text-white/65">
+      {wikiStore.locale === 'ko'
+        ? '로컬 snc CLI 및 GitHub Codespaces에서는 `use std.<모듈>;`이 자동 해석되며, 외부 패키지(예: `dsp_ui`)는 `synapse.toml`의 `[dependencies]`에 경로를 등록해 사용합니다. 브라우저 WASM Playground는 단일 파일 코어 내장 기능만 실행합니다.'
+        : 'Local `snc` CLI and GitHub Codespaces automatically resolve `use std.<module>;`, while external packages (such as `dsp_ui`) are mapped under `[dependencies]` in `synapse.toml`. The browser WASM playground runs single-file core builtins only.'}
     </div>
   </div>
 

@@ -170,9 +170,13 @@ export type ExampleCategoryId =
   | 'ui_wasm'
   | 'ffi_net';
 
+export type ExampleRuntimeScope = 'browser' | 'local';
+
 export interface ExampleShowcaseItem {
   readonly id: string;
   readonly category: Exclude<ExampleCategoryId, 'all'>;
+  readonly runtimeScope: ExampleRuntimeScope;
+  readonly dependencyNote?: LocalizedText;
   readonly badge: LocalizedText;
   readonly title: LocalizedText;
   readonly summary: LocalizedText;

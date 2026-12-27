@@ -16,8 +16,32 @@
   const PLAYGROUND_UI_CONFIG = {
     tabSpaces: '  ',
     shareResetMs: 2000,
-    maxSteps: DEFAULT_PLAYGROUND_MAX_STEPS
+    maxSteps: DEFAULT_PLAYGROUND_MAX_STEPS,
+    unknownBuiltinTrapCode: 'E_VM_UNKNOWN_BUILTIN',
+    coreUseModules: ['std.sanitize', 'std.island'] as readonly string[],
+    dspUiModuleName: 'dsp_ui'
   } as const;
+
+  interface UnknownBuiltinHint {
+    readonly missingModules: readonly string[];
+    readonly usesDspUi: boolean;
+  }
+
+  function extractExternalUseModules(source: string): readonly string[] {
+    const found: string[] = [];
+    const seen = new Set<string>();
+    const usePattern = /^\s*use\s+([A-Za-z_][A-Za-z0-9_.]*)\s*;/gm;
+    let match: RegExpExecArray | null = usePattern.exec(source);
+    while (match !== null) {
+      const mod = match[1];
+      if (!PLAYGROUND_UI_CONFIG.coreUseModules.includes(mod) && !seen.has(mod)) {
+        seen.add(mod);
+        found.push(mod);
+      }
+      match = usePattern.exec(source);
+    }
+    return found;
+  }
 
   const PLAYGROUND_SHARED_NOTICE = {
     bannerTitle: {
@@ -86,6 +110,17 @@
     if (result.diagnostics.length > 0) return 'diag';
     if (result.trap) return 'trap';
     return 'error';
+  });
+
+  let unknownBuiltinHint = $derived.by<UnknownBuiltinHint | null>(() => {
+    if (!result?.trap || result.trap.code !== PLAYGROUND_UI_CONFIG.unknownBuiltinTrapCode) {
+      return null;
+    }
+    const missingModules = extractExternalUseModules(code);
+    const usesDspUi =
+      missingModules.includes(PLAYGROUND_UI_CONFIG.dspUiModuleName) ||
+      result.trap.message.includes('dsp_ui_');
+    return { missingModules, usesDspUi };
   });
 
   async function initEngine(): Promise<boolean> {
@@ -337,6 +372,12 @@
             ? '설치 없이 브라우저 내부 WebAssembly 1.0 엔진에서 Micro-TCB 정적 검증과 세대 격리 힙 샌드박스 VM을 100% 로컬로 실행합니다. 서버 전송 0%.'
             : 'Run Micro-TCB static verification and the generational quarantined-heap sandbox VM 100% locally inside your browser via WebAssembly 1.0 — zero install, zero server round-trip.'}
         </p>
+
+        <p class="m-0 max-w-[76ch] font-mono text-[11px] leading-relaxed text-white/55">
+          {wikiStore.locale === 'ko'
+            ? '※ 웹 샌드박스는 단일 파일 코어 언어·SMT·OWN-ISLAND·보안 검증 전용입니다. 전체 std/*(57모듈)·외부 패키지(use dsp_ui;)·OS FFI는 로컬 snc CLI 또는 GitHub Codespaces에서 실행하세요.'
+            : 'Note: The browser sandbox runs single-file core language, SMT, OWN-ISLAND, and security checks. Full std/* (57 modules), external packages (`use dsp_ui;`), and OS FFI require local `snc` CLI or GitHub Codespaces.'}
+        </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -368,7 +409,9 @@
       <div class="border-b border-white/[0.08] px-3.5 py-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="gestalt-sublabel">
-            {wikiStore.locale === 'ko' ? '실행 프리셋 (6종)' : 'PRESETS (6)'}
+            {wikiStore.locale === 'ko'
+              ? `실행 프리셋 (${PLAYGROUND_PRESETS.length}종)`
+              : `PRESETS (${PLAYGROUND_PRESETS.length})`}
           </span>
           {#if sharedFromHash}
             <span class="rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--accent-text)]">
@@ -754,6 +797,48 @@
                     </button>
                   </div>
                   <p class="mt-2 mb-0 leading-relaxed text-white/92">{result.trap.message}</p>
+
+                  {#if unknownBuiltinHint}
+                    <div class="mt-3 space-y-2 rounded border border-amber-400/30 bg-amber-500/[0.08] p-3 text-[11px] leading-relaxed text-amber-100/95">
+                      <div class="font-mono font-semibold text-amber-300">
+                        {wikiStore.locale === 'ko'
+                          ? '웹 Playground 모듈 로더 안내'
+                          : 'Browser Playground Module Scope'}
+                      </div>
+                      <p class="m-0 text-white/85">
+                        {#if unknownBuiltinHint.missingModules.length > 0}
+                          {wikiStore.locale === 'ko'
+                            ? `브라우저 WASM 샌드박스는 단일 파일 코어 내장 함수만 지원하며, 외부 모듈(${unknownBuiltinHint.missingModules.join(', ')})의 .sn 파일은 자동 로드하지 않습니다. 해당 함수는 로컬 snc CLI 또는 GitHub Codespaces에서 정상 실행됩니다.`
+                            : `The browser WASM sandbox supports single-file core builtins only and does not load external .sn modules (${unknownBuiltinHint.missingModules.join(', ')}). Run this code with local snc CLI or GitHub Codespaces.`}
+                        {:else}
+                          {wikiStore.locale === 'ko'
+                            ? '브라우저 WASM 샌드박스는 단일 파일 코어 내장 함수만 지원하며, 전체 std/* 모듈 파일이나 외부 패키지(packages/*)는 로드하지 않습니다. 로컬 snc CLI 또는 GitHub Codespaces에서 실행해 주세요.'
+                            : 'The browser WASM sandbox supports single-file core builtins only and does not load full std/* files or external packages (packages/*). Run with local snc CLI or GitHub Codespaces.'}
+                        {/if}
+                      </p>
+                      {#if unknownBuiltinHint.usesDspUi}
+                        <pre class="m-0 overflow-x-auto rounded border border-white/10 bg-black/45 p-2 font-mono text-[11px] text-amber-200/95">[dependencies]
+dsp_ui = "packages/synapse-dsp-ui"</pre>
+                      {/if}
+                      <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                        <a
+                          href={SITE_CONFIG.links.codespaces}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="dsp-btn inline-flex items-center gap-1 rounded border border-amber-300/35 bg-black/35 px-2.5 py-1 font-mono text-[11px] font-medium text-amber-200 no-underline hover:bg-black/55"
+                        >
+                          <span>GitHub Codespaces ↗</span>
+                        </a>
+                        <button
+                          type="button"
+                          class="dsp-btn rounded border border-white/15 bg-black/35 px-2.5 py-1 font-mono text-[11px] text-white/85 hover:border-white/30 hover:text-white"
+                          onclick={() => wikiStore.navigatePath('/install')}
+                        >
+                          {wikiStore.locale === 'ko' ? '로컬 CLI 설치 →' : 'Install Local CLI →'}
+                        </button>
+                      </div>
+                    </div>
+                  {/if}
                 </div>
               </div>
             {/if}

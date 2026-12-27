@@ -17,6 +17,7 @@ export const EXAMPLE_SHOWCASES: readonly ExampleShowcaseItem[] = [
   {
     id: 'smt-contracts-taint',
     category: 'systems',
+    runtimeScope: 'browser',
     badge: { ko: 'SMT 계약 · 정보흐름', en: 'SMT Contracts & Taint' },
     title: {
       ko: '정적 증명 나눗셈 & Tainted/Secret 보안 파이프라인',
@@ -62,6 +63,7 @@ pub fn main() -> i32 effects { io, mem } {
   {
     id: 'own-island-multithread',
     category: 'memory',
+    runtimeScope: 'browser',
     badge: { ko: 'OWN-ISLAND Tier 2 + Tier 4', en: 'OWN-ISLAND Tier 2 + Tier 4' },
     title: {
       ko: 'SSA 인라인 범프 할당 + Frozen Island 제로-카피 공유',
@@ -105,6 +107,7 @@ pub fn build_frozen_ring() -> i64 effects { io, mem } {
   {
     id: 'prod-vm-closures-tco',
     category: 'vm_sandbox',
+    runtimeScope: 'browser',
     badge: { ko: '프로덕션 VM · TCO · 클로저', en: 'Prod VM, TCO & Closures' },
     title: {
       ko: '동일 소스 AOT & 프로덕션 VM 이중 실행 (TCO · 클로저 · FFI)',
@@ -149,6 +152,11 @@ pub fn main() -> i64 effects { io, ffi, mem } {
   {
     id: 'http-json-client',
     category: 'ffi_net',
+    runtimeScope: 'local',
+    dependencyNote: {
+      ko: '`std.json` 모듈 파일을 로드하므로 웹 Playground가 아닌 로컬 `snc` CLI 또는 GitHub Codespaces에서 실행하세요.',
+      en: 'Loads `std/json.sn` from disk — run with local `snc` CLI or GitHub Codespaces instead of the single-file browser playground.'
+    },
     badge: { ko: 'TCP/HTTP · JSON · 크로스OS', en: 'TCP/HTTP, JSON & Cross-OS' },
     title: {
       ko: '크로스플랫폼 HTTP 요청 & std.json 빌더/파서',
@@ -188,6 +196,11 @@ pub fn main() -> i32 effects { io, mem } {
   {
     id: 'realtime-snn-audio-dsp',
     category: 'snn_dsp',
+    runtimeScope: 'local',
+    dependencyNote: {
+      ko: '`std.snn_dsp`·`std.ring` 및 외부 패키지 `dsp_ui`를 사용합니다. `synapse.toml`의 `[dependencies]`에 `dsp_ui = "packages/synapse-dsp-ui"`를 등록한 뒤 로컬 `snc` CLI 또는 Codespaces에서 실행하세요.',
+      en: 'Requires `std.snn_dsp`, `std.ring`, and external package `dsp_ui`. Add `dsp_ui = "packages/synapse-dsp-ui"` under `[dependencies]` in `synapse.toml` and run with local `snc` CLI or Codespaces.'
+    },
     badge: { ko: '48kHz SNN · 무할당 DSP', en: '48kHz SNN & Zero-Alloc DSP' },
     title: {
       ko: '48kHz 실시간 RSNN 스마트 노이즈 게이트 & 오디오 분류',
@@ -223,6 +236,11 @@ pub fn audio_callback(det: i64, pcm_q16: i64, meter_ring: i64) -> i64 effects { 
   {
     id: 'zero-webview-dsp-ui',
     category: 'ui_wasm',
+    runtimeScope: 'local',
+    dependencyNote: {
+      ko: '외부 패키지 `use dsp_ui;`와 `std/ui_*` 12모듈은 브라우저 WASM Playground에 포함되지 않습니다. `synapse.toml` `[dependencies]`에 `dsp_ui = "packages/synapse-dsp-ui"`를 추가한 뒤 로컬 `snc` CLI 또는 Codespaces에서 실행하세요.',
+      en: 'External package `use dsp_ui;` and the 12 `std/ui_*` modules are not bundled in the browser WASM playground. Add `dsp_ui = "packages/synapse-dsp-ui"` under `[dependencies]` in `synapse.toml` and run via local `snc` CLI or Codespaces.'
+    },
     badge: { ko: 'Zero-WebView HTML/CSS UI', en: 'Zero-WebView HTML/CSS UI' },
     title: {
       ko: '웹뷰 없는 네이티브 HTML/CSS + <dsp-*> 오디오 콘솔',
@@ -240,12 +258,15 @@ pub fn audio_callback(det: i64, pcm_q16: i64, meter_ring: i64) -> i64 effects { 
       { ko: 'OCP 커스텀 태그 ABI로 외부 위젯 자유 확장', en: 'Extensible via OCP custom tag registry vtable ABI' },
       { ko: 'WASM 타깃(--target wasm --wit)으로 브라우저 캔버스 공유', en: 'Shares layout & scene code on web via --target wasm' }
     ],
-    code: `use std.ui_theme;
+    code: `use std.ring;
+use std.ui_theme;
+use std.ui_text;
 use std.ui_dom;
 use std.ui_scene;
 use dsp_ui;
 
-pub fn mount_rack(dom: i64, meter_ring: i64, scope_ring: i64) -> i64 effects { mem } {
+// ui_dom_mount_str 는 커스텀 태그 vtable ABI를 호출하므로 effects { ffi, mem } 필요
+pub fn mount_rack(dom: i64, meter_ring: i64, scope_ring: i64) -> i64 effects { ffi, mem } {
   dsp_ui_register_all(dom);
   dsp_ui_bind_ring(dom, "meter_ring", meter_ring);
   dsp_ui_bind_ring(dom, "scope_ring", scope_ring);
@@ -257,12 +278,35 @@ pub fn mount_rack(dom: i64, meter_ring: i64, scope_ring: i64) -> i64 effects { m
     <dsp-scope label=\\"SCOPE\\" source=\\"scope_ring\\" class=\\"flex-1\\" />
   </div>";
   return ui_dom_mount_str(dom, html, ui_cstr_len(html), 0, 0);
+}
+
+pub fn main() -> i64 effects { io, ffi, mem } {
+  let th = ui_theme_dark();
+  let fa = ui_font_atlas_new(1);
+  let dom = ui_dom_new(th, fa);
+  let mr = ring_new(32);
+  let sr = ring_new(256);
+
+  let mounted = mount_rack(dom, mr, sr);
+  print_i64(mounted);
+
+  ring_free(mr);
+  ring_free(sr);
+  ui_dom_free(dom);
+  ui_font_atlas_free(fa);
+  ui_theme_free(th);
+  return 0;
 }`,
     relatedDocSlug: 'zero-webview-ui'
   },
   {
     id: 'c-rust-ffi-bindgen',
     category: 'ffi_net',
+    runtimeScope: 'local',
+    dependencyNote: {
+      ko: 'OS FFI(`extern "C"`) 및 동적 DLL 로딩(`dll_open`)은 브라우저 WASM 샌드박스에서 보안상 차단됩니다. 로컬 `snc` CLI 또는 Codespaces에서 실행하세요.',
+      en: 'OS FFI (`extern "C"`) and dynamic DLL loading (`dll_open`) are blocked in the browser WASM sandbox. Run via local `snc` CLI or GitHub Codespaces.'
+    },
     badge: { ko: 'FFI · C/Rust/Tauri v2', en: 'FFI · C, Rust & Tauri v2' },
     title: {
       ko: '외부 C 라이브러리 선언(`extern "C"`) & 동적 DLL 플러그인 호스팅',

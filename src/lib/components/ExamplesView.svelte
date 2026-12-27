@@ -62,8 +62,23 @@
         >
           <div class="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.08] px-6 py-5">
             <div class="space-y-1.5">
-              <div class="gestalt-sublabel font-mono text-[var(--accent-text)]">
-                {t(ex.badge, wikiStore.locale)}
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="gestalt-sublabel font-mono text-[var(--accent-text)]">
+                  {t(ex.badge, wikiStore.locale)}
+                </span>
+                {#if ex.runtimeScope === 'local'}
+                  <span class="rounded border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
+                    {wikiStore.locale === 'ko'
+                      ? '로컬 CLI · Codespaces 전용'
+                      : 'Local CLI / Codespaces Only'}
+                  </span>
+                {:else}
+                  <span class="rounded border border-[var(--ok)]/35 bg-[var(--ok-tint)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ok)]">
+                    {wikiStore.locale === 'ko'
+                      ? '브라우저 Playground 호환'
+                      : 'Browser Playground Ready'}
+                  </span>
+                {/if}
               </div>
               <h2 class="m-0 text-lg font-semibold tracking-tight text-white/95">
                 {t(ex.title, wikiStore.locale)}
@@ -92,6 +107,15 @@
             </ul>
 
             <CodeBlock code={ex.code} lang="sn" filename={ex.filename} />
+
+            {#if ex.dependencyNote}
+              <div class="rounded-md border border-amber-400/25 bg-amber-500/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-100/90">
+                <span class="mr-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                  {wikiStore.locale === 'ko' ? '실행 환경 · 의존성' : 'RUNTIME · DEPENDENCY'}
+                </span>
+                {@html renderInlineProse(t(ex.dependencyNote, wikiStore.locale))}
+              </div>
+            {/if}
 
             <div class="grid grid-cols-1 gap-3 rounded-md border border-white/[0.08] bg-[var(--bg-code)] p-3.5 font-mono text-xs md:grid-cols-2">
               <div>

@@ -427,20 +427,47 @@ snc snn export-md model_card.md`
           },
           {
             kind: 'code',
+            lang: 'toml',
+            filename: 'synapse.toml',
+            caption: {
+              ko: '`use dsp_ui;`를 해석하려면 프로젝트 루트의 `synapse.toml`에 로컬 패키지 경로를 등록합니다.',
+              en: 'Register the local package path in `synapse.toml` so `snc` resolves `use dsp_ui;`.'
+            },
+            code: `[package]
+name = "my_dsp_app"
+entry = "src/main.sn"
+
+[dependencies]
+dsp_ui = "packages/synapse-dsp-ui"`
+          },
+          {
+            kind: 'code',
             lang: 'sn',
             filename: 'dsp_ui_mount.sn',
             code: `use std.ui_dom;
-use std.ui_html;
 use dsp_ui;
 
-pub fn setup_console(dom: i64, meter_ring: i64) -> i64 effects { mem } {
+// ui_dom_mount_str 는 커스텀 태그 vtable 콜백을 실행하므로 effects { ffi, mem } 필요
+pub fn setup_console(dom: i64, meter_ring: i64) -> i64 effects { ffi, mem } {
   // 5종 커스텀 태그 일괄 등록: <dsp-knob>, <dsp-fader>, <dsp-meter>, <dsp-scope>, <dsp-eq>
   dsp_ui_register_all(dom);
   dsp_ui_bind_ring(dom, "master_meter", meter_ring);
 
   let markup = "<div class='rack'><dsp-knob label='DRIVE' value='0.65' /><dsp-meter source='master_meter' /></div>";
-  return ui_html_mount(dom, markup);
+  return ui_dom_mount_str(dom, markup, ui_cstr_len(markup), 0, 0);
 }`
+          },
+          {
+            kind: 'callout',
+            tone: 'info',
+            title: {
+              ko: '실행 환경 안내 (로컬 CLI · GitHub Codespaces 전용)',
+              en: 'Runtime Scope (Local CLI & GitHub Codespaces Only)'
+            },
+            body: {
+              ko: '`dsp_ui_register_all`은 컴파일러 내장 함수가 아니라 `packages/synapse-dsp-ui/src/lib.sn`에 정의된 외부 패키지 함수입니다. 단일 파일 코어만 실행하는 웹 WASM Playground에서는 외부 패키지·`std/ui_*` 파일을 로드하지 않으므로, 로컬 `snc` CLI 또는 GitHub Codespaces에서 실행하세요.',
+              en: '`dsp_ui_register_all` is defined in the external package `packages/synapse-dsp-ui/src/lib.sn`, not as a compiler builtin. Because the browser WASM playground runs single-file core code without loading external packages or `std/ui_*`, run DSP UI projects via local `snc` CLI or GitHub Codespaces.'
+            }
           }
         ]
       }
