@@ -24,6 +24,7 @@
   };
 
   let chapter = $derived(wikiStore.currentManualChapter ?? MANUAL_CHAPTERS[0]);
+  let chapterPos = $derived(Math.max(1, MANUAL_CHAPTERS.findIndex((c) => c.slug === chapter.slug) + 1));
   let part = $derived(MANUAL_PARTS_BY_ID.get(chapter.partId));
   let adjacent = $derived(getAdjacentChapters(chapter.slug));
   let completed = $derived(manualStore.isCompleted(chapter.slug));
@@ -64,7 +65,7 @@
           <span class="text-white/25" aria-hidden="true">/</span>
         {/if}
         <span class="tabular text-[var(--accent-text)]">
-          CH {String(chapter.number).padStart(2, '0')} / {MANUAL_CHAPTERS.length}
+          CH {String(chapter.number).padStart(2, '0')} · {chapterPos} / {MANUAL_CHAPTERS.length}
         </span>
       </div>
 
@@ -294,7 +295,9 @@
             ? `✓ ${chapter.number}장 완료하고 ${adjacent.next.number}장으로 →`
             : `✓ Complete Ch ${chapter.number} & Continue to Ch ${adjacent.next.number} →`}
         {:else}
-          {wikiStore.locale === 'ko' ? '✓ 16장 완주 완료 표시' : '✓ Complete Final Chapter'}
+          {wikiStore.locale === 'ko'
+            ? `✓ ${chapter.number}장 완주 완료 표시`
+            : '✓ Complete Final Chapter'}
         {/if}
       </button>
 
@@ -306,7 +309,9 @@
           wikiStore.navigateLearn();
         }}
       >
-        {wikiStore.locale === 'ko' ? '전체 16장 목차로 돌아가기' : 'Back to all 16 chapters'}
+        {wikiStore.locale === 'ko'
+          ? `전체 ${MANUAL_CHAPTERS.length}장 목차로 돌아가기`
+          : `Back to all ${MANUAL_CHAPTERS.length} chapters`}
       </a>
     </div>
 

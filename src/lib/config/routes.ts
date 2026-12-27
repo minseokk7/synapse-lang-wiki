@@ -25,12 +25,12 @@ export const HUB_ROUTES_META: Readonly<Record<Exclude<PageKind, 'docs'>, RouteSe
   learn: {
     path: '/learn',
     title: {
-      ko: 'Synapse Lang 공식 학습 매뉴얼 (16-챕터 완전판) — Synapse Lang',
-      en: 'The Complete Synapse Lang Learning Manual (16 Chapters) — Synapse Lang'
+      ko: 'Synapse Lang 공식 학습 매뉴얼 (0~16장 완전판) — Synapse Lang',
+      en: 'The Complete Synapse Lang Learning Manual (Ch 0–16) — Synapse Lang'
     },
     description: {
-      ko: '1장 첫 프로그램부터 불변성·능력 이펙트·제네릭/트레이트/매크로·Zero-Lifetime 소유권·SMT 계약·OWN-ISLAND·프로덕션 VM·SIMD/FFI·Zero-WebView UI·SNN/MDW·8종 배포까지 단계별 실습과 퀴즈로 마스터하는 공식 학습 매뉴얼.',
-      en: 'Master Synapse Lang from Chapter 1 to 16 with interactive browser WASM labs, quizzes, and progress tracking: syntax, effects, generics/macros, ownership, SMT, OWN-ISLAND, VM, SIMD/FFI, Zero-WebView UI, SNN/MDW, and 8-target shipping.'
+      ko: '0장 문법 치트시트(✅/❌ 대조표)와 1장 첫 프로그램부터 불변성·능력 이펙트·제네릭/트레이트/매크로·Zero-Lifetime 소유권·SMT 계약·OWN-ISLAND·프로덕션 VM·SIMD/FFI·Zero-WebView UI·SNN/MDW·8종 배포까지 단계별 실습과 퀴즈로 마스터하는 공식 학습 매뉴얼.',
+      en: 'Master Synapse Lang from Chapter 0 (Grammar Cheatsheet) to 16 with interactive browser WASM labs, quizzes, and progress tracking: syntax, effects, generics/macros, ownership, SMT, OWN-ISLAND, VM, SIMD/FFI, Zero-WebView UI, SNN/MDW, and 8-target shipping.'
     },
     schemaType: 'WebPage'
   },

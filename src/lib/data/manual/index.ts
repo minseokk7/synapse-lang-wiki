@@ -11,8 +11,8 @@ export const MANUAL_PARTS: readonly ManualPart[] = [
     number: 1,
     title: { ko: 'Part 1 · 첫걸음과 언어 기초', en: 'Part 1 · Foundations & Core Syntax' },
     subtitle: {
-      ko: '이중 실행 엔진, 불변성, 타입, 능력 이펙트 8종, 클로저/TCO, 구조체·열거형·망라적 match',
-      en: 'Dual AOT/VM engine, immutability, types, 8 capability effects, closures/TCO, structs, enums & match'
+      ko: '0장 문법 치트시트(✅/❌ 대조표), 이중 실행 엔진, 불변성·타입·비트 연산, 능력 이펙트 8종, 람다/TCO, 구조체·#[derive]·열거형·match',
+      en: 'Ch 0 grammar cheatsheet (✅/❌ guide), dual AOT/VM engine, types & bitwise ops, 8 effects, lambdas/TCO, structs/#[derive]/enums/match'
     },
     difficulty: 'beginner'
   },

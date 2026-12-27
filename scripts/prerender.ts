@@ -127,7 +127,7 @@ function buildHubStaticBody(key: keyof typeof HUB_ROUTES_META): string {
       (ch) =>
         `<li><a href="/learn/${escapeHtmlAttr(ch.slug)}">${escapeHtmlText(ch.title.ko)} — ${escapeHtmlText(ch.title.en)}</a>: ${escapeHtmlText(ch.summary.ko)}</li>`
     ).join('');
-    return `${renderTopNavHtml()}<main><h1>${escapeHtmlText(meta.title.en)} — ${escapeHtmlText(meta.title.ko)}</h1><p>${escapeHtmlText(meta.description.ko)}</p><p>${escapeHtmlText(meta.description.en)}</p><section><h2>Complete 16-Chapter Curriculum</h2><ol>${chItems}</ol></section></main>`;
+    return `${renderTopNavHtml()}<main><h1>${escapeHtmlText(meta.title.en)} — ${escapeHtmlText(meta.title.ko)}</h1><p>${escapeHtmlText(meta.description.ko)}</p><p>${escapeHtmlText(meta.description.en)}</p><section><h2>Complete ${MANUAL_CHAPTERS.length}-Chapter Curriculum</h2><ol>${chItems}</ol></section></main>`;
   }
 
   if (key === 'playground') {

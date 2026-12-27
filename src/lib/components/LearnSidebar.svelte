@@ -54,7 +54,7 @@
       </div>
     </div>
 
-    <!-- 5 Parts & 16 Chapters -->
+    <!-- 5 Parts & Complete Chapters -->
     <div class="space-y-5">
       {#each partGroups as group (group.part.id)}
         <div>

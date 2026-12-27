@@ -60,7 +60,7 @@ function buildIndex(): readonly IndexedDocument[] {
   }[] = [
     {
       key: 'learn',
-      keywords: 'learn manual book tutorial course curriculum 16 chapters quiz lab 학습 매뉴얼 튜토리얼 강좌 실습',
+      keywords: 'learn manual book tutorial course curriculum grammar cheatsheet 17 chapters quiz lab 학습 매뉴얼 문법 치트시트 대조표 튜토리얼 강좌 실습',
       badgeKo: '학습 매뉴얼',
       badgeEn: 'Manual'
     },
@@ -246,7 +246,7 @@ export function searchWiki(rawQuery: string, locale: Locale): readonly SearchHit
 
   if (!query) {
     const featuredHubs: SearchHit[] = (
-      ['playground', 'install', 'benchmarks', 'examples'] as const
+      ['learn', 'playground', 'install', 'benchmarks', 'examples'] as const
     ).map(
       (key, idx) => {
         const meta = HUB_ROUTES_META[key];

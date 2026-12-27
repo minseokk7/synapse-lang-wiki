@@ -41,11 +41,11 @@
       badge: { ko: '추천 경로 01', en: 'Track 01' },
       title: { ko: '처음부터 끝까지 완전 정복', en: 'Complete A-to-Z Mastery' },
       desc: {
-        ko: '1장 Hello World부터 16장 프로덕션 배포까지 순서대로 따라 하며 브라우저 WASM 실습과 퀴즈를 모두 완주합니다.',
-        en: 'Follow Chapters 1 through 16 in order with inline browser WASM labs and quizzes.'
+        ko: '0장 문법 치트시트(✅/❌ 대조표)부터 16장 프로덕션 배포까지 순서대로 따라 하며 브라우저 WASM 실습과 퀴즈를 모두 완주합니다.',
+        en: 'Follow Chapters 0 (Grammar Cheatsheet) through 16 in order with inline browser WASM labs and quizzes.'
       },
-      startSlug: '01-hello-and-dual-engine',
-      chaptersLabel: 'Ch 01 → Ch 16'
+      startSlug: '00-grammar-cheatsheet',
+      chaptersLabel: 'Ch 00 → Ch 16'
     },
     {
       id: 'systems',
@@ -109,8 +109,8 @@
 
     <p class="mt-3 max-w-3xl text-[0.95rem] leading-relaxed text-white/68">
       {wikiStore.locale === 'ko'
-        ? '사전식 레퍼런스 문서(/docs)와 별도로, 1장 Hello World부터 불변성·능력 이펙트·제네릭/매크로·Zero-Lifetime 소유권·SMT 계약·OWN-ISLAND·프로덕션 VM·SIMD/FFI·Zero-WebView UI·SNN/MDW·8종 배포까지 순서대로 읽고 직접 실행하며 마스터하는 완전판 교과서입니다.'
-        : 'Separate from the reference docs (/docs), this structured 16-chapter book teaches every part of Synapse Lang from first principles with inline browser WASM labs, quizzes, and saved progress.'}
+        ? '사전식 레퍼런스 문서(/docs)와 별도로, 0장 문법 치트시트(✅/❌ 대조표)와 1장 Hello World부터 불변성·능력 이펙트·제네릭/매크로·Zero-Lifetime 소유권·SMT 계약·OWN-ISLAND·프로덕션 VM·SIMD/FFI·Zero-WebView UI·SNN/MDW·8종 배포까지 순서대로 읽고 직접 실행하며 마스터하는 완전판 교과서입니다.'
+        : `Separate from the reference docs (/docs), this structured ${totalCount}-chapter book starts with a Ch 0 Grammar Cheatsheet and teaches every part of Synapse Lang with inline browser WASM labs, quizzes, and saved progress.`}
     </p>
 
     <!-- Action Bar + Personal Progress Strip -->
@@ -127,8 +127,8 @@
                 ? `${resumeChapter.number}장 이어서 학습하기`
                 : `Resume Chapter ${resumeChapter.number}`
               : wikiStore.locale === 'ko'
-                ? '1장부터 학습 시작하기'
-                : 'Start Chapter 1'}
+                ? '0장 문법 치트시트부터 시작하기'
+                : 'Start Chapter 0 (Grammar Guide)'}
           </span>
           <span aria-hidden="true">→</span>
         </button>
@@ -239,7 +239,7 @@
     </div>
   </section>
 
-  <!-- 5-Part · 16-Chapter Complete Curriculum -->
+  <!-- 5-Part Complete Curriculum -->
   <section class="mt-10 space-y-8">
     {#each partGroups as group (group.part.id)}
       <div class="rounded-lg border border-white/10 bg-[var(--bg-panel)] overflow-hidden">

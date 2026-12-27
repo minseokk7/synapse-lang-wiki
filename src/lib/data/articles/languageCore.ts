@@ -61,7 +61,7 @@ export const LANGUAGE_CORE_ARTICLES: readonly WikiArticle[] = [
               ['i32', '4B (부호 확장)', { ko: '종료 코드(`pub fn main() -> i32`) 및 C FFI 상호운용용 32비트 부호 정수(레지스터 전달 시 64비트 부호 확장).', en: '32-bit signed integer for `main()` exit codes and C FFI interop (sign-extended in registers).' }],
               ['u8', '1B (바이트)', { ko: '바이트 버퍼 요소(`mem_get_u8` / `mem_set_u8`).', en: 'Byte buffer element (`mem_get_u8` / `mem_set_u8`).' }],
               ['bool', '8B (0 / 1)', { ko: '`true` (`1`), `false` (`0`). `if` / `while` 조건식에서 `0`은 거짓, `0`이 아니면 참으로 평가됩니다.', en: '`true` (`1`), `false` (`0`). Conditions treat `0` as false and non-zero as true.' }],
-              ['f64 / f32', '8B / 4B (IEEE-754)', { ko: '`3.14`, `-0.5`, `1.0e-3`. `f64`는 SSE2/Pure-VEX 직결, `f32`는 `f32_from_f64` / `f32_to_f64`로 정밀 변환합니다.', en: '`3.14`, `-0.5`, `1.0e-3`. `f64` lowers directly to SSE2/Pure-VEX; convert `f32` explicitly with `f32_from_f64` / `f32_to_f64`.' }],
+              ['f64 / f32', '8B / 4B (IEEE-754)', { ko: '`3.14`, `-0.5`, `0.001` (소수점 이하 최대 15자리, 지수 표기 `1.0e-3` 미지원). `f64`는 SSE2/Pure-VEX 직결, `f32`는 `f32_from_f64` / `f32_to_f64`로 정밀 변환합니다.', en: '`3.14`, `-0.5`, `0.001` (up to 15 fractional digits; scientific notation `1.0e-3` is unsupported). `f64` lowers directly to SSE2/Pure-VEX; convert `f32` explicitly with `f32_from_f64` / `f32_to_f64`.' }],
               ['str', '8B (NUL 종료 포인터)', { ko: '읽기 전용 문자열 풀의 NUL 종료 UTF-8 C 문자열 포인터(`"hello\\n"`). `s1 + s2` 연산으로 새 문자열을 연결할 수 있습니다.', en: 'NUL-terminated UTF-8 pointer into the read-only string pool (`"hello\\n"`). Supports `s1 + s2` concatenation.' }],
               ['struct / enum', '명목 힙/스칼라 타입', { ko: '명목 타입 검사(`E49`) 적용. 비탈출 소형 구조체는 `--release` SSA-O3 SROA에서 힙 할당 0회 스칼라 레지스터로 분해됩니다.', en: 'Nominally type-checked (`E49`). Non-escaping structs undergo zero-alloc scalar replacement (SROA) under `--release`.' }]
             ]
@@ -272,6 +272,8 @@ pub fn demo_closures() -> i64 effects { mem } {
               ['정수 ↔ 실수 변환', '`i64`와 `f64` 간 암묵적 자동 형변환 없음 (`E49`)', { ko: '`f64_from_i64(n)`, `f64_to_i64(x)`, `f32_from_f64(x)`, `f32_to_f64(y)` 명시 호출', en: 'Always call `f64_from_i64`, `f64_to_i64`, `f32_from_f64`, `f32_to_f64` explicitly' }],
               ['문자·문자열 리터럴', '문자 `\'A\'`는 `i64(65)` · 문자열은 NUL-종료 읽기 전용 UTF-8 포인터 · 이스케이프 `\\n`, `\\r`, `\\t`, `\\\\`, `\\"`, `\\\'`, `\\0`', { ko: '런타임 가변 문자열은 `std.str`, 유니코드 문자 수/검증은 `std.utf8` 사용', en: 'Use `std.str` for mutable strings and `std.utf8` for Unicode scalar iteration' }],
               ['배열 리터럴 & 람다 캡처', '인라인 배열 리터럴 `[e0, ...]` 최대 64요소 · 람다 값 캡처 최대 4개 외부 변수', { ko: '가변 길이 데이터는 `std.vec` / `mem_alloc`, 캡처가 많으면 `struct`로 묶어 1개 전달', en: 'Use `std.vec` for >64 elements; bundle >4 captures into a struct' }],
+              ['연산자 · 리터럴 · 반환 규약', '복합 대입(`+=`/`++`)·중위 비트 연산(`&`/`|`/`>>`)·숫자 밑줄(`1_000`)·`0b`·지수(`1.0e-3`)·문자열 보간·암묵적 꼬리 반환 없음', { ko: '`x = x + 1;`, `bit_and`/`sar`, `0xFF`, `0.001`, 명시적 `return expr;` (빈 `return;` = `0`) 사용', en: 'Use `x = x + 1;`, `bit_and`/`sar`, `0xFF`, `0.001`, and explicit `return expr;` (bare `return;` returns `0`)' }],
+              ['키워드 순서 & `const` 규칙', '가변 소유 바인딩은 반드시 **`let own mut x = ...;`** 순서 · `const` 초기값은 단일 리터럴만 허용 · `/* */` 주석은 비중첩', { ko: '`let mut own` 대신 `let own mut`, `const` 수식 대신 단일 리터럴, `for`는 정수 범위(`a..b`, `a..=b`) 전용', en: 'Write `let own mut` (not `let mut own`), single literals in `const`, and integer ranges in `for`' }],
               ['파라미터 · 지역 변수 · 스코프', '함수 파라미터 최대 16개(`E96`) · 함수당 지역 변수 최대 1,024개(`E31`) · `let own`/`defer`/`region` LIFO 역순 정리', { ko: '파라미터가 많으면 설정 `struct` 전달 · 함수가 크면 헬퍼로 분할', en: 'Group >16 args into a struct; split large functions into helpers' }],
               ['가시성 (`pub fn` vs `fn`)', '`use`로 임포트한 모듈 외부에서는 `pub fn`만 공개 호출 가능 · 테스트 파일은 `pub fn test_*() -> i64` 필수', { ko: '모듈 내부 구현 헬퍼는 `fn`으로 숨기고 공개 API만 `pub fn` 선언', en: 'Keep internal helpers private (`fn`); expose public APIs and `test_*` as `pub fn`' }]
             ]
@@ -351,8 +353,8 @@ pub fn demo_trait_generic() -> i64 effects { mem } {
           {
             kind: 'paragraph',
             text: {
-              ko: '`snc_macro.sn` 전처리기는 단일 파라미터(`$x:expr`, `$name:ident`)와 가변 반복 패턴(`$( $x:expr ),*`) 및 이항 연산자 폴딩(`$( $x )+*`, `$( $x )**`)을 컴파일 파이프라인 초반에 전개합니다. 전개 후에도 원본 줄 번호와 `// @sn_file` 매핑을 유지하므로 오류 위치가 깨지지 않습니다.',
-              en: '`snc_macro.sn` expands single captures (`$x:expr`, `$name:ident`), variadic repetition (`$( $x:expr ),*`), and binary fold operators (`$( $x )+*`, `$( $x )**`) early in the pipeline while preserving `// @sn_file` source line spans.'
+              ko: '`snc_macro.sn` 전처리기는 단일 파라미터(`$x:expr`, `$name:ident`)와 가변 반복 패턴(`$( $x:expr ),*`) 및 이항 연산자 폴딩(`$( $x )+*`, `$( $x )**`)을 컴파일 파이프라인 초반에 전개합니다. 또한 구조체 위의 **`#[derive(Clone, PartialEq, Default, Copy, Hash, Debug)]`**는 `S_clone`, `S_eq`, `S_default`, `S_copy`, `S_hash`(FNV-1a), `S_debug` 함수를 자동 생성하고, `unsafe { ... }` 블록 개수를 Micro-TCB 감사에 기록합니다. 전개 후에도 원본 줄 번호와 `// @sn_file` 매핑을 유지하므로 오류 위치가 깨지지 않습니다.',
+              en: '`snc_macro.sn` expands single captures (`$x:expr`, `$name:ident`), variadic repetition (`$( $x:expr ),*`), and binary fold operators (`$( $x )+*`, `$( $x )**`) early in the pipeline. It also expands **`#[derive(Clone, PartialEq, Default, Copy, Hash, Debug)]`** into `S_clone`, `S_eq`, `S_default`, `S_copy`, `S_hash` (FNV-1a), and `S_debug`, and counts `unsafe { ... }` blocks for Micro-TCB audits while preserving `// @sn_file` spans.'
             }
           },
           {
