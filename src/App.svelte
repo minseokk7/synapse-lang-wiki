@@ -1,18 +1,43 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, type Component } from 'svelte';
   import { getRouteMeta } from './lib/config/routes';
   import { UI_LABELS, t } from './lib/config/site';
   import { wikiStore } from './lib/stores/wiki.svelte';
-  import ArticleView from './lib/components/ArticleView.svelte';
-  import BenchmarksView from './lib/components/BenchmarksView.svelte';
-  import ExamplesView from './lib/components/ExamplesView.svelte';
   import Header from './lib/components/Header.svelte';
-  import HomeView from './lib/components/HomeView.svelte';
-  import InstallView from './lib/components/InstallView.svelte';
-  import PlaygroundView from './lib/components/PlaygroundView.svelte';
-  import SearchModal from './lib/components/SearchModal.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
-  import TableOfContents from './lib/components/TableOfContents.svelte';
+
+  type AsyncViewLoader = () => Promise<{ default: Component }>;
+
+  const VIEW_LOADERS: Readonly<Record<string, AsyncViewLoader>> = {
+    home: () => import('./lib/components/HomeView.svelte'),
+    docsArticle: () => import('./lib/components/ArticleView.svelte'),
+    docsToc: () => import('./lib/components/TableOfContents.svelte'),
+    playground: () => import('./lib/components/PlaygroundView.svelte'),
+    install: () => import('./lib/components/InstallView.svelte'),
+    benchmarks: () => import('./lib/components/BenchmarksView.svelte'),
+    examples: () => import('./lib/components/ExamplesView.svelte'),
+    searchModal: () => import('./lib/components/SearchModal.svelte')
+  };
+
+  const viewCache = new Map<string, Promise<Component>>();
+
+  function loadView(key: keyof typeof VIEW_LOADERS): Promise<Component> {
+    const existing = viewCache.get(key);
+    if (existing) {
+      return existing;
+    }
+    const pending = VIEW_LOADERS[key]().then((mod) => mod.default);
+    viewCache.set(key, pending);
+    return pending;
+  }
+
+  let searchMounted = $state(false);
+
+  $effect(() => {
+    if (wikiStore.searchOpen && !searchMounted) {
+      searchMounted = true;
+    }
+  });
 
   onMount(() => wikiStore.init());
 
@@ -54,24 +79,44 @@
   {#if wikiStore.isDocs}
     <div class="mx-auto flex w-full max-w-[1380px] flex-1 items-stretch">
       <Sidebar />
-      <ArticleView />
-      <TableOfContents />
+      {#await loadView('docsArticle')}
+        <main id="main-content" class="flex-1 px-6 py-10 text-sm text-[var(--muted)]" aria-busy="true">
+          {wikiStore.locale === 'ko' ? '문서를 불러오는 중…' : 'Loading documentation…'}
+        </main>
+      {:then ArticleViewComp}
+        <ArticleViewComp />
+      {:catch}
+        <main id="main-content" class="flex-1 px-6 py-10 text-sm text-[var(--err)]">
+          {wikiStore.locale === 'ko' ? '문서를 불러오지 못했습니다. 새로고침해 주세요.' : 'Failed to load documentation. Please refresh.'}
+        </main>
+      {/await}
+      {#await loadView('docsToc') then TocComp}
+        <TocComp />
+      {:catch}
+        <!-- 목차 로딩 실패 시 본문만 유지 -->
+      {/await}
     </div>
   {:else}
     <!-- 모바일 드로어만 마운트(데스크톱 좌측 레일은 /docs/* 전용) -->
     <Sidebar />
-    {#if wikiStore.pageKind === 'home'}
-      <HomeView />
-    {:else if wikiStore.pageKind === 'playground'}
-      <PlaygroundView />
-    {:else if wikiStore.pageKind === 'install'}
-      <InstallView />
-    {:else if wikiStore.pageKind === 'benchmarks'}
-      <BenchmarksView />
-    {:else if wikiStore.pageKind === 'examples'}
-      <ExamplesView />
-    {/if}
+    {#await loadView(wikiStore.pageKind)}
+      <main id="main-content" class="mx-auto flex w-full max-w-[1200px] flex-1 items-center justify-center px-6 py-16 text-sm text-[var(--muted)]" aria-busy="true">
+        {wikiStore.locale === 'ko' ? '페이지를 불러오는 중…' : 'Loading page…'}
+      </main>
+    {:then ActiveViewComp}
+      <ActiveViewComp />
+    {:catch}
+      <main id="main-content" class="mx-auto flex w-full max-w-[1200px] flex-1 items-center justify-center px-6 py-16 text-sm text-[var(--err)]">
+        {wikiStore.locale === 'ko' ? '페이지를 불러오지 못했습니다. 새로고침해 주세요.' : 'Failed to load page. Please refresh.'}
+      </main>
+    {/await}
   {/if}
 </div>
 
-<SearchModal />
+{#if searchMounted}
+  {#await loadView('searchModal') then SearchModalComp}
+    <SearchModalComp />
+  {:catch}
+    <!-- 검색 모달 로딩 실패 무시 -->
+  {/await}
+{/if}

@@ -1,0 +1,37 @@
+name: Synapse Lang Official Site CI
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check-build-verify:
+    name: Svelte Check, SSG Build, WASM Preset & CSP Verification
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+
+      - name: Install Dependencies (Frozen Lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: Svelte & TypeScript Type Check
+        run: bun run check
+
+      - name: Production Vite Build & Rich SSG Prerender
+        run: bun run build
+
+      - name: Verify All WASM Presets, Code Splitting, Self-Hosted Fonts & CSP
+        run: bun run verify

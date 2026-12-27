@@ -43,20 +43,50 @@ function renderTopNavHtml(): string {
   return `<header><nav aria-label="Primary">${links}</nav></header>`;
 }
 
+function renderCellText(cell: string | { readonly ko: string; readonly en: string }): string {
+  if (typeof cell === 'string') {
+    return escapeHtmlText(cell);
+  }
+  return escapeHtmlText(`${cell.ko} (${cell.en})`);
+}
+
 function extractParagraphSnippets(blocks: readonly ContentBlock[]): string {
   const out: string[] = [];
   for (const b of blocks) {
     if (b.kind === 'paragraph') {
       out.push(`<p>${escapeHtmlText(b.text.ko)}</p><p>${escapeHtmlText(b.text.en)}</p>`);
-      break;
-    }
-    if (b.kind === 'list' && b.items.length > 0) {
+    } else if (b.kind === 'list' && b.items.length > 0) {
       const items = b.items
-        .slice(0, 4)
-        .map((it) => `<li>${escapeHtmlText(it.text.en)}</li>`)
+        .map((it) => {
+          const lead = it.lead ? `<strong>${escapeHtmlText(it.lead.ko)} / ${escapeHtmlText(it.lead.en)}</strong>: ` : '';
+          return `<li>${lead}${escapeHtmlText(it.text.ko)} — ${escapeHtmlText(it.text.en)}</li>`;
+        })
         .join('');
       out.push(`<ul>${items}</ul>`);
-      break;
+    } else if (b.kind === 'callout') {
+      out.push(
+        `<aside><strong>${escapeHtmlText(b.title.ko)} / ${escapeHtmlText(b.title.en)}</strong><p>${escapeHtmlText(b.body.ko)}</p><p>${escapeHtmlText(b.body.en)}</p></aside>`
+      );
+    } else if (b.kind === 'metrics' && b.items.length > 0) {
+      const items = b.items
+        .map(
+          (m) =>
+            `<li><strong>${escapeHtmlText(m.label.ko)} (${escapeHtmlText(m.label.en)})</strong>: ${escapeHtmlText(m.value)} — ${escapeHtmlText(m.detail.en)}</li>`
+        )
+        .join('');
+      out.push(`<ul>${items}</ul>`);
+    } else if (b.kind === 'table' && b.rows.length > 0) {
+      const thead = b.columns
+        .map((c) => `<th>${escapeHtmlText(c.label.ko)} / ${escapeHtmlText(c.label.en)}</th>`)
+        .join('');
+      const tbody = b.rows
+        .slice(0, 24)
+        .map((row) => `<tr>${row.map((cell) => `<td>${renderCellText(cell)}</td>`).join('')}</tr>`)
+        .join('');
+      out.push(`<table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>`);
+    } else if (b.kind === 'code') {
+      const snippet = b.code.length > 900 ? `${b.code.slice(0, 900)}\n...` : b.code;
+      out.push(`<pre><code>${escapeHtmlText(snippet)}</code></pre>`);
     }
   }
   return out.join('');
