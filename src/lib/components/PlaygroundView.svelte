@@ -19,6 +19,25 @@
     maxSteps: DEFAULT_PLAYGROUND_MAX_STEPS
   } as const;
 
+  const PLAYGROUND_SHARED_NOTICE = {
+    bannerTitle: {
+      ko: '공유 링크 코드 로드됨 · 자동 실행 차단',
+      en: 'SHARED LINK LOADED · AUTO-RUN DISABLED'
+    },
+    bannerBody: {
+      ko: 'URL 해시(#code=...)에서 공유 코드를 에디터에 안전하게 불러왔습니다. 의도치 않은 메인 스레드 과부하를 방지하기 위해 자동 실행하지 않았으니, 코드를 먼저 확인한 뒤 「▶ 실행」 버튼을 눌러 직접 실행해 주세요.',
+      en: 'Loaded shared code from the URL hash (#code=...) into the editor without auto-running it to protect the browser main thread. Review the code first and click "▶ Run" to execute.'
+    },
+    consolePending: {
+      ko: '공유 링크에서 불러온 코드가 에디터에 로드되었습니다. 내용을 확인한 뒤 상단의 「▶ 실행」 또는 「검증만 (Verify)」 버튼을 눌러 실행해 주세요.',
+      en: 'Shared code from the URL has been loaded into the editor. Review the source and click "▶ Run" or "Verify Only" to execute.'
+    },
+    consoleReady: {
+      ko: 'WebAssembly 샌드박스가 준비되었습니다. 「▶ 실행」 또는 「검증만 (Verify)」 버튼을 눌러 코드를 실행하세요.',
+      en: 'WebAssembly sandbox is ready. Click "▶ Run" or "Verify Only" to execute.'
+    }
+  } as const;
+
   const DEFAULT_PRESET: PlaygroundPreset = PLAYGROUND_PRESETS[0];
 
   let activePresetId = $state<string>(DEFAULT_PRESET.id);
@@ -37,6 +56,7 @@
   let shareState = $state<'idle' | 'copied' | 'failed'>('idle');
   let shareTimer: ReturnType<typeof setTimeout> | null = null;
   let sharedFromHash = $state<boolean>(false);
+  let pendingSharedRun = $state<boolean>(false);
 
   let editorEl = $state<HTMLTextAreaElement | null>(null);
   let gutterEl = $state<HTMLDivElement | null>(null);
@@ -58,10 +78,10 @@
     }
   });
 
-  let statusKind = $derived.by<'ready' | 'running' | 'ok' | 'diag' | 'trap' | 'error'>(() => {
+  let statusKind = $derived.by<'ready' | 'pending' | 'running' | 'ok' | 'diag' | 'trap' | 'error'>(() => {
     if (running) return 'running';
     if (engineState === 'error' || runError) return 'error';
-    if (!result) return 'ready';
+    if (!result) return pendingSharedRun ? 'pending' : 'ready';
     if (result.ok) return 'ok';
     if (result.diagnostics.length > 0) return 'diag';
     if (result.trap) return 'trap';
@@ -91,6 +111,7 @@
   async function runCode(mode: 'run' | 'verify'): Promise<void> {
     if (running) return;
     running = true;
+    pendingSharedRun = false;
     runError = '';
     try {
       if (engineState !== 'ready') {
@@ -120,6 +141,7 @@
     activePresetId = preset.id;
     code = preset.code;
     sharedFromHash = false;
+    pendingSharedRun = false;
     shareState = 'idle';
     try {
       if (window.location.hash.startsWith('#code=')) {
@@ -141,7 +163,15 @@
   function resetCode(): void {
     code = activePreset.code;
     sharedFromHash = false;
+    pendingSharedRun = false;
     shareState = 'idle';
+    try {
+      if (window.location.hash.startsWith('#code=')) {
+        window.history.replaceState({ path: '/playground' }, '', '/playground');
+      }
+    } catch {
+      // 히스토리 API 불가 환경 무시
+    }
     void runCode(activePreset.defaultMode);
   }
 
@@ -232,6 +262,17 @@
         if (decoded !== null && decoded.trim().length > 0) {
           code = decoded;
           sharedFromHash = true;
+          pendingSharedRun = true;
+          result = null;
+          runError = '';
+          shareState = 'idle';
+          if (editorEl) {
+            editorEl.scrollTop = 0;
+            editorEl.scrollLeft = 0;
+          }
+          if (gutterEl) {
+            gutterEl.scrollTop = 0;
+          }
           return true;
         }
       } catch {
@@ -240,19 +281,19 @@
       return false;
     };
 
-    loadFromHashIfPresent();
+    const loadedFromHash = loadFromHashIfPresent();
 
     const onHashChange = () => {
-      if (loadFromHashIfPresent()) {
-        void runCode('run');
-      }
+      // 보안: URL 해시(#code=...) 공유 코드는 자동 실행하지 않고 에디터에만 안전하게 복원
+      loadFromHashIfPresent();
     };
     window.addEventListener('hashchange', onHashChange);
 
     void (async () => {
       const ok = await initEngine();
-      if (ok) {
-        await runCode('run');
+      // 기본 프리셋 최초 진입 시에만 자동 실행하고, 공유 URL 해시 코드는 사용자 확인 후 수동 실행
+      if (ok && !loadedFromHash && !pendingSharedRun) {
+        await runCode(activePreset.defaultMode);
       }
     })();
 
@@ -358,8 +399,8 @@
         <p class="mt-2.5 mb-0 text-xs text-[var(--muted)]">
           {#if sharedFromHash}
             {wikiStore.locale === 'ko'
-              ? 'URL 해시(#code=...)에서 불러온 공유 스니펫입니다. 위 프리셋을 클릭하면 공식 예제로 전환됩니다.'
-              : 'Loaded custom snippet from URL hash (#code=...). Select any preset above to switch back to official examples.'}
+              ? 'URL 해시(#code=...)에서 불러온 공유 스니펫입니다. 코드를 확인한 뒤 「▶ 실행」 버튼을 눌러 실행하거나, 위 프리셋을 클릭해 공식 예제로 전환할 수 있습니다.'
+              : 'Loaded custom snippet from URL hash (#code=...). Review the code and click "▶ Run" to execute, or select any preset above to switch back to official examples.'}
           {:else}
             {t(activePreset.description, wikiStore.locale)}
           {/if}
@@ -451,6 +492,42 @@
       </div>
     </section>
 
+    <!-- Shared URL Manual Execution Notice Banner -->
+    {#if pendingSharedRun}
+      <section
+        role="status"
+        aria-live="polite"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--accent-border)] bg-[var(--accent-tint)] px-4 py-3 text-xs text-white/92"
+      >
+        <div class="max-w-[76ch] space-y-1">
+          <div class="font-mono text-[11px] font-semibold text-[var(--accent-text)]">
+            {t(PLAYGROUND_SHARED_NOTICE.bannerTitle, wikiStore.locale)}
+          </div>
+          <p class="m-0 leading-relaxed text-white/85">
+            {t(PLAYGROUND_SHARED_NOTICE.bannerBody, wikiStore.locale)}
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={running}
+            class="dsp-btn inline-flex h-8 items-center rounded-md bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[#e55100] disabled:cursor-not-allowed disabled:opacity-60"
+            onclick={() => void runCode('run')}
+          >
+            {wikiStore.locale === 'ko' ? '▶ 확인 후 실행' : '▶ Confirm & Run'}
+          </button>
+          <button
+            type="button"
+            disabled={running}
+            class="dsp-btn inline-flex h-8 items-center rounded-md border border-white/15 bg-black/25 px-3 text-xs font-medium text-white/90 hover:border-white/25 hover:bg-black/40 disabled:cursor-not-allowed disabled:opacity-60"
+            onclick={() => void runCode('verify')}
+          >
+            {wikiStore.locale === 'ko' ? '검증만 실행' : 'Verify Only'}
+          </button>
+        </div>
+      </section>
+    {/if}
+
     <!-- Main Split Workspace: Editor (7 cols) + Output Console (5 cols) -->
     <section class="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <!-- Left Pane: Code Editor -->
@@ -531,6 +608,10 @@
             {:else if statusKind === 'running'}
               <span class="rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent-text)]">
                 RUNNING
+              </span>
+            {:else if statusKind === 'pending'}
+              <span class="rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent-text)]">
+                {wikiStore.locale === 'ko' ? '실행 대기' : 'PENDING RUN'}
               </span>
             {:else}
               <span class="rounded border border-white/15 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] font-semibold text-white/60">
@@ -705,11 +786,26 @@
               {/if}
             </div>
           {:else if !engineError && !runError}
-            <div class="rounded-md border border-white/10 bg-[#070709] p-4 font-mono text-xs text-white/50">
-              {wikiStore.locale === 'ko'
-                ? 'WebAssembly 샌드박스 초기화 중…'
-                : 'Initializing WebAssembly sandbox…'}
-            </div>
+            {#if pendingSharedRun}
+              <div class="rounded-md border border-[var(--accent-border)] bg-[var(--accent-tint)] p-4 text-xs leading-relaxed text-white/88">
+                <div class="font-mono text-[11px] font-semibold text-[var(--accent-text)]">
+                  {t(PLAYGROUND_SHARED_NOTICE.bannerTitle, wikiStore.locale)}
+                </div>
+                <p class="mt-1.5 mb-0 text-white/80">
+                  {t(PLAYGROUND_SHARED_NOTICE.consolePending, wikiStore.locale)}
+                </p>
+              </div>
+            {:else if engineState === 'ready'}
+              <div class="rounded-md border border-white/10 bg-[#070709] p-4 font-mono text-xs text-white/55">
+                {t(PLAYGROUND_SHARED_NOTICE.consoleReady, wikiStore.locale)}
+              </div>
+            {:else}
+              <div class="rounded-md border border-white/10 bg-[#070709] p-4 font-mono text-xs text-white/50">
+                {wikiStore.locale === 'ko'
+                  ? 'WebAssembly 샌드박스 초기화 중…'
+                  : 'Initializing WebAssembly sandbox…'}
+              </div>
+            {/if}
           {/if}
         </div>
       </div>
