@@ -117,8 +117,8 @@ export const ERROR_CODES: readonly ErrorCodeItem[] = [
     stage: 'effect',
     summary: { ko: '선언되지 않은 능력 이펙트 호출', en: 'Undeclared capability effect' },
     fix: {
-      ko: '호출 함수의 `effects { ... }` 절에 필요한 이펙트(`io`, `mem`, `net`, `gc` 등)를 명시하세요.',
-      en: 'Declare the required capability (`io`, `mem`, `net`, `gc`, etc.) in `effects { ... }`.'
+      ko: '호출 함수의 `effects { ... }` 절에 필요한 이펙트(`io`, `fs_read`, `fs_write`, `shell`, `ffi`, `mem`, `gc` 등)를 명시하세요.',
+      en: 'Declare the required capability (`io`, `fs_read`, `fs_write`, `shell`, `ffi`, `mem`, `gc`, etc.) in `effects { ... }`.'
     }
   },
   {
@@ -157,8 +157,8 @@ export const ERROR_CODES: readonly ErrorCodeItem[] = [
     stage: 'codegen',
     summary: { ko: '잘못된 extern 라이브러리 선언', en: 'Invalid extern library declaration' },
     fix: {
-      ko: '`extern "kernel32.dll" { ... }` 형식과 올바른 ABI 시그니처를 확인하세요.',
-      en: 'Verify `extern "lib" { ... }` syntax and ABI signatures.'
+      ko: '`extern "C" from "kernel32.dll" { fn ...; }` 형식과 올바른 ABI 시그니처를 확인하세요.',
+      en: 'Verify `extern "C" from "lib" { fn ...; }` syntax and ABI signatures.'
     }
   },
   {
@@ -287,8 +287,8 @@ export const ERROR_CODES: readonly ErrorCodeItem[] = [
     stage: 'island',
     summary: { ko: '원시 GC 포인터가 own 소유 객체나 타 스레드로 탈출 불가', en: 'Raw GC pointer cannot escape into own or another thread' },
     fix: {
-      ko: '64비트 세대 핸들(`cslab` / `gdom`)을 사용하거나 동결 아일랜드로 직렬화하세요.',
-      en: 'Keep references as 64-bit generational handles or serialize into a Frozen Island.'
+      ko: '64비트 세대 핸들(`cslab` / `gcdom`)을 사용하거나 동결 아일랜드로 직렬화하세요.',
+      en: 'Keep references as 64-bit generational handles (`cslab`/`gcdom`) or serialize into a Frozen Island.'
     }
   },
   {
@@ -307,8 +307,8 @@ export const ERROR_CODES: readonly ErrorCodeItem[] = [
     stage: 'island',
     summary: { ko: '@acyclic 구조체 내부에 순환 타입 간선 포함 불가', en: '@acyclic struct contains cyclic type edge' },
     fix: {
-      ko: '순환 참조가 필요하면 `@acyclic`을 제거하고 Tier 2 `island` 또는 Tier 3 `cslab`/`gdom`을 사용하세요.',
-      en: 'Remove `@acyclic` and manage cycles in Tier 2 `island` or Tier 3 `cslab`/`gdom`.'
+      ko: '순환 참조가 필요하면 `@acyclic`을 제거하고 Tier 2 `island` 또는 Tier 3 `cslab`/`gcdom`을 사용하세요.',
+      en: 'Remove `@acyclic` and manage cycles in Tier 2 `island` or Tier 3 `cslab`/`gcdom`.'
     }
   },
   {

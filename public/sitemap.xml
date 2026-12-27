@@ -55,6 +55,12 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://sn.minseok.online/docs/recipes-cookbook</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://sn.minseok.online/docs/syntax-types</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
@@ -79,6 +85,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://sn.minseok.online/docs/strings-collections</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://sn.minseok.online/docs/own-island</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
@@ -98,6 +110,12 @@
   </url>
   <url>
     <loc>https://sn.minseok.online/docs/simd-performance</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sn.minseok.online/docs/memory-primitives</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -128,6 +146,24 @@
   </url>
   <url>
     <loc>https://sn.minseok.online/docs/packages-supply-chain</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sn.minseok.online/docs/mdw-policy-spec</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sn.minseok.online/docs/ui-css-events-custom-tags</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sn.minseok.online/docs/math-audio-f128</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>

@@ -94,10 +94,14 @@ function extractParagraphSnippets(blocks: readonly ContentBlock[]): string {
       const rows = STD_MODULES.map((mod) => {
         const detail = STD_MODULE_API_DETAILS[mod.name];
         const eff = detail && detail.effects.length > 0 ? `effects { ${detail.effects.join(', ')} }` : 'effects { pure }';
-        const cnt = detail ? detail.signatures.length : mod.apis.length;
+        const cnt = detail ? detail.functions.length : mod.apis.length;
         return `<tr><td><code>${escapeHtmlText(mod.name)}</code></td><td>${escapeHtmlText(eff)} (${cnt} fns)</td><td>${escapeHtmlText(mod.summary.ko)} — ${escapeHtmlText(mod.summary.en)}</td></tr>`;
       }).join('');
-      out.push(`<table><thead><tr><th>Module</th><th>Effects / APIs</th><th>Summary</th></tr></thead><tbody>${rows}</tbody></table>`);
+      const dspDetail = STD_MODULE_API_DETAILS['dsp_ui'];
+      const dspRow = dspDetail
+        ? `<tr><td><code>dsp_ui</code></td><td>effects { ${escapeHtmlText(dspDetail.effects.join(', '))} } (${dspDetail.functions.length} fns)</td><td>독립 오디오 DSP 커스텀 태그 패키지 (packages/synapse-dsp-ui/src)</td></tr>`
+        : '';
+      out.push(`<table><thead><tr><th>Module</th><th>Effects / APIs</th><th>Summary</th></tr></thead><tbody>${rows}${dspRow}</tbody></table>`);
     } else if (b.kind === 'errorTable') {
       const rows = ERROR_CODES.map(
         (err) =>

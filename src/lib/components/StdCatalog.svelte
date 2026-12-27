@@ -1,7 +1,12 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { UI_LABELS, t } from '../config/site';
   import { STD_MODULES } from '../data/stdlib';
-  import { STD_MODULE_API_DETAILS, type StdModuleApiDetail } from '../data/stdlibSignatures';
+  import {
+    STD_MODULE_API_DETAILS,
+    type StdFunctionApiDoc,
+    type StdModuleApiDetail
+  } from '../data/stdlibSignatures';
   import { wikiStore } from '../stores/wiki.svelte';
   import type { LocalizedText, StdCategoryId, StdModuleItem } from '../types/wiki';
 
@@ -12,8 +17,8 @@
       category: 'ui_engine',
       targets: 'Local CLI / Codespaces',
       summary: {
-        ko: '독립 오디오 DSP 커스텀 태그 패키지(`<dsp-knob>`, `<dsp-fader>`, `<dsp-meter>`, `<dsp-scope>`, `<dsp-eq>`). `synapse.toml` `[dependencies]`에 등록해 `use dsp_ui;`로 사용합니다.',
-        en: 'External audio DSP custom tag package (`<dsp-knob>`, `<dsp-fader>`, `<dsp-meter>`, `<dsp-scope>`, `<dsp-eq>`). Map in `synapse.toml` `[dependencies]` and import via `use dsp_ui;`.'
+        ko: '독립 오디오 DSP 커스텀 태그 패키지(`<dsp-knob>`, `<dsp-fader>`, `<dsp-meter>`, `<dsp-scope>`, `<dsp-eq>`). `synapse.toml` `[dependencies]`에 `dsp_ui = "packages/synapse-dsp-ui/src"`를 등록해 `use dsp_ui;`로 사용합니다.',
+        en: 'External audio DSP custom tag package (`<dsp-knob>`, `<dsp-fader>`, `<dsp-meter>`, `<dsp-scope>`, `<dsp-eq>`). Register `dsp_ui = "packages/synapse-dsp-ui/src"` in `synapse.toml` `[dependencies]` and import via `use dsp_ui;`.'
       },
       apis: ['dsp_ui_register_all', 'dsp_ui_bind_ring', 'dsp_meter_pack', 'dsp_theme_apply']
     }
@@ -34,23 +39,30 @@
     { id: 'security_ffi', label: { ko: '보안 · FFI', en: 'Security & FFI' } }
   ];
 
-  const EMPTY_DETAIL: StdModuleApiDetail = { effects: [], signatures: [] };
+  const EMPTY_DETAIL: StdModuleApiDetail = {
+    headerNotes: [],
+    effects: [],
+    functions: [],
+    signatures: []
+  };
 
   let selectedCategory = $state<StdCategoryId>('all');
   let filterText = $state('');
   let expandedModules = $state<Record<string, boolean>>({});
-  let copiedModule = $state<string>('');
+  let copiedKey = $state<string>('');
 
   function getDetail(modName: string): StdModuleApiDetail {
     return STD_MODULE_API_DETAILS[modName] ?? EMPTY_DETAIL;
   }
 
   let totalPublicFns = $derived.by(() =>
-    ALL_CATALOG_MODULES.reduce((acc, m) => acc + getDetail(m.name).signatures.length, 0)
+    ALL_CATALOG_MODULES.reduce((acc, m) => acc + getDetail(m.name).functions.length, 0)
   );
 
+  let normalizedQuery = $derived(filterText.trim().toLowerCase());
+
   let filteredModules = $derived.by(() => {
-    const q = filterText.trim().toLowerCase();
+    const q = normalizedQuery;
     return ALL_CATALOG_MODULES.filter((mod) => {
       if (selectedCategory !== 'all' && mod.category !== selectedCategory) return false;
       if (!q) return true;
@@ -62,16 +74,28 @@
         mod.summary.en.toLowerCase().includes(q) ||
         mod.apis.some((api) => api.toLowerCase().includes(q)) ||
         detail.effects.some((ef) => ef.toLowerCase().includes(q)) ||
-        detail.signatures.some((sig) => sig.toLowerCase().includes(q))
+        detail.headerNotes.some((n) => n.toLowerCase().includes(q)) ||
+        detail.functions.some(
+          (fn) =>
+            fn.name.toLowerCase().includes(q) ||
+            fn.signature.toLowerCase().includes(q) ||
+            fn.doc.toLowerCase().includes(q)
+        )
       );
     });
   });
 
   function isExpanded(modName: string): boolean {
-    if (filterText.trim().length >= 3) {
-      const q = filterText.trim().toLowerCase();
+    if (normalizedQuery.length >= 2) {
       const detail = getDetail(modName);
-      if (detail.signatures.some((sig) => sig.toLowerCase().includes(q))) {
+      if (
+        detail.functions.some(
+          (fn) =>
+            fn.name.toLowerCase().includes(normalizedQuery) ||
+            fn.signature.toLowerCase().includes(normalizedQuery) ||
+            fn.doc.toLowerCase().includes(normalizedQuery)
+        )
+      ) {
         return true;
       }
     }
@@ -82,16 +106,33 @@
     readonly mod: StdModuleItem;
     readonly detail: StdModuleApiDetail;
     readonly open: boolean;
+    readonly visibleFunctions: readonly StdFunctionApiDoc[];
   }
 
-  let normalizedQuery = $derived(filterText.trim().toLowerCase());
-
   let visibleCards = $derived.by<CatalogCardRow[]>(() =>
-    filteredModules.map((mod) => ({
-      mod,
-      detail: getDetail(mod.name),
-      open: isExpanded(mod.name)
-    }))
+    filteredModules.map((mod) => {
+      const detail = getDetail(mod.name);
+      const open = isExpanded(mod.name);
+      const q = normalizedQuery;
+      const visibleFunctions =
+        q.length >= 2 &&
+        !mod.name.toLowerCase().includes(q) &&
+        detail.functions.some(
+          (fn) =>
+            fn.name.toLowerCase().includes(q) ||
+            fn.signature.toLowerCase().includes(q) ||
+            fn.doc.toLowerCase().includes(q)
+        )
+          ? detail.functions.filter(
+              (fn) =>
+                fn.name.toLowerCase().includes(q) ||
+                fn.signature.toLowerCase().includes(q) ||
+                fn.doc.toLowerCase().includes(q)
+            )
+          : detail.functions;
+
+      return { mod, detail, open, visibleFunctions };
+    })
   );
 
   function toggleModule(modName: string): void {
@@ -109,18 +150,37 @@
     expandedModules = next;
   }
 
-  async function copyUseStmt(modName: string): Promise<void> {
-    const stmt = `use ${modName};`;
+  async function copyText(key: string, value: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(stmt);
-      copiedModule = modName;
+      await navigator.clipboard.writeText(value);
+      copiedKey = key;
       setTimeout(() => {
-        if (copiedModule === modName) copiedModule = '';
-      }, 1600);
+        if (copiedKey === key) copiedKey = '';
+      }, 1500);
     } catch {
-      copiedModule = '';
+      copiedKey = '';
     }
   }
+
+  function copyModuleAnchor(modName: string): void {
+    if (typeof window === 'undefined') return;
+    const url = `${window.location.origin}${window.location.pathname}#${encodeURIComponent(modName)}`;
+    void copyText(`link:${modName}`, url);
+  }
+
+  onMount(() => {
+    if (typeof window === 'undefined') return;
+    const rawHash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+    if (!rawHash) return;
+    const matched = ALL_CATALOG_MODULES.find((m) => m.name === rawHash);
+    if (matched) {
+      expandedModules = { ...expandedModules, [matched.name]: true };
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`std-mod-${matched.name}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+  });
 </script>
 
 <div class="my-4 overflow-hidden rounded-lg border border-white/10 bg-[var(--bg-panel)]">
@@ -150,8 +210,8 @@
         bind:value={filterText}
         type="search"
         placeholder={wikiStore.locale === 'ko'
-          ? '모듈명, 함수 시그니처(예: ui_dom_mount_str), effects(예: ffi) 검색…'
-          : 'Filter by module, function signature (e.g. ui_dom_mount_str), or effect (e.g. ffi)…'}
+          ? '모듈명, 함수명(예: vec_try_get), 설명, 레이아웃, effects(예: ffi) 검색…'
+          : 'Filter by module, function (e.g. vec_try_get), description, or effect (e.g. ffi)…'}
         aria-label={t(UI_LABELS.stdFilterPlaceholder, wikiStore.locale)}
         class="h-8 w-full flex-1 rounded-md border border-white/10 bg-[var(--bg-code)] px-3 text-xs text-white/90 placeholder-white/40 outline-none focus:border-[var(--accent)] sm:max-w-md"
       />
@@ -161,7 +221,7 @@
           class="dsp-btn rounded border border-white/12 bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-white/70 hover:border-white/25 hover:text-white"
           onclick={() => setAllExpanded(true)}
         >
-          {wikiStore.locale === 'ko' ? '전체 시그니처 펼치기' : 'Expand All'}
+          {wikiStore.locale === 'ko' ? '전체 API 펼치기' : 'Expand All'}
         </button>
         <button
           type="button"
@@ -179,15 +239,18 @@
 
     <div class="rounded border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px] leading-relaxed text-white/65">
       {wikiStore.locale === 'ko'
-        ? '각 모듈 카드를 클릭하면 실제 .sn 소스에서 추출한 전체 pub fn 시그니처와 필수 effects { ... }를 확인할 수 있습니다. 로컬 snc CLI/Codespaces에서 use std.<모듈>;이 자동 해석되며, 외부 패키지(dsp_ui)는 synapse.toml [dependencies]에 등록합니다.'
-        : 'Click any module card to inspect every ground-truth pub fn signature and required effects { ... } extracted directly from the .sn sources. Local snc CLI/Codespaces resolves use std.<module>; automatically; external packages (dsp_ui) are mapped in synapse.toml [dependencies].'}
+        ? '각 모듈 카드를 펼치면 실제 .sn 소스에서 추출한 메모리 레이아웃 노트, 전체 pub fn 시그니처, 함수별 설명·반환 규약, 필수 effects { ... }를 확인할 수 있습니다. 카드 우측 # 버튼으로 모듈 딥링크를 복사할 수 있습니다.'
+        : 'Expand any module card to view ground-truth memory layout notes, every pub fn signature, function behavior/return contracts, and required effects { ... } extracted directly from the .sn sources. Use # to copy a direct module anchor link.'}
     </div>
   </div>
 
   <!-- High-Density Expandable API Matrix -->
   <div class="grid gap-px bg-white/[0.08] md:grid-cols-2">
     {#each visibleCards as row (row.mod.name)}
-      <article class="flex flex-col justify-between bg-[var(--bg-panel)] p-3.5 transition-colors duration-150 hover:bg-[#19191d]">
+      <article
+        id={`std-mod-${row.mod.name}`}
+        class="flex flex-col justify-between bg-[var(--bg-panel)] p-3.5 transition-colors duration-150 hover:bg-[#19191d]"
+      >
         <div>
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -199,6 +262,14 @@
                   EXTERNAL PKG
                 </span>
               {/if}
+              <button
+                type="button"
+                title={wikiStore.locale === 'ko' ? '모듈 딥링크 복사' : 'Copy module link'}
+                class="rounded px-1 font-mono text-[10px] text-white/35 hover:bg-white/[0.06] hover:text-white/80"
+                onclick={() => copyModuleAnchor(row.mod.name)}
+              >
+                {copiedKey === `link:${row.mod.name}` ? '✓' : '#'}
+              </button>
             </div>
             <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-white/45">
               {row.mod.targets}
@@ -212,7 +283,7 @@
           <!-- Required Effects & Function Count Strip -->
           <div class="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
             <span class="rounded border border-white/12 bg-white/[0.04] px-1.5 py-0.5 text-white/75">
-              {row.detail.signatures.length} pub fns
+              {row.detail.functions.length} pub fns
             </span>
             {#if row.detail.effects.length > 0}
               <span class="rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-1.5 py-0.5 text-[var(--accent-text)]">
@@ -232,19 +303,19 @@
           >
             {row.open
               ? wikiStore.locale === 'ko'
-                ? '▲ 시그니처 접기'
-                : '▲ Hide Signatures'
+                ? '▲ API 문서 접기'
+                : '▲ Hide API Docs'
               : wikiStore.locale === 'ko'
-                ? `▼ 전체 API 시그니처 보기 (${row.detail.signatures.length})`
-                : `▼ View All Signatures (${row.detail.signatures.length})`}
+                ? `▼ 전체 API·설명 보기 (${row.detail.functions.length})`
+                : `▼ View All APIs & Docs (${row.detail.functions.length})`}
           </button>
 
           <button
             type="button"
             class="dsp-btn rounded border border-white/10 bg-transparent px-2 py-1 font-mono text-[10px] text-white/55 hover:border-white/20 hover:text-white/90"
-            onclick={() => void copyUseStmt(row.mod.name)}
+            onclick={() => void copyText(`use:${row.mod.name}`, `use ${row.mod.name};`)}
           >
-            {copiedModule === row.mod.name
+            {copiedKey === `use:${row.mod.name}`
               ? wikiStore.locale === 'ko'
                 ? '✓ 복사됨'
                 : '✓ Copied'
@@ -253,27 +324,58 @@
         </div>
 
         {#if row.open}
-          <div class="mt-2.5 max-h-72 overflow-y-auto rounded-md border border-white/10 bg-[var(--bg-code)] p-2.5 font-mono text-[11px] leading-relaxed">
-            {#if row.detail.signatures.length === 0}
-              <div class="text-white/45">
-                {wikiStore.locale === 'ko' ? '공개 함수 시그니처 없음' : 'No public function signatures'}
-              </div>
-            {:else}
-              <ul class="m-0 list-none space-y-1 p-0">
-                {#each row.detail.signatures as sig, idx (`${row.mod.name}-${idx}`)}
-                  <li
-                    class={[
-                      'break-all rounded px-1.5 py-0.5',
-                      normalizedQuery.length >= 2 && sig.toLowerCase().includes(normalizedQuery)
-                        ? 'bg-[var(--accent-tint)] text-white'
-                        : 'text-white/82'
-                    ]}
-                  >
-                    {sig}
-                  </li>
+          <div class="mt-2.5 space-y-2">
+            {#if row.detail.headerNotes.length > 0}
+              <div class="rounded-md border border-white/10 bg-white/[0.02] px-2.5 py-2 text-[11px] leading-relaxed text-white/70">
+                {#each row.detail.headerNotes as note, ni (`${row.mod.name}-note-${ni}`)}
+                  <div class={ni > 0 ? 'mt-0.5 text-white/55' : 'font-medium text-white/80'}>
+                    {note}
+                  </div>
                 {/each}
-              </ul>
+              </div>
             {/if}
+
+            <div class="max-h-96 overflow-y-auto rounded-md border border-white/10 bg-[var(--bg-code)] p-2.5">
+              {#if row.visibleFunctions.length === 0}
+                <div class="font-mono text-[11px] text-white/45">
+                  {wikiStore.locale === 'ko' ? '공개 함수 시그니처 없음' : 'No public function signatures'}
+                </div>
+              {:else}
+                <ul class="m-0 list-none space-y-2 p-0">
+                  {#each row.visibleFunctions as fn, idx (`${row.mod.name}-${fn.name}-${idx}`)}
+                    <li
+                      class={[
+                        'rounded border px-2 py-1.5',
+                        normalizedQuery.length >= 2 &&
+                        (fn.signature.toLowerCase().includes(normalizedQuery) ||
+                          fn.doc.toLowerCase().includes(normalizedQuery))
+                          ? 'border-[var(--accent-border)] bg-[var(--accent-tint)]'
+                          : 'border-white/[0.06] bg-white/[0.015]'
+                      ]}
+                    >
+                      <div class="flex items-start justify-between gap-2">
+                        <code class="break-all font-mono text-[11px] leading-relaxed text-white/90">
+                          {fn.signature}
+                        </code>
+                        <button
+                          type="button"
+                          title={wikiStore.locale === 'ko' ? '시그니처 복사' : 'Copy signature'}
+                          class="shrink-0 rounded border border-white/10 px-1.5 py-0.5 font-mono text-[9px] text-white/45 hover:border-white/25 hover:text-white/85"
+                          onclick={() => void copyText(`fn:${row.mod.name}:${fn.name}`, fn.signature)}
+                        >
+                          {copiedKey === `fn:${row.mod.name}:${fn.name}` ? '✓' : 'copy'}
+                        </button>
+                      </div>
+                      {#if fn.doc}
+                        <p class="mt-1 mb-0 text-[11px] leading-relaxed text-white/60">
+                          {fn.doc}
+                        </p>
+                      {/if}
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            </div>
           </div>
         {/if}
       </article>

@@ -177,6 +177,15 @@ pub fn demo_cyclic_gc() -> i64 effects { mem, gc } {
               ['E94', 'E_OWN_FBIP_NOT_UNIQUE', { ko: '`@fbip` 함수에 비-유일 소유 인자 전달', en: 'Non-unique parameter passed to `@fbip` function' }],
               ['E95', 'E_OWN_CYCLIC_IN_ACYCLIC', { ko: '`@acyclic` 구조체에 순환 타입 간선 포함', en: 'Cyclic type edge inside `@acyclic` struct' }]
             ]
+          },
+          {
+            kind: 'callout',
+            tone: 'warning',
+            title: { ko: 'OWN-ISLAND 실전 주의사항 (Gotchas)', en: 'OWN-ISLAND Practical Gotchas' },
+            body: {
+              ko: '① `island_new` 기본 OOM 상한은 256 MB이며 `island_set_limit(isl, max_bytes)`로 조정할 수 있습니다. 할당 한도 도달 시 `island_alloc`은 `0`을 반환하므로 항상 `!= 0`을 확인하세요. ② Tier 3 `cslab`에서 루트 노드를 `cslab_pin(s, h)`으로 고정하지 않은 채 `cslab_collect_full`을 호출하면 해당 노드가 수거됩니다. 사용 종료 시 `cslab_unpin` 후 `cslab_free`하세요. ③ Tier 4 `island_freeze(isl)` 후에는 모든 쓰기/할당이 금지(`E91`)되며, 소유 스레드 자체 참조까지 포함해 `island_share_release` 횟수가 `1 + island_share_clone` 횟수와 일치할 때 O(1) 일괄 해제됩니다.',
+              en: '1) Always check `island_alloc(...) != 0` (256 MB default cap, configurable via `island_set_limit`). 2) Pin live roots with `cslab_pin` before `cslab_collect_full`, then `cslab_unpin` and `cslab_free`. 3) After `island_freeze`, total `island_share_release` calls must equal `1 + island_share_clone` calls to trigger O(1) bulk drop.'
+            }
           }
         ]
       }
@@ -354,6 +363,20 @@ snc run plugin.sn --allow-effects=pure,io,mem --max-mem=16777216
 # 대화형 REPL 및 상주 AI/MCP NDJSON 워커
 snc repl
 echo '{"method":"eval","code":"21 * 2"}' | snc vm-rpc`
+          },
+          {
+            kind: 'table',
+            caption: { ko: '`snc vm-rpc` 상주 NDJSON 프로토콜 메서드 요약', en: '`snc vm-rpc` Persistent NDJSON Protocol Methods' },
+            columns: [
+              { label: { ko: '메서드 (`method`)', en: 'Method' } },
+              { label: { ko: '입력 JSON 필드', en: 'Request Fields' } },
+              { label: { ko: '동작 & 응답 JSON 필드', en: 'Behavior & Response Fields' } }
+            ],
+            rows: [
+              ['`"eval"`', '`code` (표현식/소스), 선택: `max_steps`, `max_mem`', { ko: '샌드박스 VM에서 즉시 평가 후 `ok`, `exit_code`, `stdout`, `steps`, `trap` JSON 1줄 반환', en: 'Evaluates in sandboxed VM and replies with 1-line JSON (`ok`, `exit_code`, `stdout`, `steps`, `trap`)' }],
+              ['`"run"`', '`path` (`.sn` 파일 경로), 선택: `sandbox`, `leak_fail`', { ko: '지정 소스 파일을 컴파일·실행하고 표준출력·종료코드·누수 계측 JSON 반환', en: 'Compiles and executes the target `.sn` file, returning stdout, exit code, and leak stats' }],
+              ['`"ping"` / `"quit"`', '(없음)', { ko: '워커 생존 확인(`pong`) 및 정상 종료', en: 'Liveness check (`pong`) and graceful worker shutdown' }]
+            ]
           }
         ]
       }

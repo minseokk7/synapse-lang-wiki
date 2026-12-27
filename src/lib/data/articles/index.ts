@@ -1,16 +1,23 @@
 import type { CategoryId, WikiArticle } from '../../types/wiki';
 import { GETTING_STARTED_ARTICLES } from './gettingStarted';
 import { LANGUAGE_CORE_ARTICLES } from './languageCore';
+import { STDLIB_GUIDES_ARTICLES } from './stdlibGuides';
 import { RUNTIME_AND_VM_ARTICLES } from './runtimeAndVm';
 import { DOMAINS_AND_INTEROP_ARTICLES } from './domainsAndInterop';
+import { SPECS_AND_COOKBOOK_ARTICLES } from './specsAndCookbook';
 import { COMPILER_AND_DEPLOY_ARTICLES } from './compilerAndDeploy';
 import { REFERENCE_DOCS_ARTICLES } from './referenceDocs';
 
 export const WIKI_ARTICLES: readonly WikiArticle[] = [
   ...GETTING_STARTED_ARTICLES,
+  ...SPECS_AND_COOKBOOK_ARTICLES.filter((a) => a.category === 'start'),
   ...LANGUAGE_CORE_ARTICLES,
+  ...STDLIB_GUIDES_ARTICLES.filter((a) => a.category === 'language'),
   ...RUNTIME_AND_VM_ARTICLES,
+  ...STDLIB_GUIDES_ARTICLES.filter((a) => a.category === 'runtime'),
   ...DOMAINS_AND_INTEROP_ARTICLES,
+  ...SPECS_AND_COOKBOOK_ARTICLES.filter((a) => a.category === 'domains'),
+  ...STDLIB_GUIDES_ARTICLES.filter((a) => a.category === 'domains'),
   ...COMPILER_AND_DEPLOY_ARTICLES,
   ...REFERENCE_DOCS_ARTICLES
 ];

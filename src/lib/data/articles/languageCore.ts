@@ -254,6 +254,38 @@ pub fn demo_closures() -> i64 effects { mem } {
 }`
           }
         ]
+      },
+      {
+        id: 'language-gotchas-and-limits',
+        title: { ko: '세밀한 언어 규약 · 상한표 & 흔한 함정 (Gotchas)', en: 'Language Rules, Hard Limits & Common Gotchas' },
+        blocks: [
+          {
+            kind: 'table',
+            caption: { ko: '컴파일러 정적 상한 & 규약 요약', en: 'Compiler Static Limits & Conventions' },
+            columns: [
+              { label: { ko: '항목', en: 'Construct' } },
+              { label: { ko: '정확한 규약 / 상한', en: 'Rule / Limit' } },
+              { label: { ko: '초과·위반 시 대응', en: 'Remedy / Alternative' } }
+            ],
+            rows: [
+              ['`mem_get_i64` vs `mem_get_u8`', '`mem_get_i64(p, idx)`는 **8바이트 워드 인덱스(`p + idx * 8`)**, `mem_get_u8(p, off)`는 **1바이트 오프셋(`p + off`)**', { ko: '바이트 단위 구조체 필드를 8B 인덱스로 혼동하지 않도록 주의 (`std.ffi`의 `ffi_put_u32` 등 활용)', en: 'Never mix 8-byte slot indices with byte offsets (use `std.ffi` helpers for packed structs)' }],
+              ['정수 ↔ 실수 변환', '`i64`와 `f64` 간 암묵적 자동 형변환 없음 (`E49`)', { ko: '`f64_from_i64(n)`, `f64_to_i64(x)`, `f32_from_f64(x)`, `f32_to_f64(y)` 명시 호출', en: 'Always call `f64_from_i64`, `f64_to_i64`, `f32_from_f64`, `f32_to_f64` explicitly' }],
+              ['문자·문자열 리터럴', '문자 `\'A\'`는 `i64(65)` · 문자열은 NUL-종료 읽기 전용 UTF-8 포인터 · 이스케이프 `\\n`, `\\r`, `\\t`, `\\\\`, `\\"`, `\\\'`, `\\0`', { ko: '런타임 가변 문자열은 `std.str`, 유니코드 문자 수/검증은 `std.utf8` 사용', en: 'Use `std.str` for mutable strings and `std.utf8` for Unicode scalar iteration' }],
+              ['배열 리터럴 & 람다 캡처', '인라인 배열 리터럴 `[e0, ...]` 최대 64요소 · 람다 값 캡처 최대 4개 외부 변수', { ko: '가변 길이 데이터는 `std.vec` / `mem_alloc`, 캡처가 많으면 `struct`로 묶어 1개 전달', en: 'Use `std.vec` for >64 elements; bundle >4 captures into a struct' }],
+              ['파라미터 · 지역 변수 · 스코프', '함수 파라미터 최대 16개(`E96`) · 함수당 지역 변수 최대 1,024개(`E31`) · `let own`/`defer`/`region` LIFO 역순 정리', { ko: '파라미터가 많으면 설정 `struct` 전달 · 함수가 크면 헬퍼로 분할', en: 'Group >16 args into a struct; split large functions into helpers' }],
+              ['가시성 (`pub fn` vs `fn`)', '`use`로 임포트한 모듈 외부에서는 `pub fn`만 공개 호출 가능 · 테스트 파일은 `pub fn test_*() -> i64` 필수', { ko: '모듈 내부 구현 헬퍼는 `fn`으로 숨기고 공개 API만 `pub fn` 선언', en: 'Keep internal helpers private (`fn`); expose public APIs and `test_*` as `pub fn`' }]
+            ]
+          },
+          {
+            kind: 'callout',
+            tone: 'warning',
+            title: { ko: '가장 흔한 입문자 실수 TOP 3', en: 'Top 3 Beginner Pitfalls' },
+            body: {
+              ko: '① `let x = 0; x = 1;` → 불변 기본값 위반(`E45`), 반드시 `let mut x = 0;` 선언. ② `mem_get_i64(buf, 8)`을 바이트 오프셋 8로 착각 → 실제 주소는 `buf + 64`이므로 2번째 `i64` 슬롯은 인덱스 `1`! ③ `ui_dom_mount_str`·`net_*`·`thread_spawn` 호출 함수에 `ffi` 누락 → `E47` 발생, 호출 체인과 `main()`에 `effects { ffi, mem }` 선언.',
+              en: '1) Forgetting `mut` triggers `E45`. 2) `mem_get_i64(buf, 1)` reads byte offset `8` (slot index, not byte offset). 3) Calling `ui_dom_mount_str`, `net_*`, or `thread_spawn` requires `effects { ffi, mem }` all the way up to `main()` (`E47`).'
+            }
+          }
+        ]
       }
     ]
   },
@@ -447,13 +479,13 @@ fn runtime_tag() -> i64 effects { pure } { return 404; }`
             ],
             rows: [
               ['pure', '1', { ko: '부작용 없음 (결정론 수학·비트 연산·`std.math`, `std.float`, `std.f128`)', en: 'No side effects (pure math, bitwise ops, `std.math`, `std.float`, `std.f128`)' }],
-              ['io', '2', { ko: '`print_i64`, `sys_write_buf`, `sys_read_stdin`, `sys_time_ms`, `cli_arg_copy`, `std.io`, `std.log`', en: '`print_i64`, `sys_write_buf`, `sys_read_stdin`, `sys_time_ms`, `cli_arg_copy`, `std.io`, `std.log`' }],
-              ['fs_read', '4', { ko: '`fs_read_bytes`, `std.fs` 읽기 함수, `std.snn_md` 파일 로드', en: '`fs_read_bytes`, `std.fs` read helpers, `std.snn_md` file loading' }],
-              ['fs_write', '8', { ko: '`fs_write_bytes`, `fs_mkdir`, `fs_remove`, `fs_rename`, `std.fs` 쓰기 함수', en: '`fs_write_bytes`, `fs_mkdir`, `fs_remove`, `fs_rename`, `std.fs` writes' }],
-              ['shell', '16', { ko: '`proc_run`, `std.process` 외부 명령 실행', en: '`proc_run`, `std.process` subprocess execution' }],
-              ['ffi', '32', { ko: '`extern "C"`, `dll_open`/`dll_sym`/`dll_call*`, `std.net`/`std.http`/`std.thread`, `std.ui_dom` 커스텀 태그 마운트', en: '`extern "C"`, dynamic DLL calls, `std.net`/`std.http`/`std.thread`, `std.ui_dom` custom tag mount' }],
+              ['io', '2', { ko: '`print_i64`, `print_i32`, `sys_write_buf`, `sys_read_stdin`, `sys_time_ms`, `cli_arg_copy`, `std.env`', en: '`print_i64`, `print_i32`, `sys_write_buf`, `sys_read_stdin`, `sys_time_ms`, `cli_arg_copy`, `std.env`' }],
+              ['fs_read', '4', { ko: '`fs_read_bytes`, `std.snn_md` / `std.snn_jev` 파일 로드', en: '`fs_read_bytes`, `std.snn_md` / `std.snn_jev` file loading' }],
+              ['fs_write', '8', { ko: '`fs_write_bytes`, `fs_mkdir`, `fs_remove`, `fs_rename`, `std.snn_md` 바이너리 출력', en: '`fs_write_bytes`, `fs_mkdir`, `fs_remove`, `fs_rename`, `std.snn_md` binary emit' }],
+              ['shell', '16', { ko: '`proc_run` 외부 프로세스 실행 (`Tainted` 입력 차단)', en: '`proc_run` external subprocess execution (blocks `Tainted`)' }],
+              ['ffi', '32', { ko: '`extern "C"`, `dll_open`/`dll_sym`/`dll_call*`, `std.net`/`std.https`/`std.thread`/`std.audio`, `std.ui_dom` 커스텀 태그 마운트', en: '`extern "C"`, dynamic DLL calls, `std.net`/`std.https`/`std.thread`/`std.audio`, `std.ui_dom` custom tag mount' }],
               ['mem', '64', { ko: '`mem_alloc`/`mem_free`, `mem_get_*`/`mem_set_*`, `region`, `std.vec`/`std.map`/`std.str`/`std.island` Tier 1·2·4, 원자/SIMD', en: '`mem_alloc`/`mem_free`, raw memory access, `region`, `std.vec`/`std.map`/`std.island` Tier 1/2/4, atomics/SIMD' }],
-              ['gc', '128', { ko: 'OWN-ISLAND Tier 3 순환 Side-Bitmap Micro-GC (`cslab_*`, `gdom_*`, 누락 시 `E92`)', en: 'OWN-ISLAND Tier 3 cyclic Side-Bitmap Micro-GC (`cslab_*`, `gdom_*`; `E92` if missing)' }]
+              ['gc', '128', { ko: 'OWN-ISLAND Tier 3 순환 Side-Bitmap Micro-GC (`cslab_*`, `gcdom_*`, 누락 시 `E92`)', en: 'OWN-ISLAND Tier 3 cyclic Side-Bitmap Micro-GC (`cslab_*`, `gcdom_*`; `E92` if missing)' }]
             ]
           }
         ]
@@ -568,6 +600,15 @@ fn safe_avg(total: i64, count: i64) -> i64
             filename: 'Micro-TCB Audit Verdict',
             code: `# 독립 Micro-TCB 정적 감사 + 기계 판독 가능 판정서 JSON 생성
 snc verify src\\app.sn --strict --forbid-unsafe --emit-verdict out\\verdict.json`
+          },
+          {
+            kind: 'callout',
+            tone: 'tip',
+            title: { ko: 'SMT 증명 통과 실전 요령 (`--strict` Fail-Closed 대응)', en: 'Practical Tips for Passing `--strict` SMT Proofs' },
+            body: {
+              ko: '`snc verify --strict`는 구간 해석 + 3-Hop 차분 그래프(`x - y <= c`)로 증명할 수 없는 계약을 Fail-Closed로 거부합니다. ① `requires`에 상한과 하한을 함께 적으면(`n >= 0 && n <= 1000`) 산술 구간이 닫혀 사후조건(`ensures`) 증명이 쉬워집니다. ② 루프 누적 변수가 `ensures`에 등장하면 `while ... invariant { i >= 0 && acc >= 0 }`를 명시하세요. ③ 나눗셈 직전 `if d != 0` 가드 또는 `requires { d > 0 }`을 두면 `E71`이 해소되며, 나눗셈 결과에 `ensures` 범위를 증명할 때는 `clamp(a / b, 0, a)`로 구간을 명시하세요.',
+              en: 'Under `--strict` Fail-Closed mode, bound both lower and upper intervals in `requires` (e.g. `n >= 0 && n <= 1000`), attach `invariant { ... }` to loops affecting `ensures`, guard divisors with `if d != 0` or `requires { d > 0 }` to clear `E71`, and wrap division results in `clamp(a / b, 0, a)` when proving postcondition bounds.'
+            }
           }
         ]
       }

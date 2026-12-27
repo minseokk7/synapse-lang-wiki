@@ -138,15 +138,15 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'memory',
     targets: 'All',
     summary: { ko: 'OWN-ISLAND 5계층 엔진: Tier 1 FBIP 풀, Tier 2 Owned Island, Tier 3A Side-Bitmap Micro-GC, Tier 3B 이종 GC 도메인, Tier 4 Frozen Island', en: 'OWN-ISLAND 5-tier engine: Tier 1 FBIP pool, Tier 2 Owned Island, Tier 3A Side-Bitmap Micro-GC, Tier 3B Hetero GC Domain, Tier 4 Frozen Island' },
-    apis: ['fbip_pool_new', 'island_new', 'island_alloc', 'island_freeze', 'cslab_new', 'gdom_new']
+    apis: ['fbip_pool_new', 'island_new', 'island_alloc', 'island_freeze', 'cslab_new', 'gcdom_new']
   },
   {
     name: 'std.own',
     file: 'std/own.sn',
     category: 'memory',
     targets: 'All',
-    summary: { ko: 'Zero-Lifetime 소유권 박스/드롭 스마트 래퍼', en: 'Zero-Lifetime ownership boxed & RAII drop wrappers' },
-    apis: ['own_box', 'own_unbox', 'own_drop']
+    summary: { ko: '1급 메모리 소유권: OwnBox, Rc, Arc(원자적 참조 카운팅), Region 범프 아레나', en: 'First-class ownership wrappers: OwnBox, Rc, atomic Arc & linear Region' },
+    apis: ['own_box_new', 'own_box_take', 'own_box_drop', 'rc_new', 'arc_new', 'region_enter']
   },
   {
     name: 'std.arena',

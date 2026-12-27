@@ -333,6 +333,15 @@ snc snn verify policy.signed.snjv --pub keys\\snn_release.ed25519.pub
 
 # 4. 양자화 Deep SNN(.snqs)용 1 KB 미만 슬림 .md 가중치 카드 내보내기
 snc snn export-md model_card.md`
+          },
+          {
+            kind: 'callout',
+            tone: 'info',
+            title: { ko: '상세 `.md` 정책 문법 스펙 & 16-Opcode 가드 레퍼런스', en: 'Full `.md` Policy Syntax & 16-Opcode Guard Reference' },
+            body: {
+              ko: 'YAML Frontmatter 전체 키(`noul`/`choice`/`score`, `options`, `dendritic_branches`, `symbolic_guards`, `implies`/`conflicts_with`), 16-Opcode 가드 연산자, Fail-Closed 보안 게이트 차단 규칙은 **Markdown 가중치(`.md` → `SNJV`) 정책 작성 완전 문법 스펙** 문서에서 확인할 수 있습니다.',
+              en: 'See **Complete Syntax Spec: Markdown Weights (`.md` → `SNJV`) Policies** for the full YAML frontmatter schema, 16-opcode symbolic guards, and Fail-Closed security gate rules.'
+            }
           }
         ]
       }
@@ -435,7 +444,9 @@ name = "my_dsp_app"
 entry = "src/main.sn"
 
 [dependencies]
-dsp_ui = "packages/synapse-dsp-ui"`
+std = true
+dsp_ui = "packages/synapse-dsp-ui/src"
+synapse-dsp-ui = "packages/synapse-dsp-ui/src"`
           },
           {
             kind: 'code',
@@ -467,8 +478,8 @@ pub fn setup_console(dom: i64, meter_ring: i64) -> i64 effects { ffi, mem } {
               en: 'Runtime Scope (Local CLI & GitHub Codespaces Only)'
             },
             body: {
-              ko: '`dsp_ui_register_all`은 컴파일러 내장 함수가 아니라 `packages/synapse-dsp-ui/src/lib.sn`에 정의된 외부 패키지 함수입니다. 단일 파일 코어만 실행하는 웹 WASM Playground에서는 외부 패키지·`std/ui_*` 파일을 로드하지 않으므로, 로컬 `snc` CLI 또는 GitHub Codespaces에서 실행하세요.',
-              en: '`dsp_ui_register_all` is defined in the external package `packages/synapse-dsp-ui/src/lib.sn`, not as a compiler builtin. Because the browser WASM playground runs single-file core code without loading external packages or `std/ui_*`, run DSP UI projects via local `snc` CLI or GitHub Codespaces.'
+              ko: '`dsp_ui_register_all`은 컴파일러 내장 함수가 아니라 `packages/synapse-dsp-ui/src/lib.sn`에 정의된 외부 패키지 함수입니다. 단일 파일 코어만 실행하는 웹 WASM Playground에서는 외부 패키지·`std/ui_*` 파일을 로드하지 않으므로, 로컬 `snc` CLI 또는 GitHub Codespaces에서 실행하세요. 지원하는 CSS·Tailwind 유틸리티 60+ 목록, `std.ui_input` 이벤트 루프, 커스텀 태그 직접 제작법은 **Zero-WebView UI 실전 가이드** 문서를 참고하세요.',
+              en: '`dsp_ui_register_all` is defined in `packages/synapse-dsp-ui/src/lib.sn`, not as a compiler builtin. Because the browser WASM playground does not bundle external packages or `std/ui_*`, run DSP UI projects via local `snc` CLI or GitHub Codespaces. For the full CSS/Tailwind utility list, input event loop, and custom tag authoring, see the **Zero-WebView UI Deep Dive** guide.'
             }
           }
         ]
@@ -574,6 +585,20 @@ snc rsimport crates\\dsp_core\\src\\lib.rs -o src\\bindings\\dsp_core.sn
 
 # WebAssembly 1.0 + WIT/JS 글루 동시 출력
 snc build src\\kernel.sn --target wasm --wit -o dist\\kernel.wasm`
+          },
+          {
+            kind: 'table',
+            caption: { ko: '플랫폼별 FFI 호출 규약 & 안전 수칙 (`effects { ffi }`)', en: 'Platform FFI Calling Conventions & Safety Rules' },
+            columns: [
+              { label: { ko: '플랫폼 ABI', en: 'Platform ABI' } },
+              { label: { ko: '인자 레지스터 & 스택 규약', en: 'Registers & Stack Rules' } },
+              { label: { ko: '주의사항', en: 'Safety Notes' } }
+            ],
+            rows: [
+              ['Windows x64 (PE32+ / DLL)', '`RCX, RDX, R8, R9` + `XMM0..3` + 32B Shadow Space + 16B 정렬', { ko: '`extern "C"` 파라미터 최대 12개(`E67`). `std.ffi`의 `ffi_call*_or`로 NULL 함수 포인터 방어 권장', en: 'Up to 12 extern args (`E67`); use `ffi_call*_or` from `std.ffi` for NULL-safe dynamic calls' }],
+              ['Linux x86-64 (System V AMD64)', '`RDI, RSI, RDX, RCX, R8, R9` + `XMM0..7` + 16B 정렬', { ko: '`.so` 공유 라이브러리 동적 링크 시 `--target elf64-dyn` 또는 `--target elf64-so` 사용', en: 'Use `--target elf64-dyn` or `--target elf64-so` when linking dynamic `.so` libraries' }],
+              ['Linux / macOS ARM64', '`X0..X7` + `V0..V7` + 추가 스택 슬롯', { ko: '가변인자(`...`) 및 C 구조체는 `pack_u8_4`/`pack_u32_2` 또는 포인터 전달로 일관 유지', en: 'Keep variadics and by-value structs consistent via `pack_u8_4`/`pack_u32_2` or pointers' }]
+            ]
           }
         ]
       }

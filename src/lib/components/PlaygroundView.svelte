@@ -818,7 +818,9 @@
                       </p>
                       {#if unknownBuiltinHint.usesDspUi}
                         <pre class="m-0 overflow-x-auto rounded border border-white/10 bg-black/45 p-2 font-mono text-[11px] text-amber-200/95">[dependencies]
-dsp_ui = "packages/synapse-dsp-ui"</pre>
+std = true
+dsp_ui = "packages/synapse-dsp-ui/src"
+synapse-dsp-ui = "packages/synapse-dsp-ui/src"</pre>
                       {/if}
                       <div class="flex flex-wrap items-center gap-2 pt-0.5">
                         <a

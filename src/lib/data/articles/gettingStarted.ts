@@ -384,8 +384,9 @@ out_dir = "out"
 selfhost = true
 
 [dependencies]
-# 로컬 패키지 경로 매핑 (use dsp_ui; -> packages/synapse-dsp-ui/src/lib.sn 또는 lib.sn)
-dsp_ui = "packages/synapse-dsp-ui"`
+# 로컬 패키지 경로 매핑 (use dsp_ui; -> <경로>/lib.sn 또는 <경로>.sn)
+dsp_ui = "packages/synapse-dsp-ui/src"
+synapse-dsp-ui = "packages/synapse-dsp-ui/src"`
           },
           {
             kind: 'table',
@@ -399,7 +400,7 @@ dsp_ui = "packages/synapse-dsp-ui"`
               ['`[package].name`', '`"app"`', { ko: '기본 출력 바이너리 파일명 (`out/<name>.exe` 또는 `out/<name>`)', en: 'Default output binary stem (`out/<name>.exe` or `out/<name>`)' }],
               ['`[package].entry`', '`"src/main.sn"`', { ko: '`snc build` / `snc run` 인자 생략 시 사용할 기본 진입 파일', en: 'Default entry file when `snc build` / `snc run` is invoked with no path' }],
               ['`[build].out_dir`', '`"out"`', { ko: '`-o` 플래그 미지정 시 빌드 산출물 출력 디렉터리', en: 'Output directory used when `-o` is omitted' }],
-              ['`[dependencies].<alias>`', '(없음)', { ko: '`use <alias>;` 또는 `use <alias>.<sub>;`의 로컬 패키지 디렉터리 경로 (`<dir>/lib.sn`, `<dir>/src/lib.sn`, `<dir>.sn`)', en: 'Maps `use <alias>;` or `use <alias>.<sub>;` to a local package directory' }]
+              ['`[dependencies].<alias>`', '(없음)', { ko: '`use <alias>;` 또는 `use <alias>.<sub>;`의 로컬 패키지 소스 디렉터리 경로 (`<dir>/lib.sn`, `<dir>.sn`, `<dir>/<sub>.sn`)', en: 'Maps `use <alias>;` or `use <alias>.<sub>;` to a local package source directory (`<dir>/lib.sn`, `<dir>.sn`, `<dir>/<sub>.sn`)' }]
             ]
           }
         ]
@@ -422,8 +423,8 @@ dsp_ui = "packages/synapse-dsp-ui"`
               {
                 lead: { ko: '`synapse.toml` `[dependencies]` 매핑', en: '`synapse.toml` `[dependencies]`' },
                 text: {
-                  ko: '`use dsp_ui;`처럼 `std.*`가 아닌 임포트는 먼저 `synapse.toml`의 `[dependencies]`에서 `<dep>/lib.sn`, `<dep>/src/lib.sn`, `<dep>.sn` 순으로 탐색합니다.',
-                  en: 'Non-`std` imports check `[dependencies]` first (`<dep>/lib.sn`, `<dep>/src/lib.sn`, `<dep>.sn`).'
+                  ko: '`use dsp_ui;`처럼 `std.*`가 아닌 임포트는 먼저 `synapse.toml`의 `[dependencies]`에서 `<dep>/lib.sn`, `<dep>.sn` (하위 모듈은 `<dep>/<sub>.sn`) 순으로 탐색합니다.',
+                  en: 'Non-`std` imports check `[dependencies]` first (`<dep>/lib.sn`, `<dep>.sn`, or `<dep>/<sub>.sn` for submodules).'
                 }
               },
               {

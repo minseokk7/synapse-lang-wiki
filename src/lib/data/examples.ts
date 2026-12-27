@@ -198,8 +198,8 @@ pub fn main() -> i32 effects { io, mem } {
     category: 'snn_dsp',
     runtimeScope: 'local',
     dependencyNote: {
-      ko: '`std.snn_dsp`·`std.ring` 및 외부 패키지 `dsp_ui`를 사용합니다. `synapse.toml`의 `[dependencies]`에 `dsp_ui = "packages/synapse-dsp-ui"`를 등록한 뒤 로컬 `snc` CLI 또는 Codespaces에서 실행하세요.',
-      en: 'Requires `std.snn_dsp`, `std.ring`, and external package `dsp_ui`. Add `dsp_ui = "packages/synapse-dsp-ui"` under `[dependencies]` in `synapse.toml` and run with local `snc` CLI or Codespaces.'
+      ko: '`std.snn_dsp`·`std.ring` 및 외부 패키지 `dsp_ui`를 사용합니다. `synapse.toml`의 `[dependencies]`에 `dsp_ui = "packages/synapse-dsp-ui/src"`를 등록한 뒤 로컬 `snc` CLI 또는 Codespaces에서 실행하세요.',
+      en: 'Requires `std.snn_dsp`, `std.ring`, and external package `dsp_ui`. Add `dsp_ui = "packages/synapse-dsp-ui/src"` under `[dependencies]` in `synapse.toml` and run with local `snc` CLI or Codespaces.'
     },
     badge: { ko: '48kHz SNN · 무할당 DSP', en: '48kHz SNN & Zero-Alloc DSP' },
     title: {
@@ -238,8 +238,8 @@ pub fn audio_callback(det: i64, pcm_q16: i64, meter_ring: i64) -> i64 effects { 
     category: 'ui_wasm',
     runtimeScope: 'local',
     dependencyNote: {
-      ko: '외부 패키지 `use dsp_ui;`와 `std/ui_*` 12모듈은 브라우저 WASM Playground에 포함되지 않습니다. `synapse.toml` `[dependencies]`에 `dsp_ui = "packages/synapse-dsp-ui"`를 추가한 뒤 로컬 `snc` CLI 또는 Codespaces에서 실행하세요.',
-      en: 'External package `use dsp_ui;` and the 12 `std/ui_*` modules are not bundled in the browser WASM playground. Add `dsp_ui = "packages/synapse-dsp-ui"` under `[dependencies]` in `synapse.toml` and run via local `snc` CLI or Codespaces.'
+      ko: '외부 패키지 `use dsp_ui;`와 `std/ui_*` 12모듈은 브라우저 WASM Playground에 포함되지 않습니다. `synapse.toml` `[dependencies]`에 `dsp_ui = "packages/synapse-dsp-ui/src"`를 추가한 뒤 로컬 `snc` CLI 또는 Codespaces에서 실행하세요.',
+      en: 'External package `use dsp_ui;` and the 12 `std/ui_*` modules are not bundled in the browser WASM playground. Add `dsp_ui = "packages/synapse-dsp-ui/src"` under `[dependencies]` in `synapse.toml` and run via local `snc` CLI or Codespaces.'
     },
     badge: { ko: 'Zero-WebView HTML/CSS UI', en: 'Zero-WebView HTML/CSS UI' },
     title: {

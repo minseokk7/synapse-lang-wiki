@@ -129,6 +129,15 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
               ['`101`', { ko: '네이티브 AOT 런타임 `panic()` / `assert()` 실패 (16-프레임 백트레이스 출력 후 종료) 또는 VM 스택 오버플로우', en: 'Native AOT `panic()`/`assert()` abort (with 16-frame backtrace) or VM stack overflow' }],
               ['`102 – 113`', { ko: 'VM/샌드박스 안전 트랩 (`102` Div0, `104` MaxSteps, `106` EffectDenied, `107` UAF, `108` DoubleFree, `109` OOB, `110` OOM, `111` Leak, `113` VM Panic)', en: 'VM/Sandbox traps (`102` Div0, `104` Steps, `106` Effect, `107` UAF, `108` DF, `109` OOB, `110` OOM, `111` Leak, `113` Panic)' }]
             ]
+          },
+          {
+            kind: 'callout',
+            tone: 'info',
+            title: { ko: '증분 빌드 & 바이트코드 캐시 (`.synapse/cache/`)', en: 'Incremental Build & Bytecode Cache (`.synapse/cache/`)' },
+            body: {
+              ko: '`snc build --incremental`은 모든 임포트 모듈 본문 + 빌드 플래그 + 아이콘을 합산한 `b4:` SHA-256 키로 증분 캐시를 관리하며, `snc run --vm`은 `.synapse/cache/<h1>_<h2>.snb`에 사전 검증된 바이트코드를 캐싱합니다. 캐시를 완전히 초기화하려면 `snc clean`을 실행하세요.',
+              en: '`snc build --incremental` hashes every imported module body, build flags, and icons under a `b4:` SHA-256 key, while `snc run --vm` caches validated `.snb` bytecode under `.synapse/cache/`. Run `snc clean` to purge caches.'
+            }
           }
         ]
       }
@@ -137,14 +146,14 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
   {
     slug: 'stdlib-catalog',
     category: 'reference',
-    badge: { ko: '표준 라이브러리 · 57모듈 · 921 API', en: 'Standard Library · 57 Modules · 921 APIs' },
+    badge: { ko: '표준 라이브러리 · 58모듈 · 920 API', en: 'Standard Library · 58 Modules · 920 APIs' },
     title: {
       ko: '표준 라이브러리 전체 API 카탈로그 (std/* 57종 + dsp_ui)',
       en: 'Standard Library Full API Catalog (57 std/* Modules + dsp_ui)'
     },
     summary: {
-      ko: '실제 `std/*.sn` 57개 모듈과 `packages/synapse-dsp-ui`에서 추출한 **921개 전체 공개 함수 시그니처와 필수 `effects`**를 실시간 검색·펼쳐보기로 탐색하고, 핵심 자료구조 사용 예제를 확인하세요.',
-      en: 'Browse and search **921 ground-truth public function signatures and required `effects`** extracted directly from all 57 `std/*.sn` modules and `packages/synapse-dsp-ui`, with verified usage recipes.'
+      ko: '실제 `std/*.sn` 57개 모듈과 `packages/synapse-dsp-ui`에서 추출한 **920개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 `effects`**를 실시간 검색·펼쳐보기·딥링크(`#std.vec`)로 탐색하세요.',
+      en: 'Browse and search **920 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required `effects`** extracted directly from all 57 `std/*.sn` modules and `packages/synapse-dsp-ui`.'
     },
     keywords: [
       'std',

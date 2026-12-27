@@ -4,6 +4,7 @@ import { WIKI_ARTICLES } from '../data/articles';
 import { ERROR_CODES } from '../data/errors';
 import { EXAMPLE_SHOWCASES } from '../data/examples';
 import { STD_MODULES } from '../data/stdlib';
+import { STD_MODULE_API_DETAILS } from '../data/stdlibSignatures';
 import type { ContentBlock, Locale, SearchHit } from '../types/wiki';
 
 interface IndexedDocument {
@@ -152,19 +153,42 @@ function buildIndex(): readonly IndexedDocument[] {
   }
 
   for (const mod of STD_MODULES) {
+    const detail = STD_MODULE_API_DETAILS[mod.name];
+    const fnNames = detail ? detail.functions.map((f) => f.name).join(' ') : mod.apis.join(' ');
+    const fnDocs = detail
+      ? `${detail.headerNotes.join(' ')} ${detail.functions.map((f) => f.doc).join(' ')}`
+      : '';
     docs.push({
       id: `std:${mod.name}`,
       kind: 'stdlib',
       path: '/docs/stdlib-catalog',
-      sectionId: 'interactive-stdlib',
+      sectionId: `std-mod-${mod.name}`,
       titleKo: `${mod.name} (${mod.file})`,
       titleEn: `${mod.name} (${mod.file})`,
       subtitleKo: mod.summary.ko,
       subtitleEn: mod.summary.en,
       badgeKo: 'std 모듈',
       badgeEn: 'Stdlib',
-      primaryHaystack: `${mod.name} ${mod.file} ${mod.apis.join(' ')}`.toLowerCase(),
-      secondaryHaystack: `${mod.summary.ko} ${mod.summary.en} ${mod.targets}`.toLowerCase()
+      primaryHaystack: `${mod.name} ${mod.file} ${mod.apis.join(' ')} ${fnNames}`.toLowerCase(),
+      secondaryHaystack: `${mod.summary.ko} ${mod.summary.en} ${mod.targets} ${fnDocs}`.toLowerCase()
+    });
+  }
+
+  const dspDetail = STD_MODULE_API_DETAILS['dsp_ui'];
+  if (dspDetail) {
+    docs.push({
+      id: 'std:dsp_ui',
+      kind: 'stdlib',
+      path: '/docs/stdlib-catalog',
+      sectionId: 'std-mod-dsp_ui',
+      titleKo: 'dsp_ui (packages/synapse-dsp-ui/src/lib.sn)',
+      titleEn: 'dsp_ui (packages/synapse-dsp-ui/src/lib.sn)',
+      subtitleKo: '독립 오디오 DSP 커스텀 태그 패키지 (synapse.toml 등록)',
+      subtitleEn: 'External audio DSP custom tag package (mapped via synapse.toml)',
+      badgeKo: '외부 패키지',
+      badgeEn: 'External Pkg',
+      primaryHaystack: `dsp_ui synapse-dsp-ui ${dspDetail.functions.map((f) => f.name).join(' ')}`.toLowerCase(),
+      secondaryHaystack: `${dspDetail.headerNotes.join(' ')} ${dspDetail.functions.map((f) => f.doc).join(' ')}`.toLowerCase()
     });
   }
 
