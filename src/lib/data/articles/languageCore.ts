@@ -4,35 +4,163 @@ export const LANGUAGE_CORE_ARTICLES: readonly WikiArticle[] = [
   {
     slug: 'syntax-types',
     category: 'language',
-    badge: { ko: '문법 & 타입', en: 'Syntax & Types' },
+    badge: { ko: '문법 & 타입 · 내장 함수', en: 'Syntax, Types & Builtins' },
     title: {
-      ko: '문법 · 타입 시스템 · 클로저 · 16-파라미터 ABI',
-      en: 'Syntax, Type System, Closures & 16-Param ABI'
+      ko: '문법 · 타입 시스템 · 제어문 · 내장 함수 완전 레퍼런스',
+      en: 'Complete Reference: Syntax, Types, Control Flow & Builtins'
     },
     summary: {
-      ko: '기본 불변 바인딩(`let`/`let mut`), 원시 타입(`i64`/`i32`/`u8`/`f64`/`f32`/`bool`/`str`), `struct`/`enum`/`match` 망라성(`E83`), 튜플·배열, 렉시컬 클로저(`|x|`), 16-파라미터 ABI(`E96`)를 다룹니다.',
-      en: 'Covers immutable-by-default bindings (`let`/`let mut`), primitives, structs, exhaustive `enum`/`match` (`E83`), tuples/arrays, lexical closures (`|x|`), and the 16-parameter ABI (`E96`).'
+      ko: '원시 타입과 리터럴, 연산자 우선순위, `if`/`while`/`for`/`match` 제어문, `struct`/`enum`/`impl`, 배열·원시 메모리, 컴파일러 내장 함수 전체 표(필수 `effects` 포함), 렉시컬 클로저, 16-파라미터 ABI를 총정리합니다.',
+      en: 'Complete reference covering primitive types and literals, operator precedence, `if`/`while`/`for`/`match` control flow, `struct`/`enum`/`impl`, arrays & raw memory, every compiler builtin with required `effects`, lexical closures, and the 16-parameter ABI.'
     },
-    keywords: ['syntax', 'types', 'struct', 'enum', 'match', 'closure', 'lambda', 'tuple', '16 params', 'E45', 'E49', 'E83', 'E96'],
+    keywords: [
+      'syntax',
+      'types',
+      'struct',
+      'enum',
+      'match',
+      'closure',
+      'lambda',
+      'tuple',
+      'builtins',
+      'mem_alloc',
+      'print_i64',
+      'for',
+      'while',
+      'const',
+      '16 params',
+      'E45',
+      'E49',
+      'E83',
+      'E96',
+      '내장 함수',
+      '문법'
+    ],
     sections: [
       {
         id: 'bindings-primitives',
-        title: { ko: '바인딩과 원시 타입', en: 'Bindings & Primitive Types' },
+        title: { ko: '바인딩 (`let` / `let mut` / `const`) & 원시 타입 표', en: 'Bindings (`let` / `let mut` / `const`) & Primitive Types' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: 'Synapse Lang의 모든 변수는 기본적으로 불변(`let`)입니다. 수정이 필요한 경우에만 `let mut`을 명시해야 하며, 불변 변수 재대입 시 `E45` (`SN-MUT-001`)가 발생합니다. 정수(`i64`, `i32`, `u8`, `bool`)와 IEEE-754 부동소수점(`f64`, `f32`) 간 암시적 손실 변환은 금지됩니다(`E49`).',
-              en: 'Bindings are immutable by default (`let`). Mutation requires `let mut`; reassigning an immutable binding triggers `E45` (`SN-MUT-001`). Implicit lossy conversions between integers and IEEE-754 floats are rejected (`E49`).'
+              ko: 'Synapse Lang의 모든 지역 변수와 함수 파라미터는 기본적으로 **불변(`let`)**입니다. 값을 변경하려면 반드시 `let mut`을 명시해야 하며, 불변 변수 재대입 시 `E45` (`SN-MUT-001`) 컴파일 오류가 발생합니다. 모듈 최상위 상수는 `const NAME: i64 = 1024;`로 선언하며 정수·부동소수점·불리언 상수 리터럴을 지원합니다.',
+              en: 'All locals and parameters are **immutable by default (`let`)**. Add `mut` explicitly when mutation is required; reassigning an immutable binding fails with `E45` (`SN-MUT-001`). Top-level constants use `const NAME: i64 = 1024;` for integer, float, and boolean literals.'
+            }
+          },
+          {
+            kind: 'table',
+            caption: { ko: '내장 타입 및 메모리 표현', en: 'Built-In Types & Representation' },
+            columns: [
+              { label: { ko: '타입', en: 'Type' } },
+              { label: { ko: '크기 / 표현', en: 'Size / Repr' }, align: 'center' },
+              { label: { ko: '리터럴 & 설명', en: 'Literals & Notes' } }
+            ],
+            rows: [
+              ['i64', '8B (부호 정수)', { ko: '기본 정수 타입(`42`, `-7`, `0xFF`, `\'A\'` 문자 코드). 포인터 및 `std/*` 핸들 값도 64비트 워드로 표현됩니다.', en: 'Default signed integer (`42`, `-7`, `0xFF`, char literal `\'A\'`). Raw pointers and `std/*` handles also occupy 64-bit words.' }],
+              ['i32', '4B (부호 확장)', { ko: '종료 코드(`pub fn main() -> i32`) 및 C FFI 상호운용용 32비트 부호 정수(레지스터 전달 시 64비트 부호 확장).', en: '32-bit signed integer for `main()` exit codes and C FFI interop (sign-extended in registers).' }],
+              ['u8', '1B (바이트)', { ko: '바이트 버퍼 요소(`mem_get_u8` / `mem_set_u8`).', en: 'Byte buffer element (`mem_get_u8` / `mem_set_u8`).' }],
+              ['bool', '8B (0 / 1)', { ko: '`true` (`1`), `false` (`0`). `if` / `while` 조건식에서 `0`은 거짓, `0`이 아니면 참으로 평가됩니다.', en: '`true` (`1`), `false` (`0`). Conditions treat `0` as false and non-zero as true.' }],
+              ['f64 / f32', '8B / 4B (IEEE-754)', { ko: '`3.14`, `-0.5`, `1.0e-3`. `f64`는 SSE2/Pure-VEX 직결, `f32`는 `f32_from_f64` / `f32_to_f64`로 정밀 변환합니다.', en: '`3.14`, `-0.5`, `1.0e-3`. `f64` lowers directly to SSE2/Pure-VEX; convert `f32` explicitly with `f32_from_f64` / `f32_to_f64`.' }],
+              ['str', '8B (NUL 종료 포인터)', { ko: '읽기 전용 문자열 풀의 NUL 종료 UTF-8 C 문자열 포인터(`"hello\\n"`). `s1 + s2` 연산으로 새 문자열을 연결할 수 있습니다.', en: 'NUL-terminated UTF-8 pointer into the read-only string pool (`"hello\\n"`). Supports `s1 + s2` concatenation.' }],
+              ['struct / enum', '명목 힙/스칼라 타입', { ko: '명목 타입 검사(`E49`) 적용. 비탈출 소형 구조체는 `--release` SSA-O3 SROA에서 힙 할당 0회 스칼라 레지스터로 분해됩니다.', en: 'Nominally type-checked (`E49`). Non-escaping structs undergo zero-alloc scalar replacement (SROA) under `--release`.' }]
+            ]
+          },
+          {
+            kind: 'callout',
+            tone: 'tip',
+            title: { ko: '안전한 정수 나눗셈 규칙 (x86-64/ARM64 공통)', en: 'Safe Integer Division Semantics (x86-64 & ARM64)' },
+            body: {
+              ko: '네이티브 코드젠은 `x / 0`, `x % 0` 및 `i64::MIN / -1` 하드웨어 `#DE` 크래시를 방어하며, 프로덕션 VM(`--vm`)은 0 나눗셈 시 `E_VM_DIV_ZERO (102)` 트랩을 발생시킵니다. 계약(`requires { d != 0 }`)으로 0이 아님을 증명하면 CGO가 가드 분기를 제거합니다.',
+              en: 'Native codegen guards against `x / 0`, `x % 0`, and `i64::MIN / -1` hardware `#DE` faults, while `--vm` raises `E_VM_DIV_ZERO (102)`. Proving `requires { d != 0 }` allows CGO to elide the runtime guard.'
+            }
+          }
+        ]
+      },
+      {
+        id: 'operators-control-flow',
+        title: { ko: '연산자 우선순위 & 제어문 (`if` / `while` / `for` / `break` / `continue`)', en: 'Operator Precedence & Control Flow' },
+        blocks: [
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '우선순위', en: 'Precedence' }, align: 'center' },
+              { label: { ko: '연산자', en: 'Operators' } },
+              { label: { ko: '설명', en: 'Meaning' } }
+            ],
+            rows: [
+              ['1 (최고)', '`expr(...)`, `expr[idx]`, `expr.field`, `expr.method(...)`, `T::item`', { ko: '호출, 배열 인덱싱, 필드/메서드 접근, 연관 함수·Enum 배리언트', en: 'Calls, indexing, field/method access, associated items' }],
+              ['2', '`-x`, `!x`, `&x`, `&mut x`, `*p`', { ko: '단항 부호 반전, 논리 부정, 차용, 역참조', en: 'Unary negation, logical NOT, borrow, dereference' }],
+              ['3', '`*`, `/`, `%`', { ko: '곱셈, 나눗셈, 나머지 (`f64`는 `*`/`/` 지원)', en: 'Multiply, divide, remainder (`*`/`/` for `f64`)' }],
+              ['4', '`+`, `-`', { ko: '덧셈, 뺄셈 (`str + str`은 문자열 연결)', en: 'Add, subtract (`str + str` concatenates strings)' }],
+              ['5', '`==`, `!=`, `<`, `<=`, `>`, `>=`', { ko: '비교 연산 (`f64`는 IEEE-754 `ucomisd` NaN 안전 비교)', en: 'Comparisons (IEEE-754 NaN-safe `ucomisd` for `f64`)' }],
+              ['6', '`&&`', { ko: '단락(short-circuit) 논리 AND', en: 'Short-circuit logical AND' }],
+              ['7 (최저)', '`||`', { ko: '단락(short-circuit) 논리 OR', en: 'Short-circuit logical OR' }]
+            ]
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'control_flow.sn',
+            code: `const MAX_LIMIT: i64 = 100;
+
+pub fn control_demo(n: i64) -> i64 effects { pure } {
+  let mut acc = 0;
+
+  // 배타적 범위 (0..n) 및 포괄적 범위 (1..=n)
+  for i in 1..=n {
+    if i % 2 == 0 { continue; }
+    if acc > MAX_LIMIT { break; }
+    acc = acc + i;
+  }
+
+  // while + 선택적 SMT 불변식(invariant)
+  let mut k = 0;
+  while k < 5 invariant { k >= 0 && k <= 5 } {
+    acc = acc + k;
+    k = k + 1;
+  }
+
+  // 조건 분기
+  if acc > 50 {
+    return acc;
+  } else if acc > 10 {
+    return acc + 10;
+  } else {
+    return 0;
+  }
+}`
+          }
+        ]
+      },
+      {
+        id: 'structs-enums-arrays',
+        title: { ko: '구조체(`struct`/`impl`), 열거형(`enum`/`match`), 배열 & 원시 메모리', en: 'Structs, Enums, Exhaustive Match, Arrays & Raw Memory' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`struct`는 필드당 8바이트 슬롯으로 배치되며 `impl StructName { ... }` 블록에 연관 함수(`Struct::new(...)`)와 인스턴스 메서드(`self`)를 정의합니다. `enum`에 페이로드가 하나라도 있으면 자동으로 태그드 박스 `[tag, p0, p1, ...]`로 표현되며, `match` 문에서 와일드카드(`_`) 없이 배리언트를 누락하면 `E83` 오류가 발생합니다. 배열 리터럴 `[e0, e1, ...]` 및 힙 버퍼는 `arr[idx]` 또는 `mem_get_i64`/`mem_set_i64`로 8바이트 단위 접근합니다.',
+              en: 'Structs lay out 8-byte fields with associated functions (`Struct::new(...)`) and methods (`self`) inside `impl` blocks. Enums carrying any payload automatically box as `[tag, p0, p1, ...]`, and non-exhaustive `match` arms without `_` trigger `E83`. Array literals `[e0, e1, ...]` and heap buffers support `arr[idx]` and `mem_get_i64`/`mem_set_i64`.'
             }
           },
           {
             kind: 'code',
             lang: 'sn',
-            filename: 'types_and_match.sn',
+            filename: 'structs_enums_arrays.sn',
             code: `pub struct Vec2 {
   x: f64,
   y: f64,
+}
+
+impl Vec2 {
+  pub fn new(x: f64, y: f64) -> Vec2 effects { mem } {
+    return Vec2 { x: x, y: y };
+  }
+
+  pub fn mag_sq(self: Vec2) -> f64 effects { pure } {
+    return self.x * self.x + self.y * self.y;
+  }
 }
 
 pub enum Command {
@@ -41,13 +169,14 @@ pub enum Command {
   Stop,
 }
 
-fn eval_cmd(cmd: Command) -> i64 effects { pure } {
+pub fn eval_cmd(cmd: Command) -> i64 effects { mem } {
+  let weights = [10, 20, 30];
   let mut delta = 0;
-  // E83: 모든 enum 변형을 망라하지 않으면 컴파일 오류
+  // E83: 모든 enum 배리언트를 망라하거나 '_' 와일드카드 필요
   match cmd {
-    Command::Idle => { delta = 0; },
-    Command::Move(dx, dy) => { delta = dx + dy; },
-    Command::Stop => { delta = -1; },
+    Command::Idle => { delta = weights[0]; },
+    Command::Move(dx, dy) => { delta = dx + dy + weights[1]; },
+    Command::Stop => { delta = -weights[2]; },
   }
   return delta;
 }`
@@ -55,14 +184,52 @@ fn eval_cmd(cmd: Command) -> i64 effects { pure } {
         ]
       },
       {
-        id: 'closures-and-tuples',
-        title: { ko: '렉시컬 캡처 클로저 & 튜플/슬라이스', en: 'Lexical Capture Closures & Tuples/Slices' },
+        id: 'compiler-builtins-table',
+        title: { ko: '컴파일러 내장 함수(Builtins) 전체 표 & 필수 `effects`', en: 'Complete Compiler Builtins Table & Required `effects`' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '인라인 람다(`|a, b| expr` 또는 `|v| { ... return ...; }`)는 외부 지역 변수를 최대 4개까지 자동 캡처하여 W^X 안전한 클로저 객체 `[fn_ptr, cap0..cap3]`로 생성됩니다. AOT 네이티브와 프로덕션 `--vm` 양쪽에서 동일하게 동작합니다.',
-              en: 'Inline lambdas (`|a, b| expr` or `|v| { ... return ...; }`) automatically capture up to 4 outer locals into a W^X-safe closure record `[fn_ptr, cap0..cap3]`, executing identically in both native AOT and production `--vm`.'
+              ko: '아래 함수들은 별도의 `use` 임포트 없이 어느 파일에서나 즉시 호출할 수 있는 `snc` 컴파일러 내장 프리미티브입니다. 각 행의 **필수 `effects`**를 호출 함수 시그니처에 선언하지 않으면 `E47` (`SN-EFF-001`) 오류가 발생합니다.',
+              en: 'These compiler primitives are available without any `use` import. Omitting the listed **required `effects`** from the calling function triggers `E47` (`SN-EFF-001`).'
+            }
+          },
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '분류', en: 'Group' } },
+              { label: { ko: '내장 함수 시그니처', en: 'Builtin Signature' } },
+              { label: { ko: '필수 effects', en: 'Effects' }, align: 'center' },
+              { label: { ko: '동작 설명', en: 'Behavior' } }
+            ],
+            rows: [
+              ['표준 I/O', '`print_i64(n)` · `print_i32(n)`', '`io`', { ko: '정수를 개행과 함께 stdout 출력 (`Secret`/`Tainted` 차단)', en: 'Print integer + newline to stdout (blocks `Secret`/`Tainted`)' }],
+              ['표준 I/O', '`sys_write_buf(ptr, len)` · `sys_read_stdin(buf, cap)`', '`io`', { ko: '바이트 버퍼를 stdout에 기록 / stdin에서 최대 `cap`바이트 읽기', en: 'Write byte buffer to stdout / read up to `cap` bytes from stdin' }],
+              ['시스템', '`cli_arg_copy(idx, dst, cap)` · `sys_time_ms()`', '`io`', { ko: '`idx`번째 CLI 인자를 `dst`에 복사(길이 반환) / 밀리초 타임스탬프', en: 'Copy CLI arg `idx` into `dst` (returns len) / monotonic ms clock' }],
+              ['파일 읽기', '`fs_read_bytes(path_cstr, buf, max_len) -> i64`', '`fs_read`', { ko: '파일을 읽어 `buf`에 채우고 읽은 바이트 수 반환 (실패 시 `<= 0`)', en: 'Read file into `buf`, returning byte count (`<= 0` on error)' }],
+              ['파일 쓰기', '`fs_write_bytes(path, buf, len)` · `fs_mkdir(p)` · `fs_remove(p)` · `fs_rename(old, new)`', '`fs_write`', { ko: '파일 생성/덮어쓰기, 디렉터리 생성, 삭제, 이동 (`Tainted` 경로 차단)', en: 'Write file, mkdir, remove, rename (`Tainted` paths blocked)' }],
+              ['프로세스', '`proc_run(cmd_cstr) -> i64`', '`shell`', { ko: '외부 프로세스 실행 후 종료 코드 반환 (`Tainted` 차단)', en: 'Spawn subprocess and return exit code (`Tainted` blocked)' }],
+              ['힙 메모리', '`mem_alloc(bytes) -> ptr` · `mem_free(ptr)` · `region_alloc(r, sz)`', '`mem`', { ko: '0-초기화 힙 할당, 해제, 리전 O(1) 범프 할당', en: 'Zeroed heap alloc, free, and O(1) region bump allocation' }],
+              ['원시 접근', '`mem_get_i64(p, idx)` · `mem_set_i64(p, idx, v)` · `mem_get_u8(p, off)` · `mem_set_u8(p, off, b)`', '`mem`', { ko: '`i64`는 8바이트 슬롯 인덱스(`p + idx*8`), `u8`은 1바이트 오프셋(`p + off`) 접근', en: '`i64` indexes 8-byte slots (`p + idx*8`); `u8` indexes byte offsets (`p + off`)' }],
+              ['소유권', '`move(x)` · `borrow(x)` · `borrow_mut(x)` · `drop(x)`', '`pure` (`drop`: `mem`)', { ko: '소유권 이전(`E48` 추적), 제로비용 차용, 즉시 해제', en: 'Ownership transfer (`E48`), zero-cost borrow, immediate drop' }],
+              ['정수/비트', '`abs(x)` · `min(a,b)` · `max(a,b)` · `clamp(v,lo,hi)` · `shl`/`shr`/`sar(x,n)` · `bit_and`/`bit_or`/`bit_xor(a,b)`', '`pure`', { ko: '분기 없는 `cmov` 수학 및 논리(`shr`)/산술(`sar`) 시프트·비트 연산', en: 'Branchless `cmov` math, logical (`shr`)/arithmetic (`sar`) shifts, bitwise ops' }],
+              ['실수/문자열', '`f64_from_i64` · `f64_to_i64` · `f64_sqrt` · `f64_add/sub/mul/div/lt/eq` · `f32_from_f64` · `f32_to_f64` · `str_from_i64(n)`', '`pure`', { ko: 'IEEE-754 `f64`/`f32` 명시적 변환·SSE2 직결 연산 및 정수→문자열 변환', en: 'Explicit IEEE-754 `f64`/`f32` conversions, SSE2 ops, and `i64`→`str`' }],
+              ['보안/검증', '`sanitize_i32(v, lo, hi)` · `assert(cond)` · `panic(msg)`', '`pure`', { ko: '`Tainted`를 범위 고정 후 `Trusted`로 승격 / 불변식 실패 시 백트레이스+`exit(101)`', en: 'Clamp & promote `Tainted` to `Trusted` / abort with backtrace & `exit(101)`' }],
+              ['FFI/패킹', '`dll_open(p)` · `dll_sym(h,n)` · `dll_call0..12(fn,...)` · `dll_call_f64_1..4(...)` · `fn_addr(fn)` · `pack_u8_4` · `pack_u32_2` · `unpack_lo32/hi32`', '`ffi` (패킹 `pure`)', { ko: '런타임 DLL/SO 심볼 호출, PIC 함수 포인터, C 값 전달 구조체 레지스터 패킹', en: 'Dynamic DLL/SO calls, PIC fn pointers, and by-value C struct register packing' }],
+              ['원자/SIMD', '`atomic_load/store/add/cas/fence` · `f64_fma` · `simd_*` · `cpu_features()`', '`mem` (`f64_fma`/`cpu_*`: `pure`)', { ko: '하드웨어 락프리 원자 연산, AVX2/FMA3/NEON 벡터 커널, CPUID 탐지', en: 'Hardware lock-free atomics, AVX2/FMA3/NEON kernels, and CPUID probe' }]
+            ]
+          }
+        ]
+      },
+      {
+        id: 'closures-and-tuples',
+        title: { ko: '렉시컬 캡처 클로저 & 16-파라미터 통일 ABI · TCO', en: 'Lexical Capture Closures, Unified 16-Param ABI & TCO' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '인라인 람다(`|a, b| expr`, `|| expr`, `|v| { ... return ...; }`)는 외부 지역 변수를 **최대 4개**까지 자동 캡처하여 W^X 안전한 클로저 객체 `[fn_ptr, cap0..cap3]`로 생성됩니다. 함수 파라미터 상한은 **최대 16개**(`E96`은 16개 초과 시 발생)이며 Windows x64, System V AMD64, AArch64(`X0..X7` + 스택 슬롯), `.snb` VM에서 동일하게 동작합니다. 꼬리 위치 `return fn(...);`는 AOT와 VM(`OP_TAIL_CALL`) 양쪽에서 O(1) 스택으로 최적화됩니다.',
+              en: 'Inline lambdas (`|a, b| expr`, `|| expr`, `|v| { ... }`) capture up to **4 outer locals** into a W^X-safe closure record `[fn_ptr, cap0..cap3]`. Functions accept up to **16 parameters** (`E96` above 16) uniformly across Win64, SysV AMD64, AArch64, and `.snb` VM. Tail calls optimize to O(1) stack frames in both AOT and VM (`OP_TAIL_CALL`).'
             }
           },
           {
@@ -71,28 +238,20 @@ fn eval_cmd(cmd: Command) -> i64 effects { pure } {
             filename: 'closures_tuples.sn',
             code: `use std.slice;
 
+fn tail_sum(n: i64, acc: i64) -> i64 effects { pure } {
+  if n <= 0 { return acc; }
+  return tail_sum(n - 1, acc + n); // AOT & VM 모두 O(1) 스택 프레임
+}
+
 pub fn demo_closures() -> i64 effects { mem } {
   let factor = 10;
   let bias = 7;
   let affine = |a, b| a * factor + b + bias;
-  let t = tup2(affine(3, 5), 100); // (42, 100)
+  let t = tup2(affine(3, 5), tail_sum(10, 0)); // (42, 55)
   let total = t.0 + t.1;
   tup_free(t);
-  return total; // 142
+  return total; // 97
 }`
-          }
-        ]
-      },
-      {
-        id: 'abi-16-params',
-        title: { ko: '16-파라미터 통일 ABI & 꼬리 호출 최적화 (TCO)', en: 'Unified 16-Param ABI & Tail-Call Optimization' },
-        blocks: [
-          {
-            kind: 'paragraph',
-            text: {
-              ko: '함수 파라미터 상한은 **최대 16개**입니다(`E96`은 16개 초과 시 발생). Windows x64, System V AMD64, AArch64(`X0..X7` + 스택 슬롯), `.snb` VM 모두 일관된 호출 규약을 제공합니다. 또한 `return self_or_tail_fn(...);` 형태의 꼬리 호출은 AOT와 VM(`OP_TAIL_CALL`) 모두 O(1) 스택 프레임으로 최적화됩니다.',
-              en: 'Functions accept up to **16 parameters** (`E96` triggers above 16) uniformly across Windows x64, System V AMD64, AArch64, and the `.snb` VM. Tail calls optimize to O(1) stack frames in both AOT and VM (`OP_TAIL_CALL`).'
-            }
           }
         ]
       }
@@ -103,24 +262,24 @@ pub fn demo_closures() -> i64 effects { mem } {
     category: 'language',
     badge: { ko: '제네릭 · 트레이트 · 매크로', en: 'Generics, Traits & Macros' },
     title: {
-      ko: '제네릭 · 트레이트 · 위생 매크로 · #[cfg]',
-      en: 'Generics, Traits, Hygienic Macros & #[cfg]'
+      ko: '제네릭 · 트레이트 · 위생 매크로 · #[cfg] 완전 가이드',
+      en: 'Complete Guide: Generics, Traits, Hygienic Macros & #[cfg]'
     },
     summary: {
-      ko: '단형화 제네릭(`snc_generics.sn`), 정적/동적 트레이트 디스패치(`where`, 연관 타입, `dyn Trait`), 반복 패턴 `macro_rules!`, 그리고 `#[cfg(...)]` 크로스플랫폼 조건부 컴파일을 다룹니다.',
-      en: 'Deep dive into monomorphized generics, static/dynamic trait dispatch (`where`, associated types, `dyn Trait`), `macro_rules!` repetition, and `#[cfg(...)]` conditional compilation.'
+      ko: '단형화 제네릭(`snc_generics.sn`), 정적/동적 트레이트 디스패치(`impl Trait for Struct`, `E84`, `dyn Trait`), 반복 패턴·폴딩 `macro_rules!`, 그리고 플랫폼·엔진 조건부 컴파일 `#[cfg(...)]` 전체 프레디케이트를 상세히 다룹니다.',
+      en: 'Detailed guide to monomorphized generics, static/dynamic trait dispatch (`E84`, `dyn Trait`), `macro_rules!` repetition & folding, and every `#[cfg(...)]` platform/engine predicate.'
     },
-    keywords: ['generics', 'monomorphization', 'trait', 'dyn', 'where', 'macro_rules', 'cfg', 'E84'],
+    keywords: ['generics', 'monomorphization', 'trait', 'dyn', 'where', 'macro_rules', 'cfg', 'E84', 'vm', 'aot'],
     sections: [
       {
         id: 'generics-and-traits',
-        title: { ko: '단형화 제네릭 & 트레이트 (`E84`)', en: 'Monomorphized Generics & Traits (`E84`)' },
+        title: { ko: '단형화 제네릭 & 트레이트 (`E84` · `dyn Trait`)', en: 'Monomorphized Generics & Traits (`E84` · `dyn Trait`)' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '제네릭 함수와 구조체는 컴파일 시 구체 타입별로 단형화되어 런타임 박싱 비용이 0입니다. `trait` 구현 시 필수 메서드가 누락되면 `E84` (`SN-TRAIT-001`)로 차단되며, 동적 다형성이 필요할 때는 `dyn Trait` vtable 디스패치를 사용할 수 있습니다.',
-              en: 'Generic structs and functions monomorphize at compile time with zero boxing overhead. Missing required trait methods fail with `E84` (`SN-TRAIT-001`), and `dyn Trait` vtables enable dynamic dispatch in both AOT and VM.'
+              ko: '`snc_generics.sn` 전처리기는 제네릭 함수와 구조체를 실제 호출·선언 타입별로 단형화(monomorphization)하여 런타임 박싱 오버헤드 0으로 컴파일합니다. `trait` 구현 시 필수 메서드가 하나라도 빠지면 `E84` (`SN-TRAIT-001`)로 즉시 차단되며, 런타임 다형성이 필요할 때는 `snc_traits.sn`의 `dyn Trait` vtable 디스패치를 AOT와 VM 양쪽에서 동일하게 사용할 수 있습니다.',
+              en: '`snc_generics.sn` monomorphizes generic functions and structs per concrete type with zero runtime boxing. Missing any required trait method triggers `E84` (`SN-TRAIT-001`), while `dyn Trait` vtable dispatch works identically in both AOT and VM.'
             }
           },
           {
@@ -143,32 +302,48 @@ impl Scorable for Player {
 
 fn identity<T>(v: T) -> T effects { pure } {
   return v;
+}
+
+pub fn demo_trait_generic() -> i64 effects { mem } {
+  let p = Player { points: 21 };
+  let x = identity(p.score()); // 42 (단형화: 박싱 0B)
+  return x;
 }`
           }
         ]
       },
       {
         id: 'hygienic-macros',
-        title: { ko: '위생 매크로 (`macro_rules!`) 반복 패턴', en: 'Hygienic Macros (`macro_rules!`) & Repetition' },
+        title: { ko: '위생 매크로 (`macro_rules!`) 캡처 · 반복 · 폴딩', en: 'Hygienic Macros (`macro_rules!`) Captures, Repetition & Folding' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '`snc_macros.sn` 전처리기는 `$( $x:expr ),*` 반복 캡처와 이항 연산자 폴딩(`$( $x )+*`, `$( $x )**`)을 지원합니다. 확장 후에도 원본 줄 번호와 `// @sn_file` 매핑이 유지됩니다.',
-              en: '`snc_macros.sn` expands `$( $x:expr ),*` repetition captures and binary fold expansions (`$( $x )+*`, `$( $x )**`) while preserving original line numbers and `// @sn_file` source spans.'
+              ko: '`snc_macro.sn` 전처리기는 단일 파라미터(`$x:expr`, `$name:ident`)와 가변 반복 패턴(`$( $x:expr ),*`) 및 이항 연산자 폴딩(`$( $x )+*`, `$( $x )**`)을 컴파일 파이프라인 초반에 전개합니다. 전개 후에도 원본 줄 번호와 `// @sn_file` 매핑을 유지하므로 오류 위치가 깨지지 않습니다.',
+              en: '`snc_macro.sn` expands single captures (`$x:expr`, `$name:ident`), variadic repetition (`$( $x:expr ),*`), and binary fold operators (`$( $x )+*`, `$( $x )**`) early in the pipeline while preserving `// @sn_file` source line spans.'
             }
           },
           {
             kind: 'code',
             lang: 'sn',
             filename: 'macro_repeat.sn',
-            code: `macro_rules! prod_all {
+            code: `macro_rules! sum_all {
+  ( $( $v:expr ),* ) => { $( $v )+* };
+}
+
+macro_rules! prod_all {
   ( $( $v:expr ),* ) => { $( $v )** };
 }
 
+macro_rules! square {
+  ( $x:expr ) => { ($x) * ($x) };
+}
+
 pub fn main() -> i32 effects { io } {
-  let p = prod_all!(2, 3, 5, 7); // 210
-  print_i64(p);
+  let s = sum_all!(10, 20, 12);     // 42
+  let p = prod_all!(2, 3, 5, 7);    // 210
+  let q = square!(6 + 1);           // 49
+  print_i64(s + p + q);             // 301
   return 0;
 }`
           }
@@ -176,30 +351,38 @@ pub fn main() -> i32 effects { io } {
       },
       {
         id: 'cfg-conditional',
-        title: { ko: '크로스플랫폼 조건부 컴파일 (`#[cfg(...)]`)', en: 'Cross-Platform Conditional Compilation (`#[cfg(...)]`)' },
+        title: { ko: '조건부 컴파일 (`#[cfg(...)]`) 전체 프레디케이트 표', en: 'Conditional Compilation (`#[cfg(...)]`) Complete Predicate Table' },
         blocks: [
           {
-            kind: 'paragraph',
-            text: {
-              ko: '`target_os` (`windows`/`linux`/`macos`/`wasm`), `target_arch` (`x86_64`/`aarch64`/`wasm32`), `target_env` (`msvc`/`gnu`/`static`/`musl`/`darwin`/`wasm`)와 `all(...)`/`any(...)`/`not(...)` 중첩 조건을 단일 소스에서 조합합니다.',
-              en: 'Combine `target_os`, `target_arch`, and `target_env` with nested `all(...)`, `any(...)`, and `not(...)` predicates in one file.'
-            }
+            kind: 'table',
+            columns: [
+              { label: { ko: '프레디케이트', en: 'Predicate' } },
+              { label: { ko: '가능한 값', en: 'Possible Values' } },
+              { label: { ko: '활성 타깃 / 용도', en: 'Active Targets & Use Case' } }
+            ],
+            rows: [
+              ['`target_os = "..."`', '`windows`, `linux`, `macos`, `wasm`', { ko: 'OS별 FFI DLL/libc 선언, Win32 vs POSIX 소켓·스레드 분기', en: 'OS-specific FFI DLL/libc imports, Win32 vs POSIX sockets/threads' }],
+              ['`target_arch = "..."`', '`x86_64`, `aarch64`, `wasm32`', { ko: 'x86-64 AVX2/SSE2 vs ARM64 NEON vs WASM32 분기', en: 'x86-64 AVX2/SSE2 vs ARM64 NEON vs WASM32 paths' }],
+              ['`target_env = "..."`', '`msvc`, `gnu`, `static`, `musl`, `darwin`, `wasm`', { ko: '정적 PIE ELF64(`static`) vs 동적 링크(`gnu`) vs MSVC ABI 분기', en: 'Static PIE ELF64 (`static`) vs dynamic (`gnu`) vs MSVC ABI' }],
+              ['`vm` / `aot` / `engine = "..."`', '`#[cfg(vm)]`, `#[cfg(aot)]`, `engine = "vm"|"aot"`', { ko: '프로덕션 VM / 웹 WASM 경로와 네이티브 AOT 경로를 단일 소스에서 분기', en: 'Branch VM/WASM interpreter paths vs native AOT paths in one file' }],
+              ['조합 연산자', '`all(a, b, ...)`, `any(a, b, ...)`, `not(a)`', { ko: '임의 중첩 불리언 조건 지원', en: 'Arbitrarily nested boolean combinations' }]
+            ]
           },
           {
             kind: 'code',
             lang: 'sn',
             filename: 'cfg_platform.sn',
-            code: `#[cfg(target_os = "windows")]
-fn platform_code() -> i64 effects { pure } { return 1; }
-
-#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-fn platform_code() -> i64 effects { pure } { return 2; }
+            code: `#[cfg(all(target_os = "windows", aot))]
+fn runtime_tag() -> i64 effects { pure } { return 101; }
 
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
-fn platform_code() -> i64 effects { pure } { return 3; }
+fn runtime_tag() -> i64 effects { pure } { return 202; }
 
-#[cfg(not(any(target_os = "windows", target_os = "linux")))]
-fn platform_code() -> i64 effects { pure } { return 4; }`
+#[cfg(vm)]
+fn runtime_tag() -> i64 effects { pure } { return 303; }
+
+#[cfg(not(any(all(target_os = "windows", aot), all(target_os = "linux", target_arch = "aarch64"), vm)))]
+fn runtime_tag() -> i64 effects { pure } { return 404; }`
           }
         ]
       }
@@ -208,26 +391,51 @@ fn platform_code() -> i64 effects { pure } { return 4; }`
   {
     slug: 'effects-contracts',
     category: 'language',
-    badge: { ko: '정적 검증 · 보안', en: 'Verification & Security' },
+    badge: { ko: '이펙트 · 소유권 · SMT · 보안', en: 'Effects, Ownership, SMT & Security' },
     title: {
-      ko: '이펙트 · SMT 계약 · 소유권 · 보안 타입',
-      en: 'Effects, SMT Contracts, Ownership & Security'
+      ko: '능력 이펙트 · RAII 소유권 · SMT 계약 · 정보 흐름 보안',
+      en: 'Capability Effects, RAII Ownership, SMT Contracts & Security Types'
     },
     summary: {
-      ko: '함수 능력 이펙트 격리(`E47`), 3-Hop 차분 그래프 SMT(`requires`/`ensures`/`invariant`), 계약 기반 최적화(CGO), Zero-Lifetime 소유권, `Tainted`/`Secret` 정보 흐름 보안, Micro-TCB `snc verify`를 설명합니다.',
-      en: 'Explains capability effect isolation (`E47`), 3-hop difference-graph SMT (`requires`/`ensures`/`invariant`), Contract-Guided Optimization (CGO), zero-lifetime ownership, `Tainted`/`Secret` tracking, and Micro-TCB `snc verify`.'
+      ko: '함수 능력 이펙트 8종과 전파 규칙(`E47`), `let own`/`defer`/`region`/`move` Zero-Lifetime 소유권, 3-Hop 차분 그래프 SMT(`requires`/`ensures`/`invariant`), `Tainted`/`Secret`/`Trusted` 보안 타입과 Micro-TCB 감사를 상세히 정리합니다.',
+      en: 'Comprehensive guide to all 8 capability effects and propagation (`E47`), `let own`/`defer`/`region`/`move` RAII ownership, 3-hop SMT contracts, `Tainted`/`Secret`/`Trusted` information-flow security, and Micro-TCB audits.'
     },
-    keywords: ['effects', 'pure', 'smt', 'requires', 'ensures', 'invariant', 'cgo', 'ownership', 'tainted', 'secret', 'verify', 'E47', 'E48', 'E72', 'E73', 'E81', 'E82'],
+    keywords: [
+      'effects',
+      'pure',
+      'smt',
+      'requires',
+      'ensures',
+      'invariant',
+      'cgo',
+      'ownership',
+      'let own',
+      'defer',
+      'region',
+      'move',
+      'tainted',
+      'secret',
+      'trusted',
+      'verify',
+      'E47',
+      'E48',
+      'E71',
+      'E72',
+      'E73',
+      'E74',
+      'E81',
+      'E82'
+    ],
     sections: [
       {
         id: 'capability-effects',
-        title: { ko: '능력 이펙트 시스템 (Capability Effects)', en: 'Capability Effect System' },
+        title: { ko: '능력 이펙트 8종 & 전파 규칙 (`E47`)', en: 'The 8 Capability Effects & Propagation Rules (`E47`)' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '모든 Synapse 함수는 수행할 수 있는 부작용을 시그니처에 명시합니다. 상위 함수가 선언하지 않은 이펙트를 가진 하위 함수를 호출하면 즉시 `E47` (`SN-EFF-001`) 컴파일 오류가 발생하며, 프로덕션 VM 및 `--sandbox`에서도 동일한 비트마스크로 런타임 격리가 강제됩니다.',
-              en: 'Every Synapse function declares the capabilities it requires. Calling a callee whose capability is absent triggers `E47` (`SN-EFF-001`) at compile time, and the exact same bitmask is enforced at runtime inside `--vm` and `--sandbox`.'
+              ko: '모든 Synapse 함수는 수행할 수 있는 부작용을 시그니처에 명시합니다(`effects` 절을 생략하면 기본값은 `effects { pure }`). 호출 대상 함수나 내장 함수가 요구하는 이펙트 비트가 현재 함수에 선언되어 있지 않으면 컴파일 타임에 즉시 `E47` (`SN-EFF-001`) 오류가 발생합니다. 예를 들어 `ui_dom_mount_str`처럼 내부에서 커스텀 태그 vtable 콜백을 호출하는 표준 라이브러리 함수는 `effects { ffi, mem }`을 요구하므로, 이를 호출하는 상위 함수와 `main()`에도 `ffi, mem`이 포함되어야 합니다.',
+              en: 'Every Synapse function declares its allowed side effects (omitting `effects` defaults to `effects { pure }`). Calling any callee or builtin whose effect mask is not a subset of the caller’s fails at compile time with `E47` (`SN-EFF-001`). For instance, `ui_dom_mount_str` invokes custom tag vtable callbacks (`effects { ffi, mem }`), so callers and `main()` must also declare `ffi, mem`.'
             }
           },
           {
@@ -235,30 +443,83 @@ fn platform_code() -> i64 effects { pure } { return 4; }`
             columns: [
               { label: { ko: '이펙트', en: 'Effect' } },
               { label: { ko: '비트', en: 'Bit' }, align: 'center' },
-              { label: { ko: '허용 연산', en: 'Permitted Operations' } }
+              { label: { ko: '허용 연산 & 대표 표준 모듈', en: 'Permitted Operations & Key Modules' } }
             ],
             rows: [
-              ['pure', '1', { ko: '부작용 없음 (결정론 순수 계산, 수학 커널, SMT 로직)', en: 'No side effects (deterministic compute, math kernels)' }],
-              ['io', '2', { ko: '표준입출력(`print_i64`, `sys_write_buf`, `sys_read_stdin`), 타이머, CLI 인자', en: 'Stdio, timers, CLI args' }],
-              ['fs_read', '4', { ko: '파일 읽기(`fs_read_bytes`)', en: 'File reads (`fs_read_bytes`)' }],
-              ['fs_write', '8', { ko: '파일 쓰기·디렉터리 생성·삭제·이름 변경', en: 'File writes, mkdir, remove, rename' }],
-              ['shell', '16', { ko: '외부 프로세스 실행(`proc_run`)', en: 'Subprocess execution (`proc_run`)' }],
-              ['ffi', '32', { ko: '`extern "C"`, `dll_open`/`dll_sym`/`dll_call*`, OS 소켓·스레드', en: '`extern "C"`, dynamic DLL calls, OS sockets/threads' }],
-              ['mem', '64', { ko: '힙 할당/해제, 원시 포인터, OWN-ISLAND Tier 1/2/4, SIMD 메모리 연산', en: 'Heap alloc/free, pointers, OWN-ISLAND Tier 1/2/4, SIMD memory ops' }],
-              ['gc', '128', { ko: 'OWN-ISLAND Tier 3 순환 Micro-GC 할당/수집 (`E92`)', en: 'OWN-ISLAND Tier 3 cyclic Micro-GC (`E92`)' }]
+              ['pure', '1', { ko: '부작용 없음 (결정론 수학·비트 연산·`std.math`, `std.float`, `std.f128`)', en: 'No side effects (pure math, bitwise ops, `std.math`, `std.float`, `std.f128`)' }],
+              ['io', '2', { ko: '`print_i64`, `sys_write_buf`, `sys_read_stdin`, `sys_time_ms`, `cli_arg_copy`, `std.io`, `std.log`', en: '`print_i64`, `sys_write_buf`, `sys_read_stdin`, `sys_time_ms`, `cli_arg_copy`, `std.io`, `std.log`' }],
+              ['fs_read', '4', { ko: '`fs_read_bytes`, `std.fs` 읽기 함수, `std.snn_md` 파일 로드', en: '`fs_read_bytes`, `std.fs` read helpers, `std.snn_md` file loading' }],
+              ['fs_write', '8', { ko: '`fs_write_bytes`, `fs_mkdir`, `fs_remove`, `fs_rename`, `std.fs` 쓰기 함수', en: '`fs_write_bytes`, `fs_mkdir`, `fs_remove`, `fs_rename`, `std.fs` writes' }],
+              ['shell', '16', { ko: '`proc_run`, `std.process` 외부 명령 실행', en: '`proc_run`, `std.process` subprocess execution' }],
+              ['ffi', '32', { ko: '`extern "C"`, `dll_open`/`dll_sym`/`dll_call*`, `std.net`/`std.http`/`std.thread`, `std.ui_dom` 커스텀 태그 마운트', en: '`extern "C"`, dynamic DLL calls, `std.net`/`std.http`/`std.thread`, `std.ui_dom` custom tag mount' }],
+              ['mem', '64', { ko: '`mem_alloc`/`mem_free`, `mem_get_*`/`mem_set_*`, `region`, `std.vec`/`std.map`/`std.str`/`std.island` Tier 1·2·4, 원자/SIMD', en: '`mem_alloc`/`mem_free`, raw memory access, `region`, `std.vec`/`std.map`/`std.island` Tier 1/2/4, atomics/SIMD' }],
+              ['gc', '128', { ko: 'OWN-ISLAND Tier 3 순환 Side-Bitmap Micro-GC (`cslab_*`, `gdom_*`, 누락 시 `E92`)', en: 'OWN-ISLAND Tier 3 cyclic Side-Bitmap Micro-GC (`cslab_*`, `gdom_*`; `E92` if missing)' }]
             ]
           }
         ]
       },
       {
-        id: 'smt-and-cgo',
-        title: { ko: '3-Hop SMT 계약 검증 & 계약 기반 최적화(CGO)', en: '3-Hop SMT Contracts & Contract-Guided Optimization' },
+        id: 'raii-ownership-region',
+        title: { ko: 'Zero-Lifetime 소유권 (`let own` · `move` · `defer` · `region`)', en: 'Zero-Lifetime Ownership (`let own`, `move`, `defer`, `region`)' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '`snc_verify_smt.sn`은 Bellman-Ford 3-Hop 희소 차분 그래프(`x - y <= c`)로 관계 부등식과 단조 루프 불변식(`while cond invariant { ... }`)을 정적으로 증명합니다. 증명된 범위 계약은 코드 생성기(CGO)에 전달되어 불필요한 경계 검사·나눗셈 가드를 제거합니다.',
-              en: '`snc_verify_smt.sn` solves 3-hop Bellman-Ford sparse difference constraints (`x - y <= c`) to prove relational bounds and monotone loop invariants (`while cond invariant { ... }`). Proven bounds feed CGO to elide redundant checks.'
+              ko: 'Synapse는 복잡한 라이프타임 어노테이션 없이 4가지 직관적인 결정론 정리 도구로 메모리 누수와 이중 해제를 방지합니다. 함수 종료나 조기 `return` 시 등록된 `let own`·`defer`·`region`은 **LIFO(역순)**으로 자동 실행됩니다.',
+              en: 'Synapse prevents leaks and double-frees without lifetime annotations using four deterministic cleanup constructs. On function exit or early `return`, all registered `let own`, `defer`, and `region` cleanups run in **LIFO (reverse) order**.'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'raii_defer_region.sn',
+            code: `struct Handle {
+  ptr: i64,
+}
+
+impl Handle {
+  pub fn drop(self: Handle) -> i64 effects { mem } {
+    if self.ptr != 0 { mem_free(self.ptr); }
+    return 0;
+  }
+}
+
+pub fn demo_raii() -> i64 effects { mem } {
+  // 1) let own: 스코프 종료 시 자동 해제 (구조체면 커스텀 drop 호출, 포인터면 mem_free)
+  let own raw = mem_alloc(64);
+  mem_set_i64(raw, 0, 10);
+
+  // 2) move(x): 소유권 이전 — 이후 raw 재사용 시 E48 컴파일 오류!
+  let own moved = move(raw);
+  let v1 = mem_get_i64(moved, 0);
+
+  // 3) defer { ... }: 어떤 return 경로로 빠져나가든 역순 실행 보장
+  let tmp = mem_alloc(32);
+  defer { mem_free(tmp); }
+  mem_set_i64(tmp, 0, 12);
+
+  // 4) region r(cap) { ... }: 임시 범프 아레나, 블록 탈출 시 O(1) 일괄 해제
+  let mut v2 = 0;
+  region scratch(4096) {
+    let p = scratch.alloc(64);
+    mem_set_i64(p, 0, 20);
+    v2 = mem_get_i64(p, 0);
+  }
+
+  return v1 + mem_get_i64(tmp, 0) + v2; // 42
+}`
+          }
+        ]
+      },
+      {
+        id: 'smt-and-cgo',
+        title: { ko: '3-Hop SMT 계약 (`requires` / `ensures` / `invariant`) & CGO', en: '3-Hop SMT Contracts (`requires` / `ensures` / `invariant`) & CGO' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`snc_verify_smt.sn`은 구간 해석(interval arithmetic)과 Bellman-Ford 3-Hop 희소 차분 그래프(`x - y <= c`)를 결합해 함수 사전조건(`requires`), 사후조건(`ensures`, 반환값 키워드 `result`), 루프 불변식(`while cond invariant { ... }`), 변수 기반 0 나눗셈(`E71`)을 정적으로 증명합니다. `snc verify --strict` 모드에서는 증명되지 않은 계약(`E72`/`E73`/`E74`)을 Fail-Closed로 거부합니다.',
+              en: '`snc_verify_smt.sn` combines interval arithmetic with a 3-hop Bellman-Ford sparse difference graph (`x - y <= c`) to prove `requires` preconditions, `ensures` postconditions (using `result`), `while cond invariant { ... }` loop invariants, and zero-division freedom (`E71`). Pass `--strict` to `snc verify` for Fail-Closed proof enforcement (`E72`/`E73`/`E74`).'
             }
           },
           {
@@ -277,20 +538,36 @@ fn platform_code() -> i64 effects { pure } { return 4; }`
     i = i + 1;
   }
   return s;
+}
+
+fn safe_avg(total: i64, count: i64) -> i64
+  requires { total >= 0 && count > 0 }
+  ensures { result >= 0 }
+  effects { pure }
+{
+  // count > 0 이 정적으로 증명되어 CGO가 런타임 0-나눗셈 분기를 제거
+  return total / count;
 }`
           }
         ]
       },
       {
         id: 'taint-secret-tcb',
-        title: { ko: '정보 흐름 보안 (`Tainted`/`Secret`) & Micro-TCB 감사', en: 'Information-Flow Security & Micro-TCB Audit' },
+        title: { ko: '정보 흐름 보안 (`Tainted` / `Secret` / `Trusted`) & Micro-TCB 감사', en: 'Information-Flow Security (`Tainted`/`Secret`/`Trusted`) & Micro-TCB' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '`Tainted<T>`는 `sanitize_*` 함수로 살균하기 전에는 SQL·셸·파일·FFI 싱크에 도달할 수 없고(`E81`), `Secret<T>`는 로그·표준출력으로 내보낼 수 없습니다(`E82`). CI에서는 `snc verify app.sn --strict --forbid-unsafe --emit-verdict verdict.json`으로 독립 감사 판정서를 생성할 수 있습니다.',
-              en: '`Tainted<T>` values cannot reach SQL, shell, file, or FFI sinks without sanitization (`E81`), and `Secret<T>` cannot flow into logs or stdout (`E82`). Run `snc verify --strict --forbid-unsafe --emit-verdict verdict.json` in CI for machine-readable verdicts.'
+              ko: '외부 입력(`Tainted<T>`)은 살균기(`sanitize_i32` 또는 `std.sanitize` 모듈)를 거쳐 `Trusted<T>`로 승격하기 전까지 `print_i64`, `sys_write_buf`, `fs_write_bytes`, `proc_run`, `extern "C"` 등 민감 싱크에 전달할 수 없습니다(`E81`). 비밀번호·토큰(`Secret<T>`)은 표준출력/로그 싱크 유출이 정적으로 차단됩니다(`E82`).',
+              en: 'Untrusted inputs (`Tainted<T>`) cannot reach sensitive sinks (`print_i64`, `sys_write_buf`, `fs_write_bytes`, `proc_run`, `extern "C"`) until promoted to `Trusted<T>` via `sanitize_i32` or `std.sanitize` (`E81`). Sensitive credentials (`Secret<T>`) are blocked from stdout/log sinks (`E82`).'
             }
+          },
+          {
+            kind: 'code',
+            lang: 'powershell',
+            filename: 'Micro-TCB Audit Verdict',
+            code: `# 독립 Micro-TCB 정적 감사 + 기계 판독 가능 판정서 JSON 생성
+snc verify src\\app.sn --strict --forbid-unsafe --emit-verdict out\\verdict.json`
           }
         ]
       }
@@ -299,71 +576,94 @@ fn platform_code() -> i64 effects { pure } { return 4; }`
   {
     slug: 'error-handling',
     category: 'language',
-    badge: { ko: '오류 처리', en: 'Error Handling' },
+    badge: { ko: '오류 처리 · 패닉 · 크래시 추적', en: 'Error Handling, Panic & Backtrace' },
     title: {
       ko: '오류 처리: Result · Option · ? 전파 · 패닉 백트레이스',
-      en: 'Error Handling: Result, Option, ? Propagation & Panic Trace'
+      en: 'Error Handling: Result, Option, ? Propagation & Panic Backtrace'
     },
     summary: {
-      ko: '복구 가능한 오류(`std.result`, `std.option`, `?` 연산자)와 복구 불가능한 계약 위반(`panic`/`assert` 16-프레임 백트레이스 + exit 101)을 구분하는 Synapse Lang 표준 오류 처리 가이드입니다.',
-      en: 'Distinguishes recoverable errors (`std.result`, `std.option`, `?` propagation) from unrecoverable invariant failures (`panic`/`assert` 16-frame backtraces with exit code 101).'
+      ko: '복구 가능한 오류(`enum` 결과 타입, `std.result`, `std.option`, `?` 조기 반환)와 복구 불가능한 불변식 위반(`panic`/`assert` 16-프레임 백트레이스 + `exit 101` vs VM `E_VM_PANIC 113`)의 설계 기준과 실전 패턴을 정리합니다.',
+      en: 'Practical patterns distinguishing recoverable errors (`enum`, `std.result`, `std.option`, `?` early return) from unrecoverable invariant violations (`panic`/`assert` 16-frame native backtrace with exit `101` vs VM `E_VM_PANIC 113`).'
     },
-    keywords: ['result', 'option', 'ok', 'err', 'panic', 'assert', 'backtrace', 'error handling', '예외', '에러'],
+    keywords: ['result', 'option', 'ok', 'err', 'panic', 'assert', 'backtrace', 'snc trace', 'error handling', '예외', '에러'],
     sections: [
       {
-        id: 'recoverable-errors',
-        title: { ko: '복구 가능한 오류 (`std.result` / `std.option` / `?`)', en: 'Recoverable Errors (`std.result` / `std.option` / `?`)' },
+        id: 'error-strategy-table',
+        title: { ko: '상황별 오류 처리 전략 선택 표', en: 'Choosing the Right Error Strategy' },
         blocks: [
           {
-            kind: 'paragraph',
-            text: {
-              ko: '파일 부재, 네트워크 타임아웃, 잘못된 사용자 입력처럼 호출자가 복구해야 하는 상황은 `Result`/`Option` 또는 명시적 상태 코드로 반환합니다. `expr?` 전파 문법은 전처리기에서 조기 반환 분기로 자동 전개됩니다.',
-              en: 'Return `Result`, `Option`, or explicit status codes for recoverable failures such as missing files, timeouts, or invalid input. Postfix `?` expands automatically into structured early-return branches.'
-            }
-          },
+            kind: 'table',
+            columns: [
+              { label: { ko: '패턴', en: 'Pattern' } },
+              { label: { ko: '권장 상황', en: 'Best For' } },
+              { label: { ko: '비용 & 특징', en: 'Cost & Characteristics' } }
+            ],
+            rows: [
+              ['정수 상태 코드 (`0 = OK`, `< 0` 실패)', { ko: '저수준 I/O, FFI 래퍼, 48kHz 무할당 오디오 콜백', en: 'Low-level I/O, FFI wrappers, zero-alloc 48kHz audio callbacks' }, { ko: '힙 할당 0회, 레지스터 1개 반환 (`fs_read_bytes`, `ring_try_push`)', en: 'Zero heap allocs, single-register return (`fs_read_bytes`, `ring_try_push`)' }],
+              ['`enum` / `std.option` / `std.result`', { ko: '도메인 파서, 설정 검증, 비즈니스 로직 오류 분기', en: 'Parsers, config validation, domain error branching' }, { ko: '`match` 망라성 검사(`E83`)로 오류 처리 누락을 컴파일 타임 차단', en: 'Compile-time exhaustiveness (`E83`) guarantees every error case is handled' }],
+              ['`assert(cond)` / `panic(msg)`', { ko: '내부 불변식 위반, 도달 불가 코드, 테스트 실패', en: 'Internal invariant violations, unreachable paths, test assertions' }, { ko: '즉시 중단 + 최대 16-프레임 백트레이스(AOT `exit 101` / VM `113`)', en: 'Immediate abort + 16-frame backtrace (AOT `exit 101` / VM `113`)' }]
+            ]
+          }
+        ]
+      },
+      {
+        id: 'recoverable-errors',
+        title: { ko: '복구 가능한 오류 (`enum` / `std.result` / `std.option`)', en: 'Recoverable Errors (`enum`, `std.result`, `std.option`)' },
+        blocks: [
           {
             kind: 'code',
             lang: 'sn',
             filename: 'recoverable.sn',
-            code: `enum ParseRes {
+            code: `use std.option;
+use std.result;
+
+enum ParseRes {
   OkVal(i64),
   ErrBadRange(i64),
 }
 
-fn parse_port(p: i64) -> ParseRes effects { pure } {
+fn parse_port(p: i64) -> ParseRes effects { mem } {
   if p < 1 || p > 65535 {
     return ParseRes::ErrBadRange(p);
   }
   return ParseRes::OkVal(p);
 }
 
-pub fn resolve_port(input: i64) -> i64 effects { pure } {
+pub fn resolve_port(input: i64) -> i64 effects { mem } {
   let mut port = 8080;
   match parse_port(input) {
     ParseRes::OkVal(v) => { port = v; },
     ParseRes::ErrBadRange(_) => { port = 8080; },
   }
-  return port;
+
+  // std.option / std.result 태그드 헬퍼 활용 예
+  let opt = opt_some(port);
+  let final_port = opt_unwrap_or(opt, 8080);
+  opt_free(opt);
+  return final_port;
 }`
           }
         ]
       },
       {
         id: 'panic-and-backtrace',
-        title: { ko: '복구 불가 불변식 위반 (`panic` / `assert` 백트레이스)', en: 'Unrecoverable Invariants (`panic` / `assert` Backtrace)' },
+        title: { ko: '복구 불가 불변식 위반 (`panic` / `assert` & `snc trace`)', en: 'Unrecoverable Invariants (`panic`/`assert` & `snc trace`)' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '절대 깨져서는 안 되는 내부 불변식은 `assert(cond)` 또는 `panic("message")`로 즉시 중단합니다. 네이티브 x86-64/ARM64에서는 RBP/X29 프레임 포인터 체인을 최대 16단계 역추적해 출력하고 종료 코드 `101`로 종료하며, 바이트코드 VM에서는 `E_VM_PANIC (113)`과 함수 콜스택을 리포트합니다.',
-              en: 'Use `assert(cond)` or `panic("message")` for broken invariants. Native x86-64/ARM64 unwinds up to 16 frame-pointer frames and exits with code `101`; the bytecode VM traps cleanly with `E_VM_PANIC (113)` and a symbolic stack trace.'
+              ko: '네이티브 x86-64/ARM64 바이너리는 `panic("reason")` 또는 `assert(cond)` 실패 시 RBP/X29 프레임 포인터 체인을 최대 16단계 역추적해 파일·줄 번호·RVA 주소를 stderr에 출력하고 종료 코드 **`101`**로 종료합니다. 바이트코드 VM(`--vm`)에서는 프로세스를 죽이지 않고 `E_VM_PANIC (113)`과 심볼릭 콜스택을 반환합니다.',
+              en: 'Native x86-64/ARM64 binaries unwind up to 16 RBP/X29 frame-pointer frames on `panic("reason")` or failed `assert(cond)`, printing file/line/RVA info to stderr and exiting with code **`101`**. In `--vm`, the interpreter traps safely with `E_VM_PANIC (113)` and a symbolic call stack.'
             }
           },
           {
             kind: 'code',
             lang: 'powershell',
             filename: 'Symbolizing Native Crash RVA',
-            code: `# 디버그 심볼(.snc.dbg)이 함께 생성된 경우 RVA 주소를 원본 소스 줄로 역매핑
+            code: `# 1) --debug 플래그로 빌드해 .snc.dbg / DWARF v5 / PDB 심볼 생성
+snc build src\\app.sn --release --debug -o out\\app.exe
+
+# 2) 크래시 백트레이스의 RVA 주소를 원본 .sn 파일·줄 번호로 역매핑
 snc trace out\\app.snc.dbg 0x14A0`
           }
         ]

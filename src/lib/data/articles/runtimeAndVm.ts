@@ -4,16 +4,34 @@ export const RUNTIME_AND_VM_ARTICLES: readonly WikiArticle[] = [
   {
     slug: 'own-island',
     category: 'runtime',
-    badge: { ko: '메모리 아키텍처', en: 'Memory Architecture' },
+    badge: { ko: '메모리 아키텍처 · 5계층 API', en: 'Memory Architecture & 5-Tier API' },
     title: {
-      ko: 'OWN-ISLAND 5계층 하이브리드 메모리',
-      en: 'OWN-ISLAND 5-Tier Hybrid Memory'
+      ko: 'OWN-ISLAND 5계층 하이브리드 메모리 완전 레퍼런스',
+      en: 'Complete Reference: OWN-ISLAND 5-Tier Hybrid Memory'
     },
     summary: {
-      ko: '단일 RC나 전역 STW GC 대신 워크로드 수명 특성에 맞춰 5개 계층(FBIP · Owned Island · Side-Bitmap Micro-GC · 이종 GC 도메인 · Frozen Island)을 조합하는 Synapse 고유의 메모리 모델입니다.',
-      en: 'Synapse Lang’s signature memory architecture combining 5 specialized tiers — Static FBIP, Owned Island, Headerless Side-Bitmap Micro-GC, Heterogeneous GC Domain, and Frozen Island — without global STW pauses.'
+      ko: '단일 RC나 전역 STW GC 대신 워크로드 수명 특성에 맞춰 5개 계층(FBIP · Owned Island · Side-Bitmap Micro-GC · 이종 GC 도메인 · Frozen Island)을 조합하는 메모리 모델과 `std.island` 전체 API·필수 `effects`를 정리합니다.',
+      en: 'Complete guide to Synapse Lang’s 5-tier memory architecture — FBIP, Owned Island, Headerless Side-Bitmap Micro-GC, Heterogeneous GC Domain, and Frozen Island — with full `std.island` API signatures and required `effects`.'
     },
-    keywords: ['own-island', 'island', 'fbip', 'gc', 'micro-gc', 'frozen', 'bitmap', 'cslab', 'gdom', 'acyclic', 'E90', 'E91', 'E92', 'E93', 'E94', 'E95', '메모리'],
+    keywords: [
+      'own-island',
+      'island',
+      'fbip',
+      'gc',
+      'micro-gc',
+      'frozen',
+      'bitmap',
+      'cslab',
+      'gcdom',
+      'acyclic',
+      'E90',
+      'E91',
+      'E92',
+      'E93',
+      'E94',
+      'E95',
+      '메모리'
+    ],
     sections: [
       {
         id: 'five-tier-overview',
@@ -32,8 +50,32 @@ export const RUNTIME_AND_VM_ARTICLES: readonly WikiArticle[] = [
         ]
       },
       {
+        id: 'own-island-api-table',
+        title: { ko: '`std.island` 계층별 핵심 API & 필수 `effects` 표', en: '`std.island` Tier-by-Tier API & Required `effects` Table' },
+        blocks: [
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '계층', en: 'Tier' } },
+              { label: { ko: '함수 시그니처 (`use std.island;`)', en: 'Signature (`use std.island;`)' } },
+              { label: { ko: '필수 effects', en: 'Effects' }, align: 'center' },
+              { label: { ko: '역할', en: 'Role' } }
+            ],
+            rows: [
+              ['Tier 1 (FBIP)', '`fbip_pool_new(elem_bytes, cap)` · `fbip_acquire(p)` · `fbip_reuse_inplace(p, ptr)` · `fbip_release(p, ptr)` · `fbip_pool_free(p)`', '`mem`', { ko: '고정 크기 노드의 제자리 재사용(Functional-But-In-Place) 풀', en: 'Fixed-size Functional-But-In-Place node reuse pool' }],
+              ['Tier 2 (Island)', '`island_new(chunk_bytes)` · `island_alloc(isl, sz)` · `island_reset(isl)` · `island_set_limit(isl, max)` · `island_drop(isl)`', '`mem`', { ko: '청크 체인 범프 할당(`--release` 인라인 하강), O(1) 리셋/일괄 증발, OOM 한도 설정', en: 'Chunk-chained bump alloc (SSA-inlined in `--release`), O(1) reset/drop, OOM limit' }],
+              ['Tier 2 통계/정리', '`island_register_finalizer(isl, kind, res)` · `island_stats_bytes/chunks/peak_bytes(isl)`', '`mem`', { ko: '아일랜드 해제 시 외부 리소스 파이널라이저 연결 및 메모리 계측', en: 'Attach external finalizers on drop and inspect memory stats' }],
+              ['Tier 3A (`cslab`)', '`cslab_new(cap, elem_bytes)` · `cslab_alloc(s)` · `cslab_collect_budget(s, steps)` · `cslab_collect_full(s)` · `cslab_grow/shrink(s)`', '`mem, gc`', { ko: '0바이트 헤더 사이드-비트맵 동종 순환 Micro-GC (`E92` 강제)', en: '0-byte-header side-bitmap homogeneous cyclic Micro-GC (`E92` enforced)' }],
+              ['Tier 3A 접근/핀', '`cslab_get_ptr(s, h)` · `cslab_pin(s, h)` · `cslab_unpin(s, h)` · `cslab_add_edge_field(s, fi)` · `cslab_set_edge(s, p, fi, c)` · `cslab_free(s)`', '`mem`', { ko: '64비트 세대 핸들 역참조, Multi-Pin 루트 고정, SATB 쓰기 장벽 엣지 갱신', en: '64-bit generational handle deref, multi-pin roots, SATB write-barrier edge update' }],
+              ['Tier 3B (`gcdom`)', '`gcdom_alloc(dom, sid)` · `gcdom_collect_budget/full(dom)` · `gcdom_get_ptr/pin/unpin/set_edge(dom, ...)`', '`mem, gc` / `mem`', { ko: '최대 256종 이종 구조체 간 상호 순환(`A <-> B`) 통합 추적 도메인', en: 'Heterogeneous domain tracing cycles across up to 256 struct kinds' }],
+              ['Tier 4 (Frozen)', '`island_freeze(isl)` / `freeze(isl)` · `island_share_clone(isl)` · `island_share_release(isl)`', '`mem`', { ko: '읽기 전용 동결(`E91`), 섬 헤더 1회 원자 RC 멀티스레드 제로-카피 공유', en: 'Freeze read-only (`E91`) with single atomic header RC for lock-free sharing' }]
+            ]
+          }
+        ]
+      },
+      {
         id: 'tier2-ssa-fastpath',
-        title: { ko: 'Tier 2 Owned Island & SSA 인라인 범프 할당', en: 'Tier 2 Owned Island & SSA Inline Bump Fast-Path' },
+        title: { ko: 'Tier 2 Owned Island & Tier 4 동결 공유 예제', en: 'Tier 2 Owned Island & Tier 4 Frozen Sharing Example' },
         blocks: [
           {
             kind: 'paragraph',
@@ -61,42 +103,58 @@ pub fn build_tree_snapshot() -> i64 effects { mem } {
     i = i + 1;
   }
 
-  island_freeze(isl); // Tier 4 동결: 읽기 전용 + 제로-카피 멀티스레드 공유
-  island_drop(isl);   // O(1) 청크 벌크 증발
-  return sum;         // 6048
+  island_freeze(isl);        // Tier 4 동결: 이후 island_alloc(isl, ...) 시 E91 차단
+  island_share_clone(isl);   // 타 스레드 공유용 원자 RC +1
+  island_share_release(isl); // 공유 참조 반납
+  island_share_release(isl); // 마지막 참조 해제 시 O(1) 청크 일괄 증발
+  return sum;                // 6048
 }`
           }
         ]
       },
       {
         id: 'tier3-side-bitmap-gc',
-        title: { ko: 'Tier 3A/3B: 0바이트 헤더 Side-Bitmap Micro-GC & 이종 도메인', en: 'Tier 3A/3B: Headerless Side-Bitmap Micro-GC & Hetero Domain' },
+        title: { ko: 'Tier 3A/3B: Side-Bitmap Micro-GC 실전 사용 패턴', en: 'Tier 3A/3B: Side-Bitmap Micro-GC Usage Pattern' },
         blocks: [
           {
-            kind: 'list',
-            items: [
-              {
-                lead: { ko: '0바이트 객체 헤더 + 사이드 비트맵', en: '0-Byte Object Header + Side Bitmaps' },
-                text: {
-                  ko: '할당된 객체 본문에 GC 마크 워드를 끼워 넣지 않고 별도 64비트 워드 비트맵(`alloc`/`mark`/`pin`)으로 분리해 캐시라인 밀도를 극대화합니다.',
-                  en: 'Stores allocation, mark, and pin bits in separate 64-bit word side bitmaps instead of per-object headers, maximizing cache-line density.'
-                }
-              },
-              {
-                lead: { ko: '통일 64비트 양수 세대 핸들', en: 'Unified 64-Bit Positive Generational Handles' },
-                text: {
-                  ko: '`[0:1 | gen:23 | slab_id:8 | idx:32]` 레이아웃으로 최대 256종의 이종 구조체 간 상호 순환(`A <-> B <-> C`)을 `gdom`에서 통합 추적하며, 세대 한도(`8,388,606`) 도달 슬롯은 영구 격리해 ABA/UAF를 원천 차단합니다.',
-                  en: 'Encodes `[0:1 | gen:23 | slab_id:8 | idx:32]` to trace cycles across up to 256 heterogeneous struct types in `gdom`, quarantining saturated slots to prevent ABA/UAF.'
-                }
-              },
-              {
-                lead: { ko: 'SATB + Dijkstra 점진 쓰기 가드 & Multi-Pin', en: 'SATB + Dijkstra Incremental Barrier & Multi-Pin' },
-                text: {
-                  ko: '할당량에 비례한 자동 점진 수집으로 긴 STW 멈춤을 제거하며, `effects { gc }` 선언이 없는 함수에서는 Tier 3 호출을 컴파일 오류 `E92`로 막습니다.',
-                  en: 'Allocation-paced incremental collection avoids long STW pauses, while rejecting Tier 3 calls in functions lacking `effects { gc }` (`E92`).'
-                }
-              }
-            ]
+            kind: 'paragraph',
+            text: {
+              ko: '순환 그래프의 일부 노드만 동적으로 수거해야 할 때는 `cslab_new`로 0바이트 헤더 슬랩을 생성하고 `cslab_add_edge_field`로 자식 핸들 오프셋을 등록합니다. 살아 있어야 하는 루트 노드는 `cslab_pin`으로 고정하고, 엣지 변경 시 `cslab_set_edge`를 쓰면 점진적 SATB 쓰기 장벽이 자동으로 작동합니다.',
+              en: 'When individual cyclic nodes must be reclaimed mid-flight, create a 0-byte-header slab with `cslab_new`, register handle field slots via `cslab_add_edge_field`, pin live roots with `cslab_pin`, and write edges through `cslab_set_edge` to maintain the incremental SATB barrier.'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'tier3_cslab_cycle.sn',
+            code: `use std.island;
+
+pub fn demo_cyclic_gc() -> i64 effects { mem, gc } {
+  // 슬롯당 16B: [0]=value, [1]=next_handle
+  let s = cslab_new(64, 16);
+  cslab_add_edge_field(s, 1);
+
+  let ha = cslab_alloc(s);
+  let hb = cslab_alloc(s);
+  let h_garbage = cslab_alloc(s); // 루트 미고정 -> 수집 대상
+
+  let pa = cslab_get_ptr(s, ha);
+  let pb = cslab_get_ptr(s, hb);
+  mem_set_i64(pa, 0, 10);
+  mem_set_i64(pb, 0, 32);
+
+  // 순환 간선 A <-> B 형성 후 A만 핀 고정
+  cslab_set_edge(s, ha, 1, hb);
+  cslab_set_edge(s, hb, 1, ha);
+  cslab_pin(s, ha);
+
+  cslab_collect_full(s); // h_garbage만 회수, A·B는 생존
+  let live = cslab_live_count(s); // 2
+
+  cslab_unpin(s, ha);
+  cslab_free(s);
+  return live;
+}`
           }
         ]
       },
@@ -127,14 +185,14 @@ pub fn build_tree_snapshot() -> i64 effects { mem } {
   {
     slug: 'vm-interpreter',
     category: 'runtime',
-    badge: { ko: '프로덕션 VM · 샌드박스', en: 'Production VM & Sandbox' },
+    badge: { ko: '프로덕션 VM · 샌드박스 · RPC', en: 'Production VM, Sandbox & RPC' },
     title: {
       ko: '프로덕션 바이트코드 VM 인터프리터 & AI 샌드박스',
       en: 'Production Bytecode VM Interpreter & AI Sandbox'
     },
     summary: {
-      ko: '`snc`에 내장된 프로덕션 바이트코드 VM(`--vm`)의 O(1) 동적 힙 재활용, O(1) 꼬리 호출(TCO), 클로저·`extern "C"` FFI·SIMD, `.snb` 포터블 캐시, 격리 샌드박스(`--sandbox`), 그리고 `snc eval`/`repl`/`vm-rpc` 프로토콜을 상세히 안내합니다.',
-      en: 'Deep dive into `snc`’s built-in production bytecode VM (`--vm`): O(1) dynamic heap recycling, O(1) tail-call optimization, closures, `extern "C"` FFI, hardware SIMD, `.snb` bytecode cache, `--sandbox` quarantine, and `eval`/`repl`/`vm-rpc`.'
+      ko: '`snc`에 내장된 프로덕션 바이트코드 VM(`--vm`)의 O(1) 동적 힙 재활용, O(1) 꼬리 호출(TCO), 클로저·`extern "C"` FFI·SIMD, `.snb` 포터블 캐시, 격리 샌드박스(`--sandbox`) 전체 옵션·트랩 코드 및 `snc vm-rpc` JSON 프로토콜을 안내합니다.',
+      en: 'Complete guide to `snc`’s built-in production bytecode VM (`--vm`): O(1) dynamic heap recycling, O(1) TCO, closures, `extern "C"` FFI, SIMD, `.snb` cache, `--sandbox` flags/trap codes, and `snc vm-rpc` JSON protocol.'
     },
     keywords: ['vm', 'interpreter', 'bytecode', 'snb', 'sandbox', 'leak-fail', 'eval', 'repl', 'vm-rpc', 'tco', '인터프리터', '샌드박스'],
     sections: [
@@ -187,8 +245,32 @@ pub fn build_tree_snapshot() -> i64 effects { mem } {
         ]
       },
       {
+        id: 'vm-cli-options',
+        title: { ko: 'VM & 샌드박스 전체 CLI 플래그 표', en: 'Complete VM & Sandbox CLI Options' },
+        blocks: [
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '플래그', en: 'Flag' } },
+              { label: { ko: '적용 명령', en: 'Applies To' } },
+              { label: { ko: '동작 설명', en: 'Description' } }
+            ],
+            rows: [
+              ['`--vm`', '`run`, `test`', { ko: '네이티브 빌드 없이 프로덕션 바이트코드 VM으로 즉시 실행', en: 'Run directly in the production bytecode VM without native codegen' }],
+              ['`--sandbox`', '`run`, `test`', { ko: '격리 모드 활성화(2,000만 스텝, 32 MB, FS/Shell/FFI 차단, UAF/DF 격리)', en: 'Enable quarantine mode (20M steps, 32 MB, FS/Shell/FFI blocked, UAF/DF detection)' }],
+              ['`--leak-fail`', '`run`, `test`', { ko: '종료 시 미해제 힙 블록이 1개라도 남으면 종료 코드 `111` (`E_VM_LEAK`) 반환', en: 'Fail with exit code `111` (`E_VM_LEAK`) if any heap blocks remain live at exit' }],
+              ['`--max-steps=N`', '`run`, `test`', { ko: '최대 VM 명령어 실행 수 상한 설정 (초과 시 `104`)', en: 'Cap executed VM instructions (`104` on exhaustion)' }],
+              ['`--max-mem=N`', '`run`, `test`', { ko: 'VM 힙 최대 허용 바이트 수 설정 (초과 시 `110`)', en: 'Cap VM heap allocation bytes (`110` on OOM)' }],
+              ['`--allow-effects=list`', '`run`, `test`', { ko: '콤마 구분 이펙트 화이트리스트 (예: `pure,io,mem`)', en: 'Comma-separated runtime effect allowlist (e.g. `pure,io,mem`)' }],
+              ['`--deterministic`', '`run`, `test`', { ko: '시간/난수 소스를 결정론 모드로 고정 (재현 테스트용)', en: 'Pin clock/entropy sources for reproducible execution' }],
+              ['`--json`', '`run`, `test`, `eval`', { ko: '실행 결과·스텝·할당/해제·트랩 정보를 구조화 JSON으로 출력', en: 'Emit structured JSON with stdout, steps, alloc/free counts, and trap info' }]
+            ]
+          }
+        ]
+      },
+      {
         id: 'vm-instructions-and-cache',
-        title: { ko: '슈퍼인스트럭션 · 꼬리 호출(TCO) · .snb 포터블 캐시', en: 'Superinstructions, TCO & Portable .snb Cache' },
+        title: { ko: '슈퍼인스트럭션 · TCO · .snb 캐시 · `#[cfg(vm)]`', en: 'Superinstructions, TCO, .snb Cache & `#[cfg(vm)]`' },
         blocks: [
           {
             kind: 'list',
@@ -208,24 +290,10 @@ pub fn build_tree_snapshot() -> i64 effects { mem } {
                 }
               },
               {
-                lead: { ko: '클로저 · 태그드 `fn_addr` · `extern "C"` FFI · SIMD', en: 'Closures, Tagged `fn_addr`, `extern "C"` FFI & SIMD' },
+                lead: { ko: '`.snb` 바이너리 캐시 & `#[cfg(vm)]`/`#[cfg(aot)]`', en: '`.snb` Binary Cache & `#[cfg(vm)]`/`#[cfg(aot)]`' },
                 text: {
-                  ko: '`OP_CALL_CLOSURE(53)`로 캡처 클로저를, `1<<61 | fid` 태그드 핸들로 `dyn Trait` 및 `dll_call0..12` 간접 콜백을, `OP_CALL_EXT(52)`로 Win32/libc 동적 심볼을 지연 해석해 호출하며 `simd_u32_fill`/`blend`/`simd_biquad_stereo_dd128`은 힙 경계 검증 후 네이티브 SIMD에 직결됩니다.',
-                  en: 'Dispatches closures via `OP_CALL_CLOSURE(53)`, `dyn Trait` & callbacks via tagged `fn_addr`, `extern "C"` via `OP_CALL_EXT(52)`, and bounds-checked SIMD directly to native instructions.'
-                }
-              },
-              {
-                lead: { ko: '`.snb` 바이너리 캐시', en: '`.snb` Binary Cache' },
-                text: {
-                  ko: '소스 콘텐츠 해시 쌍 기반으로 `.synapse/cache/<h1>_<h2>.snb`를 자동 저장·재사용하며 로드 시 모든 점프·로컬·함수·extern 인덱스를 선검증합니다.',
-                  en: 'Automatically caches verified bytecode under `.synapse/cache/<h1>_<h2>.snb` keyed by dual source hashes, validating every jump/local/fn/extern index on load.'
-                }
-              },
-              {
-                lead: { ko: '엔진별 조건부 컴파일 (`#[cfg(vm)]` / `#[cfg(aot)]`)', en: 'Engine Conditional Compilation (`#[cfg(vm)]` / `#[cfg(aot)]`)' },
-                text: {
-                  ko: '`#[cfg(vm)]`, `#[cfg(not(vm))]`, `#[cfg(aot)]`, `#[cfg(engine = "vm"|"aot")]`를 `all(...)`/`any(...)`와 자유롭게 조합해 AOT 실시간 속도 예산이나 OS 스레드 경로와 VM 스크립팅 경로를 단일 소스에서 깔끔하게 분기할 수 있습니다.',
-                  en: 'Combine `#[cfg(vm)]`, `#[cfg(not(vm))]`, `#[cfg(aot)]`, and `#[cfg(engine = "vm"|"aot")]` with `all(...)`/`any(...)` to branch AOT real-time/OS-thread paths and VM scripting paths cleanly in one source file.'
+                  ko: '소스 콘텐츠 해시 쌍으로 `.synapse/cache/<h1>_<h2>.snb`를 자동 캐싱하며, 로드 시 모든 점프·로컬·함수·extern 인덱스를 선검증합니다. `#[cfg(vm)]`/`#[cfg(aot)]`로 단일 소스에서 엔진별 동작을 깔끔하게 분기할 수 있습니다.',
+                  en: 'Caches validated bytecode under `.synapse/cache/<h1>_<h2>.snb` keyed by dual source hashes, and supports `#[cfg(vm)]`/`#[cfg(aot)]` engine branching in a single file.'
                 }
               }
             ]
@@ -269,7 +337,8 @@ fn check_realtime_budget(dt_ms: i64) -> i64 effects { pure } {
               ['108', 'E_VM_DOUBLE_FREE', { ko: '동일 포인터 이중 해제 시도', en: 'Double-Free attempt on quarantined allocation' }],
               ['109', 'E_VM_OOB', { ko: '버퍼 경계 초과 또는 문자열 풀 쓰기 / 미등록 호스트 포인터 접근', en: 'Out-of-bounds read/write, string-pool write, or rogue pointer' }],
               ['110', 'E_VM_OOM', { ko: '`--max-mem=N` 또는 힙 슬롯 한도 초과', en: '`--max-mem=N` or heap slot limit exceeded' }],
-              ['111', 'E_VM_LEAK', { ko: '`--leak-fail` 활성화 시 미해제 힙 블록 잔존', en: 'Unfreed heap blocks at exit with `--leak-fail`' }]
+              ['111', 'E_VM_LEAK', { ko: '`--leak-fail` 활성화 시 미해제 힙 블록 잔존', en: 'Unfreed heap blocks at exit with `--leak-fail`' }],
+              ['113', 'E_VM_PANIC', { ko: 'VM 내부 `panic()` / `assert()` 실패 + 심볼릭 콜스택', en: 'In-VM `panic()` / `assert()` failure with symbolic stack trace' }]
             ]
           },
           {
@@ -293,17 +362,39 @@ echo '{"method":"eval","code":"21 * 2"}' | snc vm-rpc`
   {
     slug: 'async-concurrency',
     category: 'runtime',
-    badge: { ko: '비동기 · 동시성', en: 'Async & Concurrency' },
+    badge: { ko: '비동기 · 스레드 · 동기화 API', en: 'Async, Threads & Sync API' },
     title: {
-      ko: '비동기 (`async`/`await`) · 멀티스레드 · 락프리 링버퍼',
-      en: 'Async/Await, Multithreading & Lock-Free Ring Buffers'
+      ko: '비동기 (`async`/`await`) · 멀티스레드 · 동기화 · 락프리 링버퍼',
+      en: 'Async/Await, Multithreading, Sync Primitives & Lock-Free Ring Buffers'
     },
     summary: {
-      ko: '무할당 상태 머신 `async fn`과 `.await` 수명 교차 검사(`E87`), `std.async_rt`, `std.sync` 뮤텍스·원자 연산(`atomic_*`), `std.thread` OS 스레드, 락프리 `std.ring`, Frozen Island 공유 패턴을 다룹니다.',
-      en: 'Covers state-machine `async fn` with across-`.await` borrow checking (`E87`), `std.async_rt`, `std.sync` atomics/mutexes, `std.thread`, lock-free `std.ring`, and Frozen Island concurrency.'
+      ko: '무할당 상태 머신 `async fn`과 `.await` 수명 교차 검사(`E87`), `std.async_rt`/`std.async_io`, `std.thread` OS 스레드, `std.sync` 뮤텍스·RWLock·채널, `std.atomic`·`std.ring` 전체 API 표와 실전 예제를 정리합니다.',
+      en: 'Complete guide to state-machine `async fn` (`E87`), `std.async_rt`/`std.async_io`, `std.thread`, `std.sync` mutex/rwlock/channel, and `std.atomic`/`std.ring` with verified signatures and examples.'
     },
-    keywords: ['async', 'await', 'concurrency', 'thread', 'mutex', 'atomic', 'ring', 'lock-free', 'E87', '비동기', '동시성'],
+    keywords: ['async', 'await', 'concurrency', 'thread', 'mutex', 'rwlock', 'chan', 'atomic', 'ring', 'lock-free', 'E87', '비동기', '동시성'],
     sections: [
+      {
+        id: 'concurrency-api-table',
+        title: { ko: '비동기 · 동시성 표준 모듈 API & 필수 `effects` 표', en: 'Async & Concurrency Stdlib API & Required `effects`' },
+        blocks: [
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '모듈', en: 'Module' } },
+              { label: { ko: '핵심 함수 시그니처', en: 'Key Function Signatures' } },
+              { label: { ko: '필수 effects', en: 'Effects' }, align: 'center' }
+            ],
+            rows: [
+              ['`std.async_rt`', '`fut_ready(v)`, `fut_yield_n(n, v)`, `fut_join2(fa, fb)`, `fut_select2(fa, fb)`, `block_on(f)`, `rt_new(cap)`, `rt_spawn(rt, f)`, `rt_run_all_sum(rt)`', '`mem` (`block_on`/`fut_poll`: `mem, ffi`)'],
+              ['`std.async_io`', '`fut_sleep_ms(ms)`, `fut_chan_recv(ch)`, `fut_sock_readable(fd)`, `fut_timeout(inner_fut, ms)`', '`io, mem` (`chan`/`sock`: `mem`)'],
+              ['`std.thread`', '`thread_spawn(fn_addr(worker), arg_ptr) -> handle`, `thread_join(h)`, `os_mutex_new/lock/unlock/free`', '`ffi, mem` (`join`/`lock`: `ffi`)'],
+              ['`std.sync`', '`mutex_new/lock/unlock/get/set/free`, `rwlock_new/read_lock/write_lock/free`, `chan_new/send/try_recv/len/free`, `sync_thread_id()`, `sync_sleep_ms(ms)`', '`mem` (`thread_id`/`sleep`: `ffi, mem`)'],
+              ['`std.atomic`', '`atomic_i64_new(v)`, `atomic_i64_free(p)`, `spsc_new(cap)`, `spsc_push(q, v)`, `spsc_pop(q, out)`, `spsc_len(q)`, `spsc_free(q)`', '`mem`'],
+              ['`std.ring`', '`ring_new(cap)`, `ring_try_push(r, val)`, `ring_try_pop(r, out_ptr)`, `ring_free(r)`', '`mem`']
+            ]
+          }
+        ]
+      },
       {
         id: 'async-await-sm',
         title: { ko: 'async fn 상태 머신 & 수명 교차 차단 (`E87`)', en: 'async fn State Machines & Borrow Safety (`E87`)' },
@@ -344,31 +435,43 @@ pub fn main() -> i32 effects { io, mem, ffi } {
       },
       {
         id: 'atomics-ring-threads',
-        title: { ko: '원자 연산 (`atomic_*`) · 락프리 링버퍼 · OS 스레드', en: 'Atomics, Lock-Free Ring Buffers & OS Threads' },
+        title: { ko: 'OS 멀티스레드(`std.thread`) · 원자 연산 · 락프리 링버퍼', en: 'OS Threads (`std.thread`), Atomics & Lock-Free Ring Buffers' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '하드웨어 원자 내장 함수(`atomic_load`, `atomic_store`, `atomic_add`, `atomic_cas`, `atomic_fence`)는 x86-64에서는 `LOCK XADD`/`LOCK CMPXCHG`로, ARM64에서는 `LDAR`/`LDAXR`/`STLXR`/`DMB ISH`로 직접 방출됩니다. 오디오·네트워크 스레드 간 텔레메트리 전달에는 `std.ring` 락프리 SPSC 링버퍼를, 복잡한 불변 그래프 공유에는 `Frozen Island`를 사용하세요.',
-              en: 'Hardware atomics (`atomic_load`, `atomic_store`, `atomic_add`, `atomic_cas`, `atomic_fence`) lower directly to `LOCK XADD`/`LOCK CMPXCHG` on x86-64 and `LDAR`/`LDAXR`/`STLXR`/`DMB ISH` on ARM64. Pair `std.ring` for lock-free audio telemetry and `Frozen Island` for immutable graph sharing.'
+              ko: '하드웨어 원자 내장 함수(`atomic_load`, `atomic_store`, `atomic_add`, `atomic_cas`, `atomic_fence`)는 x86-64에서는 `LOCK XADD`/`LOCK CMPXCHG`로, ARM64에서는 `LDAR`/`LDAXR`/`STLXR`/`DMB ISH`로 직접 방출됩니다. OS 워커 스레드는 `thread_spawn(fn_addr(worker), arg)`로 생성하고 `thread_join(handle)`로 합류합니다(네이티브 AOT 전용).',
+              en: 'Hardware atomics (`atomic_load`, `atomic_store`, `atomic_add`, `atomic_cas`, `atomic_fence`) emit `LOCK XADD`/`LOCK CMPXCHG` on x86-64 and `LDAR`/`LDAXR`/`STLXR`/`DMB ISH` on ARM64. Spawn native OS threads via `thread_spawn(fn_addr(worker), arg)` and join with `thread_join(handle)` (native AOT).'
             }
           },
           {
             kind: 'code',
             lang: 'sn',
-            filename: 'lockfree_ring.sn',
-            code: `use std.ring;
+            filename: 'thread_atomic_ring.sn',
+            code: `use std.thread;
+use std.ring;
 
-pub fn demo_ring() -> i64 effects { mem } {
-  let r = ring_new(64);
-  let out = mem_alloc(8);
-  ring_try_push(r, 42);
-  let ok = ring_try_pop(r, out);
-  let val = mem_get_i64(out, 0);
-  mem_free(out);
-  ring_free(r);
-  if ok != 0 { return val; }
-  return -1;
+fn worker_entry(shared_counter: i64) -> i64 effects { mem } {
+  let mut i = 0;
+  while i < 1000 {
+    atomic_add(shared_counter, 1);
+    i = i + 1;
+  }
+  return 0;
+}
+
+pub fn main() -> i32 effects { io, ffi, mem } {
+  let counter = mem_alloc(8);
+  atomic_store(counter, 0);
+
+  let t1 = thread_spawn(fn_addr(worker_entry), counter);
+  let t2 = thread_spawn(fn_addr(worker_entry), counter);
+  thread_join(t1);
+  thread_join(t2);
+
+  print_i64(atomic_load(counter)); // 2000
+  mem_free(counter);
+  return 0;
 }`
           }
         ]
@@ -384,37 +487,39 @@ pub fn demo_ring() -> i64 effects { mem } {
       en: 'SIMD, Pure-VEX/FMA3, 128-bit dd128 & Optimization Guide'
     },
     summary: {
-      ko: 'Pure-VEX & FMA3 코드 생성, `--cpu sse2` 0-VEX Dekker 폴백, 106-bit 정밀도 128-bit Double-Double(`dd128`), AVX2/SSE2/NEON 내장 SIMD 함수, 그리고 SSA-O3/LTO/SNN-PGO 튜닝을 정리합니다.',
-      en: 'Covers Pure-VEX & FMA3 codegen, `--cpu sse2` 0-VEX Dekker fallback, 106-bit Double-Double (`dd128`), AVX2/SSE2/NEON SIMD builtins, and SSA-O3/LTO/SNN-PGO tuning.'
+      ko: 'Pure-VEX & FMA3 코드 생성, `--cpu sse2` 0-VEX Dekker 폴백, 106-bit 정밀도 128-bit Double-Double(`dd128`), AVX2/SSE2/NEON 내장 SIMD 함수 전체 표와 `cpu_features()` 비트마스크, SSA-O3/LTO 튜닝을 정리합니다.',
+      en: 'Covers Pure-VEX & FMA3 codegen, `--cpu sse2` 0-VEX Dekker fallback, 106-bit Double-Double (`dd128`), complete AVX2/SSE2/NEON SIMD builtins with `effects` and `cpu_features()` bitmask, plus SSA-O3/LTO tuning.'
     },
     keywords: ['simd', 'avx2', 'sse2', 'fma3', 'vex', 'dekker', 'dd128', 'neon', 'cpu_features', 'lto', 'pgo', '성능'],
     sections: [
       {
         id: 'simd-builtins-table',
-        title: { ko: '하드웨어 직결 SIMD 내장 함수 카탈로그', en: 'Hardware-Accelerated SIMD Builtins' },
+        title: { ko: '하드웨어 직결 SIMD 내장 함수 전체 카탈로그', en: 'Hardware-Accelerated SIMD Builtins Catalog' },
         blocks: [
           {
             kind: 'table',
             columns: [
               { label: { ko: '내장 함수', en: 'Builtin' } },
+              { label: { ko: '필수 effects', en: 'Effects' }, align: 'center' },
               { label: { ko: 'x86-64 / ARM64 구현', en: 'Hardware Lowering' } },
               { label: { ko: '용도', en: 'Use Case' } }
             ],
             rows: [
-              ['f64_fma(a, b, c) / f64_fnma', 'AVX2 `vfmadd231sd` / SSE2 Dekker / ARM64 `FMADD`', { ko: '단일 반올림 수치 연산·물리 시뮬레이션(`n-body` 2.00× 가속)', en: 'Single-rounding math & physics (`n-body` 2.00× speedup)' }],
-              ['simd_biquad_stereo_dd128', 'FMA3 128-bit Double-Double (106-bit 가수)', { ko: '-638 dB 초저잡음 마스터링 오디오 IIR 필터', en: '-638 dB ultra-low-noise mastering IIR biquad' }],
-              ['simd_f32x4_* / simd_f32x8_*', 'SSE2 128-bit / AVX2 256-bit (add/mul/fma)', { ko: '고속 벡터 DSP·행렬 연산', en: 'High-throughput vector DSP & linear algebra' }],
-              ['simd_i64_q16_dot / axpy / add_vec', 'AVX2 4-lane `vpmuldq`/`vpaddq` / ARM64 NEON', { ko: 'Q16.16 결정론 SNN 시냅스 내적 및 희소 스파이크 누적', en: 'Bit-exact Q16.16 SNN dot products & sparse spike sums' }],
-              ['simd_u32_fill / simd_u32_blend', 'AVX2 8픽셀 채우기 / SSE2 2픽셀 Porter-Duff SrcOver', { ko: 'Zero-WebView UI 프레임버퍼 래스터화 (VM 내장 직결)', en: 'Zero-WebView UI framebuffer fills & alpha blending' }],
-              ['simd_bm_andnot', 'AVX2 256-객체/명령 `vpandn`/`vpand` / ARM64 NEON `BIC`', { ko: 'OWN-ISLAND Tier 3 Side-Bitmap Micro-GC 초고속 스위핑', en: 'OWN-ISLAND Tier 3 Side-Bitmap Micro-GC sweeping' }],
-              ['cpu_features() / cpu_set_features', 'CPUID + XGETBV 프로세스 1회 캐시', { ko: '런타임 SSE2/AVX/FMA3/AVX2 탐지 및 폴백 테스트', en: 'Runtime SSE2/AVX/FMA3/AVX2 detection & fallback testing' }]
+              ['`f64_fma(a, b, c)` / `f64_fnma(a, b, c)`', '`pure`', 'AVX2 `vfmadd231sd` / SSE2 Dekker / ARM64 `FMADD`', { ko: '단일 반올림 수치 연산·물리 시뮬레이션(`n-body` 2.00× 가속)', en: 'Single-rounding math & physics (`n-body` 2.00× speedup)' }],
+              ['`simd_biquad_stereo_dd128(slot, pcm, frames)`', '`mem`', 'FMA3 128-bit Double-Double (106-bit 가수)', { ko: '-638 dB 초저잡음 마스터링 오디오 IIR 필터', en: '-638 dB ultra-low-noise mastering IIR biquad' }],
+              ['`simd_f32x4_*` / `simd_f32x8_*` / `simd_f32_dot`', '`mem`', 'SSE2 128-bit / AVX2 256-bit (add/mul/fma)', { ko: '고속 벡터 DSP·행렬 연산', en: 'High-throughput vector DSP & linear algebra' }],
+              ['`simd_i64_q16_dot` / `axpy` / `add_vec`', '`mem`', 'AVX2 4-lane `vpmuldq`/`vpaddq` / ARM64 NEON', { ko: 'Q16.16 결정론 SNN 시냅스 내적 및 희소 스파이크 누적', en: 'Bit-exact Q16.16 SNN dot products & sparse spike sums' }],
+              ['`simd_i8_dot(a_ptr, b_ptr, len)`', '`mem`', 'AVX2 signed `i8*i8` 누적 / ARM64 NEON', { ko: 'Int8 희소 양자화 SNN·MDW 가중치 내적', en: 'Signed Int8 quantized SNN & MDW weight dot product' }],
+              ['`simd_u32_fill` / `simd_u32_blend`', '`mem`', 'AVX2 8픽셀 채우기 / SSE2 2픽셀 Porter-Duff SrcOver', { ko: 'Zero-WebView UI 프레임버퍼 래스터화 (VM 내장 직결)', en: 'Zero-WebView UI framebuffer fills & alpha blending' }],
+              ['`simd_bm_andnot`', '`mem`', 'AVX2 256-객체/명령 `vpandn`/`vpand` / ARM64 NEON `BIC`', { ko: 'OWN-ISLAND Tier 3 Side-Bitmap Micro-GC 초고속 스위핑', en: 'OWN-ISLAND Tier 3 Side-Bitmap Micro-GC sweeping' }],
+              ['`cpu_features()` / `cpu_set_features(mask)`', '`pure`', 'CPUID + XGETBV 프로세스 1회 캐시 (`bit0=SSE2, 1=AVX, 2=FMA3, 3=AVX2`)', { ko: '런타임 SIMD 기능 탐지 및 폴백 경로 검증', en: 'Runtime SIMD feature detection & fallback testing' }]
             ]
           }
         ]
       },
       {
         id: 'optimization-flags',
-        title: { ko: '프로덕션 최적화 플래그 조합', en: 'Production Optimization Flags' },
+        title: { ko: '프로덕션 최적화 플래그 조합 & CPU 프로필', en: 'Production Optimization Flags & CPU Profiles' },
         blocks: [
           {
             kind: 'code',

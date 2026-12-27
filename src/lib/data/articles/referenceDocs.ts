@@ -4,14 +4,14 @@ export const REFERENCE_DOCS_ARTICLES: readonly WikiArticle[] = [
   {
     slug: 'cli-tooling',
     category: 'reference',
-    badge: { ko: 'CLI & 툴체인', en: 'CLI & Tooling' },
+    badge: { ko: 'CLI & 툴체인 · 전체 플래그', en: 'CLI, Flags & Exit Codes' },
     title: {
-      ko: 'CLI 명령 · 빌드 플래그 · 하드닝 · 프로파일링 레퍼런스',
-      en: 'CLI Commands, Build Flags, Hardening & Profiling Reference'
+      ko: 'CLI 명령 · 전체 빌드 플래그 · 종료 코드 완전 레퍼런스',
+      en: 'Complete Reference: CLI Commands, Flags & Exit Codes'
     },
     summary: {
-      ko: '단일 `snc` 바이너리에 통합된 모든 CLI 서브커맨드, 최적화·CPU 프로필·하드닝·트레이싱 플래그, REPL/eval/VM-RPC 및 0-Dep 패키지 서명 명령을 총정리합니다.',
-      en: 'Complete reference for every `snc` subcommand, optimization/CPU/hardening/tracing flags, REPL/eval/VM-RPC tools, and 0-Dep package signing commands.'
+      ko: '단일 `snc` 바이너리에 통합된 모든 CLI 서브커맨드, 빌드·최적화·CPU·하드닝·VM·검증 전체 플래그 표, 종료 코드(Exit Code) 규약, 그리고 REPL/eval/VM-RPC 사용법을 총정리합니다.',
+      en: 'Complete reference for every `snc` subcommand, all build/optimization/CPU/hardening/VM/verify flags, exit code conventions, and REPL/eval/VM-RPC usage.'
     },
     keywords: [
       'cli',
@@ -34,7 +34,8 @@ export const REFERENCE_DOCS_ARTICLES: readonly WikiArticle[] = [
       'snn',
       'trace',
       'hardened',
-      'fuel'
+      'fuel',
+      'exit code'
     ],
     sections: [
       {
@@ -48,31 +49,51 @@ export const REFERENCE_DOCS_ARTICLES: readonly WikiArticle[] = [
               { label: { ko: '설명', en: 'Description' } }
             ],
             rows: [
-              ['snc init [dir]', { ko: '`synapse.toml` 및 시작 프로젝트 `src/main.sn` 생성', en: 'Scaffold `synapse.toml` and starter `src/main.sn`' }],
-              ['snc build <in.sn> [flags]', { ko: '8개 타깃 네이티브·WASM·바이트코드 컴파일 (`b4:` 전체 콘텐츠 SHA-256 증분 캐시)', en: 'Compile to 8 native/WASM/bytecode targets with `b4:` full-content SHA-256 incremental cache' }],
-              ['snc run <in.sn> [--release] [--cpu ...] [--vm]', { ko: 'AOT 네이티브 즉시 실행 또는 프로덕션 바이트코드 VM 실행 (`--sandbox`, `--leak-fail`)', en: 'Execute natively or inside the production bytecode VM (`--sandbox`, `--leak-fail`)' }],
-              ['snc check <in.sn> [--strict] [--json] [--no-cache]', { ko: '타입·이펙트·오염도·소유권 고속 검사 및 AI Fix-It JSON 출력', en: 'Fast type/effect/taint/ownership checker with optional Fix-It JSON' }],
-              ['snc verify <in.sn> [--strict] [--forbid-unsafe]', { ko: '독립 Micro-TCB 정적 감사 및 `--emit-verdict <path>` 판정 JSON 생성', en: 'Independent Micro-TCB audit with optional `--emit-verdict <path>` JSON' }],
-              ['snc test <path.sn> [--vm] [--leak-fail]', { ko: '`pub fn test_*()` 자동 탐색·실행 (`#[cfg]` 프리패스 및 누수 감사 포함)', en: 'Auto-discover & execute `pub fn test_*()` suites with leak auditing' }],
-              ['snc eval "<expr>" [--json] | snc repl | snc vm-rpc', { ko: '단일 표현식 즉시 평가, 대화형 REPL, 지속형 NDJSON AI/MCP RPC 워커', en: 'Instant expression eval, interactive REPL, and persistent NDJSON RPC worker' }],
-              ['snc lsp | snc dap', { ko: '0-Dep stdio JSON-RPC 2.0 LSP 3.0 서버 및 실시간 브레이크포인트 DAP 디버거', en: 'Zero-dep stdio JSON-RPC 2.0 LSP 3.0 server & live breakpoint DAP debugger' }],
-              ['snc cimport | rsimport | cppimport | bindgen', { ko: 'C 헤더, Rust(`catch_unwind`), C++(`try/catch`), Tauri v2 자동 FFI 바인딩 생성', en: 'Generate C, Rust (`catch_unwind`), C++ (`try/catch`), and Tauri v2 FFI bindings' }],
-              ['snc pkg <search|publish|install|lock|keygen|sign-pk|verify-pk>', { ko: '중앙 레지스트리, SemVer 해결, 0-Dep RFC 8032 Ed25519 패키지 서명·검증', en: 'Registry client, SemVer solver, and 0-Dep RFC 8032 Ed25519 signing/verification' }],
-              ['snc snn <status|bench|compile-md|keygen|sign|verify|export-md|inspect>', { ko: 'SNN 엔진 진단·벤치마크, `.md` → `SNJV` 0-Copy 컴파일, Ed25519 가중치 서명·검증 및 감사 카드 검사', en: 'SNN status/bench, `.md` → `SNJV` 0-Copy compilation, Ed25519 weight signing/verification & card inspection' }],
-              ['snc hash <file> | snc trace <dbg> <rva> | snc bootstrap | snc clean', { ko: 'FIPS 180-4 SHA-256, 크래시 RVA 심볼화, 3-Stage 자가 부트스트랩, 캐시 정리', en: 'FIPS 180-4 SHA-256, crash RVA symbolizer, 3-stage bootstrap, cache cleanup' }]
+              ['`snc init [dir]`', { ko: '`synapse.toml`, `src/main.sn`, `tests/basic_test.sn` 표준 프로젝트 생성', en: 'Scaffold `synapse.toml`, `src/main.sn`, and `tests/basic_test.sn`' }],
+              ['`snc build <in.sn> [flags]`', { ko: '8개 타깃 네이티브·WASM·바이트코드 컴파일 (`b4:` 전체 콘텐츠 SHA-256 증분 캐시)', en: 'Compile to 8 native/WASM/bytecode targets with `b4:` full-content SHA-256 incremental cache' }],
+              ['`snc run <in.sn> [--release|--vm|--sandbox]`', { ko: 'AOT 네이티브 즉시 실행 또는 프로덕션 바이트코드 VM / 샌드박스 실행', en: 'Execute natively or inside the production bytecode VM / sandbox' }],
+              ['`snc check <in.sn> [--strict] [--json] [--no-cache]`', { ko: '타입·이펙트·오염도·소유권 고속 검사 및 AI Fix-It JSON 출력', en: 'Fast type/effect/taint/ownership checker with optional Fix-It JSON' }],
+              ['`snc verify <in.sn> [--strict] [--forbid-unsafe]`', { ko: '독립 Micro-TCB 정적 감사 및 `--emit-verdict <path>` 판정 JSON 생성', en: 'Independent Micro-TCB audit with optional `--emit-verdict <path>` JSON' }],
+              ['`snc test <path.sn> [--release|--vm] [--leak-fail]`', { ko: '`pub fn test_*()` 자동 탐색·실행 (`#[cfg]` 프리패스 및 누수 감사 포함)', en: 'Auto-discover & execute `pub fn test_*()` suites with leak auditing' }],
+              ['`snc eval "<expr>" [--json]` · `snc repl` · `snc vm-rpc`', { ko: '단일 표현식 즉시 평가, 대화형 REPL, 지속형 NDJSON AI/MCP RPC 워커', en: 'Instant expression eval, interactive REPL, and persistent NDJSON RPC worker' }],
+              ['`snc lsp` · `snc dap`', { ko: '0-Dep stdio JSON-RPC 2.0 LSP 3.0 서버 및 실시간 브레이크포인트 DAP 디버거', en: 'Zero-dep stdio JSON-RPC 2.0 LSP 3.0 server & live breakpoint DAP debugger' }],
+              ['`snc cimport | rsimport | cppimport | bindgen`', { ko: 'C 헤더, Rust(`catch_unwind`), C++(`try/catch`), Tauri v2 자동 FFI 바인딩 생성', en: 'Generate C, Rust (`catch_unwind`), C++ (`try/catch`), and Tauri v2 FFI bindings' }],
+              ['`snc pkg <search|publish|install|lock|keygen|sign-pk|verify-pk>`', { ko: '중앙 레지스트리, SemVer 해결, 0-Dep RFC 8032 Ed25519 패키지 서명·검증', en: 'Registry client, SemVer solver, and 0-Dep RFC 8032 Ed25519 signing/verification' }],
+              ['`snc snn <status|bench|compile-md|keygen|sign|verify|export-md|inspect>`', { ko: 'SNN 엔진 진단·벤치마크, `.md` → `SNJV` 0-Copy 컴파일, Ed25519 가중치 서명·검증 및 감사 카드 검사', en: 'SNN status/bench, `.md` → `SNJV` 0-Copy compilation, Ed25519 weight signing/verification & card inspection' }],
+              ['`snc hash <file>` · `snc trace <dbg> <rva>` · `snc bootstrap` · `snc clean`', { ko: 'FIPS 180-4 SHA-256, 크래시 RVA 심볼화, 3-Stage 자가 부트스트랩, 캐시 정리', en: 'FIPS 180-4 SHA-256, crash RVA symbolizer, 3-stage bootstrap, cache cleanup' }]
             ]
           }
         ]
       },
       {
         id: 'build-flags',
-        title: { ko: '주요 빌드 · VM · 보안 하드닝 플래그', en: 'Key Build, VM & Security Hardening Flags' },
+        title: { ko: '전체 빌드 · 최적화 · 보안 플래그 상세 표', en: 'Complete Build, Optimization & Security Flags Table' },
         blocks: [
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '플래그', en: 'Flag' } },
+              { label: { ko: '기본값', en: 'Default' }, align: 'center' },
+              { label: { ko: '설명', en: 'Effect' } }
+            ],
+            rows: [
+              ['`-o <path>`', '`out/<pkg>.exe`', { ko: '출력 바이너리 경로 지정', en: 'Output binary path' }],
+              ['`--release` / `-O3` / `-O1` / `-O0`', '`-O1`', { ko: '최적화 수준 (`--release`는 SSA-O3 + GVN/LICM/SROA + Pure-VEX/FMA3 활성화)', en: 'Optimization level (`--release` enables SSA-O3, GVN/LICM/SROA, Pure-VEX/FMA3)' }],
+              ['`--target <tgt>`', '호스트 OS', { ko: '`native`, `native-dll`, `elf64`, `elf64-dyn`, `elf64-so`, `arm64-linux`, `arm64-macos`, `wasm`, `bytecode`', en: '`native`, `native-dll`, `elf64`, `elf64-dyn`, `elf64-so`, `arm64-linux`, `arm64-macos`, `wasm`, `bytecode`' }],
+              ['`--cpu <avx2|sse2>`', '`avx2`', { ko: '`sse2` 지정 시 VEX/AVX/FMA 명령어 0개 보장 + Dekker 무오차 소프트웨어 FMA 폴백', en: '`sse2` guarantees zero VEX/AVX/FMA instructions + exact Dekker FMA fallback' }],
+              ['`--lto` · `--incremental`', '비활성', { ko: '미도달 함수 제거(LTO/DFE) / 전체 소스 SHA-256(`b4:`) 증분 빌드 캐시', en: 'Dead-function elimination (LTO/DFE) / full-source SHA-256 (`b4:`) incremental build cache' }],
+              ['`--debug` · `--emit-map <p>` · `--trace <p>`', '비활성', { ko: '`.snc.dbg`+DWARF v5+Windows PDB 방출 / 심볼 맵 JSON / Perfetto 타임라인 JSON', en: 'Emit `.snc.dbg` + DWARF v5 + PDB / symbol map JSON / Perfetto trace JSON' }],
+              ['`--subsystem <gui|console>` · `--icon <.ico>`', '`console`', { ko: 'Windows GUI 서브시스템(콘솔 창 숨김) 및 PE `.rsrc` 아이콘 임베딩', en: 'Windows GUI subsystem (hide console window) and PE `.rsrc` icon embedding' }],
+              ['`--hardened` · `--fuel <N>`', '비활성', { ko: '모든 루프에 결정론 연료 카운터 주입 (소진 시 즉시 `ud2` 트랩)', en: 'Inject deterministic loop fuel counters (traps with `ud2` on exhaustion)' }],
+              ['`--emit-wit`', '비활성', { ko: '`--target wasm` 시 WIT 인터페이스 정의 및 JS 로더 글루 동시 생성', en: 'Emit WIT definitions and JS glue alongside `--target wasm`' }],
+              ['`--strict` · `--forbid-unsafe` · `--emit-verdict <p>`', '비활성', { ko: '`snc verify` 엄격 SMT 증명(Fail-Closed), unsafe/FFI 차단, 감사 판정 JSON 출력', en: 'Fail-closed SMT proofs, unsafe/FFI prohibition, and audit verdict JSON' }]
+            ]
+          },
           {
             kind: 'code',
             lang: 'powershell',
-            filename: 'Build & Runtime Flags',
-            code: `# 최고 성능 릴리즈 빌드 (SSA-O3 + Pure-VEX + FMA3 + AVX2 AutoVec)
+            filename: 'Build & Runtime Flag Recipes',
+            code: `# 최고 성능 릴리즈 빌드 (SSA-O3 + Pure-VEX + FMA3 + LTO)
 snc build app.sn --release --lto -o app.exe
 
 # 구형 x86-64 CPU 호환 (VEX 0개 + Dekker 무오차 FMA 폴백)
@@ -82,14 +103,32 @@ snc build app.sn --release --cpu sse2 -o app_sse2.exe
 snc run app.sn --vm
 snc run untrusted.sn --sandbox --leak-fail --max-steps=500000 --json
 
-# Chrome / Perfetto 타임라인 프로파일링 (ui.perfetto.dev 호환)
+# Chrome / Perfetto 타임라인 프로파일링 & 결정론 루프 연료 하드닝
 snc build app.sn --release --trace build_trace.json -o app.exe
-
-# 비신뢰 플러그인용 결정론 루프 연료(fuel) 하드닝 (소진 시 ud2 트랩)
 snc build plugin.sn --hardened --fuel 10000000 -o plugin_safe.exe
 
-# Windows PE32+ 실행 파일에 .ico 아이콘 리소스(.rsrc) 직접 내장
-snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
+# Windows GUI 앱 (콘솔 숨김 + .ico 아이콘 내장)
+snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o studio.exe`
+          }
+        ]
+      },
+      {
+        id: 'exit-codes',
+        title: { ko: '프로세스 종료 코드(Exit Code) 규약', en: 'Process Exit Code Conventions' },
+        blocks: [
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '종료 코드 범위', en: 'Exit Code Range' }, align: 'center' },
+              { label: { ko: '의미', en: 'Meaning' } }
+            ],
+            rows: [
+              ['`0`', { ko: '정상 성공 (빌드·검증·테스트·실행 모두 통과)', en: 'Success (build, verification, tests, or execution passed)' }],
+              ['`1 – 9`', { ko: 'CLI 인자 오류(`1–3`), 파일 읽기 실패(`4`), 렉싱(`5`), 코드젠/타깃 오류(`6`), 컴파일/소유권 진단 실패(`7`), 패치(`8`), 출력 쓰기 실패(`9`)', en: 'CLI arg error (`1–3`), file read (`4`), lex (`5`), target (`6`), compile/ownership error (`7`), patch (`8`), output write (`9`)' }],
+              ['`71 – 74`', { ko: '`snc verify` / `snc check` SMT 계약 검증 실패 (0-나눗셈 `71`, 사후조건 `72`, 사전조건 `73`, 불변식 `74`)', en: 'SMT contract failure (`71` div-by-zero, `72` postcondition, `73` precondition, `74` loop invariant)' }],
+              ['`101`', { ko: '네이티브 AOT 런타임 `panic()` / `assert()` 실패 (16-프레임 백트레이스 출력 후 종료) 또는 VM 스택 오버플로우', en: 'Native AOT `panic()`/`assert()` abort (with 16-frame backtrace) or VM stack overflow' }],
+              ['`102 – 113`', { ko: 'VM/샌드박스 안전 트랩 (`102` Div0, `104` MaxSteps, `106` EffectDenied, `107` UAF, `108` DoubleFree, `109` OOB, `110` OOM, `111` Leak, `113` VM Panic)', en: 'VM/Sandbox traps (`102` Div0, `104` Steps, `106` Effect, `107` UAF, `108` DF, `109` OOB, `110` OOM, `111` Leak, `113` Panic)' }]
+            ]
           }
         ]
       }
@@ -98,14 +137,14 @@ snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
   {
     slug: 'stdlib-catalog',
     category: 'reference',
-    badge: { ko: '표준 라이브러리 · 57모듈', en: 'Standard Library · 57 Modules' },
+    badge: { ko: '표준 라이브러리 · 57모듈 · 921 API', en: 'Standard Library · 57 Modules · 921 APIs' },
     title: {
-      ko: '표준 라이브러리 카탈로그 (std/* 57종)',
-      en: 'Standard Library Catalog (57 std/* Modules)'
+      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 57종 + dsp_ui)',
+      en: 'Standard Library Full API Catalog (57 std/* Modules + dsp_ui)'
     },
     summary: {
-      ko: '코어 자료구조, OWN-ISLAND 메모리, 크로스 플랫폼 OS/비동기/네트워크, SNN·MDW·오디오 DSP, Zero-WebView UI 엔진 12모듈, 보안/FFI까지 57개 전체 표준 모듈을 실시간 필터로 탐색하세요.',
-      en: 'Browse and filter all 57 `std/*.sn` modules covering core data structures, OWN-ISLAND memory, cross-platform OS/async/net, SNN/MDW/audio DSP, the 12-module Zero-WebView UI engine, and security/FFI.'
+      ko: '실제 `std/*.sn` 57개 모듈과 `packages/synapse-dsp-ui`에서 추출한 **921개 전체 공개 함수 시그니처와 필수 `effects`**를 실시간 검색·펼쳐보기로 탐색하고, 핵심 자료구조 사용 예제를 확인하세요.',
+      en: 'Browse and search **921 ground-truth public function signatures and required `effects`** extracted directly from all 57 `std/*.sn` modules and `packages/synapse-dsp-ui`, with verified usage recipes.'
     },
     keywords: [
       'std',
@@ -114,6 +153,7 @@ snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
       'library',
       'vec',
       'map',
+      'str',
       'json',
       'island',
       'ring',
@@ -121,15 +161,64 @@ snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
       'snn_jev',
       'snn_md',
       'ui_dom',
+      'dsp_ui',
       '표준 라이브러리'
     ],
     sections: [
       {
         id: 'interactive-stdlib',
-        title: { ko: '전체 57개 모듈 탐색기', en: 'Interactive 57-Module Explorer' },
+        title: { ko: '전체 57개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 57-Module + dsp_ui Signature Explorer' },
         blocks: [
           {
             kind: 'stdCatalog'
+          }
+        ]
+      },
+      {
+        id: 'stdlib-recipes',
+        title: { ko: '핵심 자료구조 실전 레시피 (`std.vec` · `std.map` · `std.str`)', en: 'Core Data Structures Recipe (`std.vec`, `std.map`, `std.str`)' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '표준 컨테이너(`vec_new`, `map_new`, `str_new`)는 모두 `effects { mem }`을 요구하며, 사용이 끝난 뒤 `vec_free`/`map_free`/`str_free`를 호출하거나 `defer { ... }`로 감싸 누수를 방지합니다.',
+              en: 'Standard containers (`vec_new`, `map_new`, `str_new`) require `effects { mem }`. Release them with `vec_free`/`map_free`/`str_free` or wrap cleanup in `defer { ... }` to pass `--leak-fail`.'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'stdlib_core_recipe.sn',
+            code: `use std.vec;
+use std.map;
+use std.str;
+
+pub fn main() -> i32 effects { io, mem } {
+  // 1) 동적 벡터 (std.vec)
+  let v = vec_new(8);
+  defer { vec_free(v); }
+  vec_push(v, 10);
+  vec_push(v, 32);
+  let sum = vec_get(v, 0) + vec_get(v, 1); // 42
+
+  // 2) 해시맵 (std.map)
+  let m = map_new(16);
+  defer { map_free(m); }
+  map_put(m, 1001, sum);
+  let own out = mem_alloc(8);
+  let found = map_try_get(m, 1001, out);
+
+  // 3) 문자열 빌더 (std.str)
+  let s = str_new(32);
+  defer { str_free(s); }
+  str_push_byte(s, 'O');
+  str_push_byte(s, 'K');
+
+  if found != 0 && str_len(s) == 2 {
+    print_i64(mem_get_i64(out, 0)); // 42
+  }
+  return 0;
+}`
           }
         ]
       }
@@ -140,12 +229,12 @@ snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
     category: 'reference',
     badge: { ko: '진단 레퍼런스 · E10–E96', en: 'Diagnostics · E10–E96' },
     title: {
-      ko: '컴파일러 오류 코드 & Fix-It 가이드 (E10–E96)',
-      en: 'Compiler Error Codes & Fix-It Guide (E10–E96)'
+      ko: '컴파일러 오류 코드 & 실전 수정 패턴 (E10–E96)',
+      en: 'Compiler Error Codes & Real Fix Patterns (E10–E96)'
     },
     summary: {
-      ko: '렉서·파서(`E10`–`E20`), 타입·소유권·이펙트(`E40`–`E49`), SMT 계약(`E71`–`E73`), 보안·트레이트·비동기(`E81`–`E87`), OWN-ISLAND(`E90`–`E95`), 16-파라미터 한도(`E96`) 전체 진단 코드와 해결 방법을 제공합니다.',
-      en: 'Complete searchable index of `snc` compiler diagnostics from `E10` to `E96` — covering syntax, types, ownership, effects, SMT contracts, security taint/secret, async borrows, and OWN-ISLAND safety.'
+      ko: '렉서·파서(`E10`–`E20`), 타입·소유권·이펙트(`E40`–`E49`), SMT 계약(`E71`–`E74`), 보안·트레이트·비동기(`E81`–`E87`), OWN-ISLAND(`E90`–`E95`), 16-파라미터 한도(`E96`) 전체 진단 코드와 실전 수정 예제를 제공합니다.',
+      en: 'Complete searchable index of `snc` diagnostics (`E10`–`E96`) plus side-by-side failing vs fixed code snippets for the most common compiler errors.'
     },
     keywords: [
       'error',
@@ -179,6 +268,33 @@ snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
             kind: 'errorTable'
           }
         ]
+      },
+      {
+        id: 'common-fix-patterns',
+        title: { ko: '자주 마주치는 오류 4종 (E47 · E45 · E82 · E91) 즉시 수정 패턴', en: 'Quick Fix Patterns for Frequent Errors (E47, E45, E82, E91)' },
+        blocks: [
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'common_error_fixes.sn',
+            code: `// [E47] SN-EFF-001: undeclared capability effect
+// 원인: ui_dom_mount_str, net_*, thread_spawn 등은 effects { ffi, mem } 필요
+// 잘못됨: pub fn mount(dom: i64, h: i64) -> i64 effects { mem } { return ui_dom_mount_str(...); }
+// 수정됨: 호출 함수와 main() 모두 effects { ffi, mem } (또는 { io, ffi, mem }) 선언!
+
+// [E45] SN-MUT-001: cannot assign to immutable variable
+// 잘못됨: let acc = 0; acc = acc + 1;
+// 수정됨: let mut acc = 0; acc = acc + 1;
+
+// [E82] SN-SECRET-001: Secret<T> cannot flow to io/log sink
+// 잘못됨: fn bad(tok: Secret<i64>) effects { io } { print_i64(tok); }
+// 수정됨: Secret 값은 해시·비교 등 내부 로직에만 사용하고 stdout/로그 출력 금지
+
+// [E91] E_OWN_FROZEN_MUTATE: cannot allocate/mutate frozen island
+// 잘못됨: freeze(isl); let p = island_alloc(isl, 16);
+// 수정됨: 모든 island_alloc 및 초기화 완료 후 마지막에 freeze(isl) 호출`
+          }
+        ]
       }
     ]
   },
@@ -191,8 +307,8 @@ snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
       en: 'Frequently Asked Questions (FAQ) & Disambiguation'
     },
     summary: {
-      ko: '외부 툴체인 의존성, AOT vs VM 인터프리터 선택 기준, OWN-ISLAND vs Rust Borrow Checker 차이, 라이선스 및 동명 프로젝트 구분 등 핵심 질문에 답합니다.',
-      en: 'Direct answers on zero-dependency self-hosting, choosing AOT vs Production VM, OWN-ISLAND vs Rust borrow checking, licensing, and disambiguation from similarly named projects.'
+      ko: '외부 툴체인 의존성, AOT vs VM 인터프리터 선택 기준, 웹 Playground vs 로컬 CLI 지원 범위, OWN-ISLAND vs Rust Borrow Checker 차이, 동명 프로젝트 구분 등 핵심 질문에 답합니다.',
+      en: 'Direct answers on zero-dependency self-hosting, AOT vs Production VM, browser playground vs local CLI scope, OWN-ISLAND vs Rust borrow checking, and disambiguation.'
     },
     keywords: [
       'faq',
@@ -205,6 +321,7 @@ snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
       'license',
       'vm',
       'aot',
+      'playground',
       '질문'
     ],
     sections: [
@@ -230,6 +347,19 @@ snc build app.sn --release --icon assets\\synapse.ico -o app.exe`
             text: {
               ko: '네. `snc` 자체가 순수 Synapse 코드로 작성되어 PE32+, ELF64, Mach-O 64, WASM 1.0, `.snb` 바이너리를 직접 방출합니다. 약 2 MB짜리 단일 바이너리 `snc` 하나만 받으면 Windows/Linux/macOS 어디서나 추가 SDK·링커·C 런타임 설치 없이 8개 타깃으로 즉시 빌드·실행할 수 있습니다.',
               en: 'Yes. `snc` is self-hosted in pure Synapse and emits PE32+, ELF64, Mach-O 64, WASM 1.0, and `.snb` binaries directly. Downloading the ~2 MB `snc` binary gives you the full compiler, VM interpreter, LSP, DAP, verifier, and package manager with zero external toolchains.'
+            }
+          }
+        ]
+      },
+      {
+        id: 'faq-playground-vs-cli',
+        title: { ko: '웹 Playground에서 `use std.ui_dom;`이나 `use dsp_ui;`가 안 돌아가는 이유는?', en: 'Why do `use std.ui_dom;` or `use dsp_ui;` fail in the Web Playground?' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '브라우저 WASM 플레이그라운드는 설치 없이 코어 문법·SMT 계약·OWN-ISLAND·보안 검증(`E81`/`E82`)·샌드박스 누수 감사를 체험하는 경량 단일 파일 샌드박스입니다. 57개 `std/*.sn` 파일 임포트, `packages/synapse-dsp-ui` 외부 패키지, OS 창/OpenGL/DLL FFI 실행은 로컬 `snc` CLI 또는 브라우저에서 1클릭으로 열리는 GitHub Codespaces 환경에서 완전하게 동작합니다.',
+              en: 'The browser WASM playground is a lightweight single-file sandbox for testing core syntax, SMT contracts, OWN-ISLAND, `E81`/`E82` security, and leak auditing. Full 57-module `std/*.sn` loading, external packages (`packages/synapse-dsp-ui`), OpenGL windows, and OS FFI run in local `snc` CLI or 1-click GitHub Codespaces.'
             }
           }
         ]

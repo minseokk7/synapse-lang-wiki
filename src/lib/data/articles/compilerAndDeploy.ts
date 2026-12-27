@@ -44,10 +44,24 @@ export const COMPILER_AND_DEPLOY_ARTICLES: readonly WikiArticle[] = [
               { label: { ko: '수행 작업', en: 'Responsibilities' } }
             ],
             rows: [
-              ['1. Frontend & Preprocess', 'snc_lex · snc_parse · snc_macro · snc_cfg', { ko: '`#[cfg]` 조건부 제거, 매크로 확장, 문법 AST 생성', en: '`#[cfg]` pruning, macro expansion, syntax AST construction' }],
-              ['2. Static Verification', 'snc_type · snc_own · snc_effect · snc_smt · snc_verify', { ko: '타입·소유권·이펙트·Taint/Secret·OWN-ISLAND(E90–E95)·3-Hop SMT 증명', en: 'Type, ownership, effect, taint/secret, OWN-ISLAND (E90–E95) & 3-hop SMT proof' }],
-              ['3. SSA-O3 Optimizer', 'snc_ssa · snc_opt · snc_cgo · snc_autovec', { ko: '인라이닝, GVN/LICM/DCE, 계약 기반 가드 제거(CGO), AVX2/NEON 자동 벡터화', en: 'Inlining, GVN/LICM/DCE, Contract-Guided Optimization (CGO), AVX2/NEON autovec' }],
-              ['4. Multi-Target Emitters', 'snc_x64 · snc_arm64 · snc_wasm · snc_vm', { ko: 'PE32+/ELF64/Mach-O 64/WASM 1.0 직접 바이너리 방출 & `.snb` 바이트코드 VM', en: 'Direct PE32+/ELF64/Mach-O 64/WASM 1.0 emission & `.snb` bytecode VM' }]
+              ['1. Frontend & Preprocess', 'snc_lexer · snc_cfg · snc_macro · snc_island · snc_async · snc_generics', { ko: '`#[cfg]` 조건부 제거, 매크로 확장, `async`/제네릭 단형화, 토큰 스트림 생성', en: '`#[cfg]` pruning, macro expansion, `async`/generics lowering, tokenization' }],
+              ['2. Static Verification', 'snc_self · snc_lang_ext · snc_own · snc_verify_smt · snc_tcb_kernel', { ko: '타입·불변성·이펙트·Taint/Secret·OWN-ISLAND(E90–E95)·3-Hop SMT 증명·Micro-TCB 판정서', en: 'Type, mutability, effect, taint/secret, OWN-ISLAND (E90–E95), 3-hop SMT & Micro-TCB verdicts' }],
+              ['3. SSA-O3 Optimizer', 'snc_ssa · snc_ssa_opt · snc_regalloc · snc_opt · snc_autovec · snc_pgo_lto', { ko: 'Braun Mem2Reg, SROA, 인라이닝, GVN/LICM/DCE, If-Conversion, 선형 스캔 RegAlloc, LTO/DFE', en: 'Braun Mem2Reg, SROA, inlining, GVN/LICM/DCE, if-conversion, linear-scan regalloc & LTO/DFE' }],
+              ['4. Multi-Target Emitters', 'snc_pe_elf · snc_elf_dyn · snc_arm64 · snc_macho · snc_wasm · snc_vm · snc_simd', { ko: 'PE32+/DLL, ELF64/SO, ARM64 Linux, Mach-O 64, WASM 1.0 직접 방출 & `.snb` 바이트코드 VM', en: 'Direct PE32+/DLL, ELF64/SO, ARM64 Linux, Mach-O 64, WASM 1.0 emission & `.snb` bytecode VM' }]
+            ]
+          },
+          {
+            kind: 'table',
+            caption: { ko: '최적화 티어별 동작 비교 (`-O0` vs `-O1` vs `--release/-O3`)', en: 'Optimization Tier Comparison (`-O0` vs `-O1` vs `--release/-O3`)' },
+            columns: [
+              { label: { ko: '플래그', en: 'Flag' }, align: 'center' },
+              { label: { ko: '백엔드 경로', en: 'Backend Path' } },
+              { label: { ko: '주요 특징 및 권장 용도', en: 'Features & Recommended Use' } }
+            ],
+            rows: [
+              ['`-O0`', '직접 재귀 하강 코드젠 (최소 최적화)', { ko: '최단 컴파일 속도 · 디버깅 및 차등 퍼저 기준선 검증용', en: 'Fastest compile time · baseline for debugging & differential fuzzing' }],
+              ['`-O1` (기본)', '재귀 하강 + 빈도 지향 레지스터 할당 + 소형 인라이닝', { ko: '빠른 개발 사이클(`snc run`/`snc test`)과 균형 잡힌 실행 속도', en: 'Balanced fast dev iteration (`snc run`/`snc test`) and solid runtime speed' }],
+              ['`--release` (`-O3`)', 'Flat-Array SSA IR + GVN/LICM/SROA + Pure-VEX/FMA3 + AVX2 AutoVec', { ko: '프로덕션 최고 성능(`n-body` 2.00× 가속, `island_alloc` 인라인 범프 하강)', en: 'Peak production performance (`n-body` 2.00× speedup, inline `island_alloc` bump)' }]
             ]
           }
         ]
@@ -289,8 +303,26 @@ ENTRYPOINT ["/server"]`
 snc lsp
 snc dap
 
-# 2. 릴리즈 크래시 RVA 주소를 소스 파일/라인으로 심볼화
-snc trace build\\app.dbg 0x1A4C`
+# 2. --debug 빌드 후 크래시 RVA 주소를 소스 파일/라인으로 심볼화
+snc build src\\app.sn --release --debug -o build\\app.exe
+snc trace build\\app.snc.dbg 0x1A4C`
+          },
+          {
+            kind: 'code',
+            lang: 'text',
+            filename: '.vscode/launch.json (DAP Configuration)',
+            code: `{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "synapse",
+      "request": "launch",
+      "name": "Debug Synapse (.sn) via snc dap",
+      "program": "\${workspaceFolder}/src/main.sn",
+      "stopOnEntry": false
+    }
+  ]
+}`
           }
         ]
       }

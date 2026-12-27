@@ -376,27 +376,78 @@ snc build hello.sn --target elf64 --release -o out\\hello-linux`
 name = "my_app"
 version = "0.1.0"
 entry = "src/main.sn"
+target = "native"
+strict = true
 
 [build]
-target = "native"
-opt = "release"
+out_dir = "out"
+selfhost = true
 
 [dependencies]
-# 로컬 또는 레지스트리 패키지
-# synapse-dsp-ui = { path = "../packages/synapse-dsp-ui" }`
+# 로컬 패키지 경로 매핑 (use dsp_ui; -> packages/synapse-dsp-ui/src/lib.sn 또는 lib.sn)
+dsp_ui = "packages/synapse-dsp-ui"`
+          },
+          {
+            kind: 'table',
+            caption: { ko: '`synapse.toml` 주요 섹션 및 설정 키', en: '`synapse.toml` Schema Reference' },
+            columns: [
+              { label: { ko: '섹션 · 키', en: 'Section & Key' } },
+              { label: { ko: '기본값', en: 'Default' } },
+              { label: { ko: '설명', en: 'Description' } }
+            ],
+            rows: [
+              ['`[package].name`', '`"app"`', { ko: '기본 출력 바이너리 파일명 (`out/<name>.exe` 또는 `out/<name>`)', en: 'Default output binary stem (`out/<name>.exe` or `out/<name>`)' }],
+              ['`[package].entry`', '`"src/main.sn"`', { ko: '`snc build` / `snc run` 인자 생략 시 사용할 기본 진입 파일', en: 'Default entry file when `snc build` / `snc run` is invoked with no path' }],
+              ['`[build].out_dir`', '`"out"`', { ko: '`-o` 플래그 미지정 시 빌드 산출물 출력 디렉터리', en: 'Output directory used when `-o` is omitted' }],
+              ['`[dependencies].<alias>`', '(없음)', { ko: '`use <alias>;` 또는 `use <alias>.<sub>;`의 로컬 패키지 디렉터리 경로 (`<dir>/lib.sn`, `<dir>/src/lib.sn`, `<dir>.sn`)', en: 'Maps `use <alias>;` or `use <alias>.<sub>;` to a local package directory' }]
+            ]
           }
         ]
       },
       {
         id: 'module-imports',
-        title: { ko: '모듈 임포트 (`use`) 및 소스맵 보존', en: 'Module Imports (`use`) & SourceMap Preservation' },
+        title: { ko: '모듈 임포트 (`use`) 해석 우선순위 & 소스맵 보존', en: 'Module Import (`use`) Resolution Order & SourceMap' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '`use std.json;`처럼 `std.*`로 시작하면 표준 라이브러리(`std/json.sn`)를, `use helper;`처럼 일반 식별자는 현재 소스 기준 상대 경로 또는 `packages/` 디렉터리를 탐색합니다. 중복 임포트는 자동으로 1회만 병합되며, 모든 병합 파일에는 `// @sn_file <path>` 마커가 삽입되어 오류 발생 시 원본 파일명과 줄/열 번호를 정확히 표시합니다.',
-              en: '`use std.json;` resolves against `std/json.sn`, while local module names search relative paths and `packages/`. Duplicate imports are deduplicated automatically and stamped with `// @sn_file <path>` markers so compiler diagnostics always point to the exact original file, line, and column.'
+              ko: '`snc`는 소스 파일의 `use` 선언을 다음 4단계 우선순위로 자동 탐색해 중복 없이 1회만 병합합니다. 병합 시 모든 파일 경계에 `// @sn_file <path>` 마커를 삽입하므로 어느 모듈에서 오류가 나든 정확한 원본 파일명과 줄/열 번호를 표시합니다.',
+              en: '`snc` resolves `use` declarations in a deterministic 4-step search order, deduplicating repeated imports and injecting `// @sn_file <path>` markers so diagnostics always point to the exact source file, line, and column.'
             }
+          },
+          {
+            kind: 'list',
+            ordered: true,
+            items: [
+              {
+                lead: { ko: '`synapse.toml` `[dependencies]` 매핑', en: '`synapse.toml` `[dependencies]`' },
+                text: {
+                  ko: '`use dsp_ui;`처럼 `std.*`가 아닌 임포트는 먼저 `synapse.toml`의 `[dependencies]`에서 `<dep>/lib.sn`, `<dep>/src/lib.sn`, `<dep>.sn` 순으로 탐색합니다.',
+                  en: 'Non-`std` imports check `[dependencies]` first (`<dep>/lib.sn`, `<dep>/src/lib.sn`, `<dep>.sn`).'
+                }
+              },
+              {
+                lead: { ko: '진입 파일 기준 상대 경로', en: 'Relative to Entry File Directory' },
+                text: {
+                  ko: '`use helper;` → `<entry_dir>/helper.sn`, `use net.codec;` → `<entry_dir>/net/codec.sn`.',
+                  en: '`use helper;` → `<entry_dir>/helper.sn`, `use net.codec;` → `<entry_dir>/net/codec.sn`.'
+                }
+              },
+              {
+                lead: { ko: '현재 작업 디렉터리(CWD) 기준 경로', en: 'Relative to Current Working Directory' },
+                text: {
+                  ko: '프로젝트 루트 기준 `std/<mod>.sn` 또는 `<mod>.sn`을 탐색합니다.',
+                  en: 'Checks `std/<mod>.sn` or `<mod>.sn` relative to CWD.'
+                }
+              },
+              {
+                lead: { ko: '컴파일러 루트(`std/`) 폴백', en: 'Compiler Root (`std/`) Fallback' },
+                text: {
+                  ko: '`use std.<mod>;`는 실행 중인 `snc` 바이너리 인접 `std/` 폴더에서 표준 라이브러리 57종을 자동 로드합니다.',
+                  en: '`use std.<mod>;` falls back to the `std/` directory installed alongside the `snc` binary.'
+                }
+              }
+            ]
           }
         ]
       },

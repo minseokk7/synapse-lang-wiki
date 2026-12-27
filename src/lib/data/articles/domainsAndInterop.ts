@@ -4,112 +4,107 @@ export const DOMAINS_AND_INTEROP_ARTICLES: readonly WikiArticle[] = [
   {
     slug: 'io-net-json',
     category: 'domains',
-    badge: { ko: '파일 · 네트워크 · JSON', en: 'I/O, Net & JSON' },
+    badge: { ko: '파일 · 네트워크 · HTTPS · JSON', en: 'Files, Net, HTTPS & JSON' },
     title: {
-      ko: '파일 시스템 · HTTP/TLS 네트워킹 · JSON 파싱',
-      en: 'Filesystem, HTTP/TLS Networking & JSON Parsing'
+      ko: '파일 I/O · TCP/HTTPS 네트워킹 · JSON 파싱/직렬화 완전 가이드',
+      en: 'Complete Guide: File I/O, TCP/HTTPS Networking & JSON'
     },
     summary: {
-      ko: '외부 OpenSSL/curl/serde 없이 `std.fs`, `std.net`, `std.tls`, `std.http`, `std.json`만으로 파일 입출력, HTTPS API 클라이언트, REST 서버, 구조화 JSON 직렬화를 구축하는 실전 가이드입니다.',
-      en: 'Build file pipelines, HTTPS clients, REST endpoints, and structured JSON processors using pure `std.fs`, `std.net`, `std.tls`, `std.http`, and `std.json` — with zero OpenSSL or libcurl dependencies.'
+      ko: '외부 OpenSSL/curl/serde 없이 내장 `fs_*` 프리미티브와 `std.path`, `std.env`, `std.net`, `std.https`, `std.json`만으로 파일 입출력, OS 네이티브 HTTPS 요청, TCP 서버, 제로-할당 JSON 파싱·직렬화를 구현하는 실제 컴파일러 검증 가이드입니다.',
+      en: 'Real, compiler-verified guide to file I/O (`fs_*` + `std.path` + `std.env`), TCP sockets (`std.net`), OS-native HTTPS (`std.https`), and streaming JSON (`std.json`) with zero OpenSSL or libcurl.'
     },
     keywords: [
       'io',
-      'fs',
-      'file',
+      'fs_read_bytes',
+      'fs_write_bytes',
+      'path',
+      'env',
       'net',
       'tcp',
       'socket',
-      'http',
       'https',
       'tls',
       'json',
       'server',
       'client',
-      'rest',
       '네트워크'
     ],
     sections: [
       {
         id: 'filesystem-ops',
-        title: { ko: '크로스 플랫폼 파일 & 경로 I/O (std.fs / std.path)', en: 'Cross-Platform File & Path I/O (std.fs / std.path)' },
+        title: { ko: '파일 I/O (`fs_*`) · 경로(`std.path`) · 환경변수(`std.env`)', en: 'File I/O (`fs_*`), Paths (`std.path`) & Environment (`std.env`)' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '`std.fs`는 Windows(Win32 `CreateFileA`)와 Linux/macOS(POSIX `open`/`read`/`write`)의 차이를 숨기는 단일 파일 API를 제공합니다. 모든 파일·디렉터리 작업은 `effects { fs }` 또는 `effects { io, fs }`를 명시해야 하므로, 순수 로직 모듈이 몰래 디스크에 접근하는 것을 컴파일 시점에 차단할 수 있습니다.',
-              en: '`std.fs` unifies Win32 (`CreateFileA`) and POSIX (`open`/`read`/`write`) behind one API. Because file operations require `effects { fs }`, pure domain modules are statically prevented from touching the disk.'
+              ko: '파일 읽기/쓰기는 별도 외부 라이브러리 없이 컴파일러 내장 프리미티브(`fs_read_bytes` → `effects { fs_read }`, `fs_write_bytes`/`fs_mkdir`/`fs_remove`/`fs_rename` → `effects { fs_write }`)로 제공되며, Windows Win32와 Linux/macOS POSIX에서 동일하게 동작합니다. 경로 결합·검증에는 `std.path`, CLI 인자·환경변수 조회에는 `std.env`를 사용합니다.',
+              en: 'File operations use built-in primitives (`fs_read_bytes` requiring `effects { fs_read }`; `fs_write_bytes`/`fs_mkdir`/`fs_remove`/`fs_rename` requiring `effects { fs_write }`) uniformly across Win32 and POSIX. Pair them with `std.path` for path safety and `std.env` for CLI args and environment variables.'
             }
           },
           {
             kind: 'code',
             lang: 'sn',
             filename: 'config_loader.sn',
-            code: `use std.fs;
+            code: `use std.path;
 use std.json;
-use std.str;
 
-pub fn load_port_from_config(path: str) -> i64 effects { fs, mem } {
-  if !fs_exists(path) {
+pub fn load_port_from_file(dir_path: i64) -> i64 effects { fs_read, mem } {
+  let own full_path = mem_alloc(512);
+  let plen = path_join(dir_path, "config.json", full_path, 512);
+  if plen <= 0 || path_is_safe_rel(full_path) == 0 {
     return 8080;
   }
-  let raw = fs_read_text(path);
-  let doc = json_parse(raw);
-  if doc == 0 {
+
+  let own raw = mem_alloc(4096);
+  let n = fs_read_bytes(full_path, raw, 4096);
+  if n <= 0 {
     return 8080;
   }
-  let port = json_get_i64(doc, "port", 8080);
-  json_free(doc);
-  return port;
+  return json_get_i64(raw, n, "port", 8080);
 }`
           }
         ]
       },
       {
         id: 'http-tls-client-server',
-        title: { ko: 'TCP · HTTP/1.1 · OS 네이티브 TLS (std.net / std.http / std.tls)', en: 'TCP, HTTP/1.1 & OS-Native TLS (std.net / std.http / std.tls)' },
+        title: { ko: 'TCP 소켓 (`std.net`) & OS 네이티브 HTTPS (`std.https`)', en: 'TCP Sockets (`std.net`) & OS-Native HTTPS (`std.https`)' },
         blocks: [
           {
-            kind: 'list',
-            items: [
-              {
-                lead: { ko: '0-Dep OS 네이티브 TLS (`std.tls`)', en: 'Zero-Dep OS-Native TLS (`std.tls`)' },
-                text: {
-                  ko: 'Windows에서는 SChannel/WinHTTP, Linux/macOS에서는 시스템 TLS 경로를 직접 바인딩해 OpenSSL 정적 링크 없이도 인증서 검증이 포함된 HTTPS 통신을 수행합니다.',
-                  en: 'Bridges native OS TLS stacks (SChannel/WinHTTP on Windows, system TLS on Unix) for verified HTTPS without bundling OpenSSL.'
-                }
-              },
-              {
-                lead: { ko: '경량 TCP & HTTP 서버 (`std.net`, `std.http`)', en: 'Lightweight TCP & HTTP Server (`std.net`, `std.http`)' },
-                text: {
-                  ko: '리슨 소켓 생성, Keep-Alive 요청 파싱, 헤더·상태 코드 구성, JSON 응답 전송을 단일 정적 바이너리(수십 KB)로 배포할 수 있습니다.',
-                  en: 'Accept sockets, parse HTTP/1.1 requests, build headers and status codes, and serve JSON responses inside a tiny standalone static binary.'
-                }
-              },
-              {
-                lead: { ko: 'Tainted 입력 강제 경계', en: 'Mandatory Tainted Boundary' },
-                text: {
-                  ko: '네트워크에서 수신한 요청 파라미터나 경로는 `Tainted<T>`로 취급해 `std.sanitize` 검증을 거친 뒤 파일 경로·SQL·셸 명령으로 전달하도록 강제합니다(`E81`).',
-                  en: 'Treat incoming network fields as `Tainted<T>` and pass them through `std.sanitize` before touching filesystem paths or commands (`E81`).'
-                }
-              }
+            kind: 'table',
+            columns: [
+              { label: { ko: '모듈', en: 'Module' } },
+              { label: { ko: '핵심 함수 시그니처', en: 'Key Function Signatures' } },
+              { label: { ko: '필수 effects', en: 'Effects' }, align: 'center' }
+            ],
+            rows: [
+              ['`std.net` / `std.net_posix`', '`net_init()`, `net_tcp_connect_ipv4(a,b,c,d,port)`, `net_tcp_listen_ipv4(a,b,c,d,port,backlog)`, `net_tcp_accept(ls)`, `net_send(s,buf,len)`, `net_recv(s,buf,max)`, `net_dns_resolve_ipv4(host,out4)`, `net_close(s)`', '`ffi, mem`'],
+              ['`std.https` / `std.https_posix`', '`https_get(host, path, out_buf, max)`, `https_get_status(host, path, out_status, out_buf, max)`, `https_request(method, host, port, path, body, blen, out, max)`, `https_request_ex(...)`', '`ffi, mem`'],
+              ['`std.json`', '`json_get_i64/f64/bool/str(buf, len, key, ...)`, `json_arr_len/get`, `json_b_ch/key/str/i64/bool/raw`', '`mem`']
             ]
           },
           {
             kind: 'code',
             lang: 'sn',
-            filename: 'health_server.sn',
-            code: `use std.http;
+            filename: 'https_json_client.sn',
+            code: `use std.https;
 use std.json;
 
-pub fn handle_health(req: i64, res: i64) -> i64 effects { io, net, mem } {
-  let own body = json_obj_new();
-  json_obj_set_str(body, "status", "ok");
-  json_obj_set_str(body, "engine", "synapse-aot");
-  let payload = json_stringify(body);
-  http_res_status(res, 200);
-  http_res_header(res, "Content-Type", "application/json");
-  http_res_send(res, payload);
+pub fn fetch_and_build_json() -> i64 effects { io, ffi, mem } {
+  // 1) OS 네이티브 WinHTTP / TLS 로 외부 OpenSSL 없이 HTTPS GET 요청
+  let own resp = mem_alloc(8192);
+  let own st = mem_alloc(8);
+  let n = https_get_status("example.com", "/", st, resp, 8192);
+
+  // 2) std.json 버퍼 빌더로 응답 JSON 직렬화
+  let own out = mem_alloc(512);
+  let mut p = 0;
+  p = json_b_ch(out, p, 512, '{');
+  p = json_b_key(out, p, 512, "status", 0);
+  p = json_b_i64(out, p, 512, mem_get_i64(st, 0));
+  p = json_b_key(out, p, 512, "bytes", 1);
+  p = json_b_i64(out, p, 512, n);
+  p = json_b_ch(out, p, 512, '}');
+  sys_write_buf(out, p);
   return 0;
 }`
           }
@@ -117,22 +112,22 @@ pub fn handle_health(req: i64, res: i64) -> i64 effects { io, net, mem } {
       },
       {
         id: 'structured-json',
-        title: { ko: '스트리밍 JSON 파서 & 직렬화 (std.json)', en: 'Streaming JSON Parser & Serializer (std.json)' },
+        title: { ko: '스트리밍 JSON 파서 & 요청 스코프 Owned Island 결합', en: 'Streaming JSON Parser & Request-Scoped Owned Islands' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '`std.json`은 객체·배열·문자열 이스케이프(`\\uXXXX` 포함)·정수/실수·불리언·`null`을 모두 지원하는 자가 호스팅 JSON 엔진입니다. `snc lsp`, `snc dap`, `snc vm-rpc`, `snc check --json` 등 컴파일러 자체의 JSON-RPC 및 진단 파이프라인이 모두 `std.json` 위에서 동작합니다.',
-              en: '`std.json` supports objects, arrays, string escapes (including `\\uXXXX`), numbers, booleans, and `null`. The compiler’s own `snc lsp`, `snc dap`, `snc vm-rpc`, and `snc check --json` pipelines run directly on `std.json`.'
+              ko: '`std.json`은 DOM 트리를 무겁게 할당하지 않고 바이트 버퍼를 직접 스캔하는 제로-오버헤드 스캐너(`json_find_key_val`, `json_get_slice`, `json_arr_get`)와 경계 안전 빌더(`json_b_*`, `i64::MIN`·제어문자 `\\u00xx` 완전 이스케이프)를 제공합니다. `snc lsp`, `snc dap`, `snc vm-rpc`도 모두 이 기반 위에서 동작합니다.',
+              en: '`std.json` scans raw byte buffers without heavyweight DOM allocation (`json_find_key_val`, `json_get_slice`, `json_arr_get`) and provides bounds-safe builders (`json_b_*`) handling `i64::MIN` and control-char `\\u00xx` escaping. `snc lsp`, `snc dap`, and `snc vm-rpc` run on this exact engine.'
             }
           },
           {
             kind: 'callout',
             tone: 'tip',
-            title: { ko: '요청 스코프 파싱은 Owned Island와 결합하세요', en: 'Pair Request-Scoped Parsing with Owned Islands' },
+            title: { ko: '외부 네트워크 입력은 Tainted 경계로 보호하세요', en: 'Guard External Network Payloads with Tainted' },
             body: {
-              ko: '초당 수만 건의 JSON 페이로드를 처리하는 API 서버에서는 요청마다 Tier 2 Owned Island(`std.island`)를 생성해 임시 노드를 할당하고 응답 완료 시 `island_drop()` 한 번으로 O(1) 일괄 정리하면 힙 단편화를 0으로 유지할 수 있습니다.',
-              en: 'In high-throughput API servers, allocate per-request temporary JSON trees inside a Tier 2 Owned Island (`std.island`) and reclaim everything in O(1) via `island_drop()` upon response completion.'
+              ko: '소켓(`net_recv`)이나 HTTPS 응답에서 추출한 값을 파일 경로(`fs_write_bytes`)나 프로세스(`proc_run`)로 넘길 때는 `std.path`의 `path_is_safe_rel`과 `std.sanitize` 검증을 거쳐 경로 탐색과 명령어 인젝션(`E81`)을 차단하세요.',
+              en: 'Before passing socket (`net_recv`) or HTTPS values into `fs_write_bytes` or `proc_run`, validate relative paths with `path_is_safe_rel` and sanitize untrusted inputs via `std.sanitize` (`E81`).'
             }
           }
         ]
@@ -142,14 +137,14 @@ pub fn handle_health(req: i64, res: i64) -> i64 effects { io, net, mem } {
   {
     slug: 'snn-dsp',
     category: 'domains',
-    badge: { ko: '뉴로모픽 · 오디오 DSP', en: 'Neuromorphic & DSP' },
+    badge: { ko: '뉴로모픽 · MDW · 오디오 DSP', en: 'Neuromorphic, MDW & Audio DSP' },
     title: {
-      ko: '뉴로모픽 SNN & 실시간 48kHz 오디오 DSP',
-      en: 'Neuromorphic SNN & Real-Time 48kHz Audio DSP'
+      ko: '뉴로모픽 SNN · Markdown 가중치(MDW/SNJV) · 48kHz 오디오 DSP',
+      en: 'Neuromorphic SNN, Markdown Weights (MDW/SNJV) & 48kHz Audio DSP'
     },
     summary: {
-      ko: '순수 정수 Q16.16 결정론 기반의 스파이킹 신경망(`std.snn`, `std.snn_deep`), Markdown 가중치 컴파일러(`std.snn_md`)와 `SNJV` 0-Copy 3-채널 하이브리드 추론(`std.snn_jev`), 실시간 48kHz 오디오 DSP(`std.snn_dsp`)를 소개합니다.',
-      en: 'Deterministic Q16.16 spiking neural networks (`std.snn`, `std.snn_deep`), the Markdown Weight compiler (`std.snn_md`) and `SNJV` 0-Copy 3-channel hybrid runtime (`std.snn_jev`), plus real-time 48kHz audio DSP (`std.snn_dsp`).'
+      ko: '순수 정수 Q16.16 결정론 기반의 스파이킹 신경망(`std.snn`, `std.snn_deep`), Markdown 가중치 컴파일러(`std.snn_md`)와 `SNJV` 0-Copy 3-채널 하이브리드 추론(`std.snn_jev`), 실시간 48kHz 오디오 DSP(`std.snn_dsp`) 전체 API를 안내합니다.',
+      en: 'Complete API reference for deterministic Q16.16 SNNs (`std.snn`, `std.snn_deep`), Markdown Weight compiler (`std.snn_md`), `SNJV` 0-Copy 3-channel hybrid runtime (`std.snn_jev`), and 48kHz audio DSP (`std.snn_dsp`).'
     },
     keywords: [
       'snn',
@@ -204,8 +199,8 @@ pub fn handle_health(req: i64, res: i64) -> i64 effects { io, net, mem } {
               },
               {
                 label: { ko: '학습 & 직렬화', en: 'Learning & Format' },
-                value: 'e-prop / SNS2',
-                detail: { ko: 'ALIF · RSNN · 희소 CSR 시냅스 · R-STDP', en: 'ALIF · RSNN · Sparse CSR synapses · R-STDP' },
+                value: 'e-prop / SNJV',
+                detail: { ko: 'ALIF · RSNN · 희소 CSR · Int8 MDW · Ed25519', en: 'ALIF · RSNN · Sparse CSR · Int8 MDW · Ed25519' },
                 accent: 'violet'
               }
             ]
@@ -214,7 +209,7 @@ pub fn handle_health(req: i64, res: i64) -> i64 effects { io, net, mem } {
       },
       {
         id: 'dsp-feature-pipeline',
-        title: { ko: '16채널 무할당 오디오 특징 추출 파이프라인', en: '16-Channel Zero-Alloc Audio Feature Pipeline' },
+        title: { ko: '16채널 무할당 오디오 특징 추출 파이프라인 (`std.snn_dsp`)', en: '16-Channel Zero-Alloc Audio Feature Pipeline (`std.snn_dsp`)' },
         blocks: [
           {
             kind: 'table',
@@ -257,48 +252,32 @@ pub fn process_audio_block(
       {
         id: 'mdw-snjv-hybrid',
         title: {
-          ko: 'Markdown 가중치 컴파일(MDW) & SNJV 0-Copy 3-채널 하이브리드 SNN',
-          en: 'Markdown Weight Compiler (MDW) & SNJV 0-Copy 3-Channel Hybrid SNN'
+          ko: 'Markdown 가중치(MDW) & SNJV 0-Copy API 전체 표 (`std.snn_md` · `std.snn_jev`)',
+          en: 'Markdown Weights (MDW) & SNJV 0-Copy Complete API (`std.snn_md` · `std.snn_jev`)'
         },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '`std.snn_md`와 `std.snn_jev`는 사람이 읽고 Git으로 감사할 수 있는 `.md` 정책 문서를 외부 런타임 없이 곧바로 0-Copy `SNJV` 바이너리로 컴파일·추론하는 System-1 의사결정 스택입니다. 3-채널 하이브리드 아키텍처와 Int8 희소 양자화(`simd_i8_dot_vec`)를 결합해 수십 KB RAM 안에서 0.1 ms 미만의 결정론 추론을 수행합니다.',
-              en: '`std.snn_md` and `std.snn_jev` compile human-auditable `.md` policy documents directly into zero-copy `SNJV` binaries with zero external runtime. Combining a 3-channel hybrid architecture with Int8 sparse quantization (`simd_i8_dot_vec`), decisions execute deterministically in sub-millisecond latency within tens of KB of RAM.'
+              ko: '`std.snn_md`와 `std.snn_jev`는 사람이 읽고 Git으로 감사할 수 있는 `.md` 정책 문서를 외부 런타임 없이 곧바로 0-Copy `SNJV` 바이너리로 컴파일·추론하는 System-1 의사결정 스택입니다. 단일 파일(`snn_md_compile_file`)뿐 아니라 다중 `.md` 볼트(`snn_md_compile_vault_files`), 다중 클래스 분류(`choice` · softmax) 및 순위 점수(`score` · ordinal)를 모두 지원합니다.',
+              en: '`std.snn_md` and `std.snn_jev` compile human-auditable `.md` policy documents into zero-copy `SNJV` binaries with zero external runtime — supporting single files (`snn_md_compile_file`), multi-`.md` vaults (`snn_md_compile_vault_files`), multi-class `choice` (softmax), and ordinal `score` units.'
             }
           },
           {
-            kind: 'list',
-            items: [
-              {
-                lead: { ko: 'Channel A — 희소 Int8 시냅스 + 한국어 부정 스코프', en: 'Channel A — Sparse Int8 Synapses & Negation Scope' },
-                text: {
-                  ko: '오름차순 정렬된 20-bit FNV-1a 버킷과 Int8 시냅스 가중치를 이진 탐색·내적하며, 부정 문맥과 온라인 R-STDP `deltaWeights` 피드백(`jev_apply_feedback`)을 실시간 반영합니다.',
-                  en: 'Evaluates sorted 20-bit FNV-1a buckets with Int8 synaptic weights, negation scoping, and online R-STDP `deltaWeights` feedback (`jev_apply_feedback`).'
-                }
-              },
-              {
-                lead: { ko: 'Channel B — 비선형 수상돌기 분지(Dendritic Coincidence)', en: 'Channel B — Nonlinear Dendritic Coincidence Branches' },
-                text: {
-                  ko: '`all` / `any` / `not_any` 동시 발화 게이트로 단순 선형 가중합이 분리하지 못하는 복합 XOR 규칙을 결정론 Q16.16 연산으로 분리합니다.',
-                  en: 'Separates non-linear XOR patterns that linear weight sums cannot express using `all` / `any` / `not_any` dendritic coincidence gates in integer Q16.16.'
-                }
-              },
-              {
-                lead: { ko: 'Channel C — 0-Eval 16-Opcode 심볼릭 가드 스택 VM', en: 'Channel C — Zero-Eval 16-Opcode Symbolic Guard Stack VM' },
-                text: {
-                  ko: '`hard_true` · `hard_false` · `bias` 정책 규칙을 점프 없는 선형 바이트코드 VM으로 평가하며, `hard_false` 차단 우선권과 Fail-Closed 예외 처리를 강제합니다.',
-                  en: 'Evaluates `hard_true`, `hard_false`, and `bias` rules inside a jump-free stack VM with fail-closed error handling and strict `hard_false` precedence.'
-                }
-              },
-              {
-                lead: { ko: 'Fail-Closed 보안 게이트 & RFC 8032 Ed25519 서명 피닝', en: 'Fail-Closed Security Gate & RFC 8032 Ed25519 Pinning' },
-                text: {
-                  ko: '컴파일 전 숨은 유니코드(Zero-Width/Bidi/Tags), 프롬프트 인젝션, 평문 시크릿을 즉시 차단하고, `.snjv` 96B 서명 트레일러는 상수시간 공개키 피닝으로 무결성을 검증합니다.',
-                  en: 'Blocks hidden Unicode (Zero-Width/Bidi/Tags), prompt injections, and secret leaks before compilation, and enforces constant-time pinned RFC 8032 Ed25519 verification on signed `.snjv` trailers.'
-                }
-              }
+            kind: 'table',
+            columns: [
+              { label: { ko: '함수 시그니처', en: 'Function Signature' } },
+              { label: { ko: '필수 effects', en: 'Effects' }, align: 'center' },
+              { label: { ko: '역할', en: 'Purpose' } }
+            ],
+            rows: [
+              ['`snn_md_security_gate(buf, len) -> i64`', '`mem`', { ko: '숨은 유니코드(`1`)·프롬프트 인젝션(`2`)·평문 시크릿(`3`) 사전 차단 (`0`=안전)', en: 'Pre-compile gate blocking hidden Unicode, prompt injection, and secret leaks (`0`=OK)' }],
+              ['`snn_md_compile_file(in_md, out_snjv) -> i64`', '`fs_read, fs_write, mem`', { ko: '단일 `.md` 정책 문서를 0-Copy `SNJV` 바이너리로 컴파일', en: 'Compile a single `.md` policy file to 0-Copy `SNJV` binary' }],
+              ['`snn_md_compile_vault_files(paths, cnt, out_snjv)`', '`fs_read, fs_write, mem`', { ko: '다중 `.md` 볼트 파일들을 하나의 멀티-유닛 `SNJV` 바이너리로 병합 컴파일', en: 'Compile multiple `.md` vault files into one multi-unit `SNJV` binary' }],
+              ['`jev_load_file_pinned(path, req_sig, pk32)`', '`fs_read, mem`', { ko: '공개키 피닝 RFC 8032 Ed25519 상수시간 서명 검증 후 모델 로드', en: 'Load `SNJV` with constant-time pinned RFC 8032 Ed25519 verification' }],
+              ['`jev_eval_noul_ex(m, uid, text, state, verd, st)`', '`mem`', { ko: 'Channel A(Int8 희소) + B(수상돌기) + C(16-Opcode 심볼릭 가드) 이진 판정', en: 'Evaluate binary unit across Channels A (Int8), B (dendritic), and C (symbolic guard)' }],
+              ['`jev_eval_choice_ex` / `jev_eval_score_ex`', '`mem`', { ko: '멀티-뉴런 `choice`(Q16.16 softmax) 및 `score`(ordinal) 확률 분포 추론', en: 'Multi-neuron `choice` (softmax) and `score` (ordinal) probability inference' }],
+              ['`jev_apply_feedback(m, uid, nid, text, dir)`', '`mem`', { ko: '온라인 R-STDP `deltaWeights` 실시간 가중치 보정', en: 'Online R-STDP `deltaWeights` adaptation' }]
             ]
           },
           {
@@ -362,14 +341,14 @@ snc snn export-md model_card.md`
   {
     slug: 'zero-webview-ui',
     category: 'domains',
-    badge: { ko: 'Zero-WebView UI', en: 'Zero-WebView UI' },
+    badge: { ko: 'Zero-WebView UI · 전체 API', en: 'Zero-WebView UI & Full API' },
     title: {
-      ko: 'Zero-WebView HTML/CSS UI & DSP 커스텀 태그',
-      en: 'Zero-WebView HTML/CSS UI & DSP Custom Tags'
+      ko: 'Zero-WebView HTML/CSS UI & DSP 커스텀 태그 완전 레퍼런스',
+      en: 'Complete Reference: Zero-WebView HTML/CSS UI & DSP Tags'
     },
     summary: {
-      ko: 'Chromium/WebView2 없이 12개 `std/ui_*` 모듈로 HTML/CSS를 직접 파싱·레이아웃·렌더링하고, 코어 수정 없이 `packages/synapse-dsp-ui`로 `<dsp-knob>`, `<dsp-meter>` 등 5종 오디오 위젯을 확장하는 구조를 다룹니다.',
-      en: 'Render HTML/CSS declaratively without Chromium or WebView2 using 12 native `std/ui_*` modules, and extend it cleanly with 5 DSP custom tags in `packages/synapse-dsp-ui` via the OCP tag registry ABI.'
+      ko: 'Chromium/WebView2 없이 12개 `std/ui_*` 모듈로 OS 창 생성 → DOM 마운트 → Flex/Grid 레이아웃 → OpenGL/SW 렌더링 → 입력 이벤트 처리까지 전체 라이프사이클 API와 `packages/synapse-dsp-ui` 5종 커스텀 태그 속성을 총정리합니다.',
+      en: 'Complete lifecycle reference for the 12 native `std/ui_*` modules (window creation, DOM mount, Flex/Grid layout, OpenGL/SW rendering, input events) plus all 5 `packages/synapse-dsp-ui` custom tags and attributes.'
     },
     keywords: [
       'ui',
@@ -377,6 +356,7 @@ snc snn export-md model_card.md`
       'html',
       'css',
       'dom',
+      'ui_dom_mount_str',
       'layout',
       'dsp-knob',
       'dsp-fader',
@@ -389,34 +369,36 @@ snc snn export-md model_card.md`
     sections: [
       {
         id: 'native-ui-pipeline',
-        title: { ko: '웹뷰 0% 네이티브 HTML/CSS 파이프라인', en: '0% WebView Native HTML/CSS Pipeline' },
+        title: { ko: '웹뷰 0% 네이티브 HTML/CSS 12모듈 라이프사이클 & 필수 `effects`', en: '12-Module Lifecycle & Required `effects`' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: 'Synapse UI 엔진은 익숙한 HTML 마크업과 CSS Flex/Grid 스타일 선언을 사용하되, 브라우저 엔진 대신 순수 `.sn` 네이티브 코드로 DOM → Style → Layout → Scene Display List → OpenGL(`std.ui_render_gl`) 또는 소프트웨어 래스터라이저(`std.ui_render_sw`)까지 단일 프로세스에서 직접 실행합니다.',
-              en: 'Instead of shipping a 100 MB+ browser runtime, Synapse parses HTML and CSS Flex/Grid in pure `.sn`, flowing directly from flat arena DOM → Style → Layout → Scene Display List → OpenGL (`std.ui_render_gl`) or headless software rasterizer (`std.ui_render_sw`).'
+              ko: 'Synapse UI 엔진은 브라우저 런타임 없이 순수 `.sn` 네이티브 코드로 DOM → Style → Layout → Scene Display List → OpenGL 3.3(`std.ui_render_gl`) 또는 AVX2 소프트웨어 래스터라이저(`std.ui_render_sw`)까지 직접 실행합니다. **주의**: `ui_window_new`, `ui_renderer_new`, `ui_dom_mount_str`, `ui_dom_free` 등 OS 창·커스텀 태그 vtable을 다루는 함수는 **`effects { ffi, mem }`**을 요구합니다.',
+              en: 'Synapse UI executes HTML/CSS → Flat DOM → Flex/Grid Layout → Scene Display List → OpenGL 3.3 (`std.ui_render_gl`) or AVX2 SW rasterizer (`std.ui_render_sw`) directly in pure `.sn`. **Note**: OS window and custom-tag vtable APIs (`ui_window_new`, `ui_renderer_new`, `ui_dom_mount_str`, `ui_dom_free`) require **`effects { ffi, mem }`**.'
             }
           },
           {
             kind: 'table',
             columns: [
-              { label: { ko: '단계', en: 'Stage' } },
-              { label: { ko: '모듈', en: 'Modules' } },
-              { label: { ko: '책임', en: 'Responsibility' } }
+              { label: { ko: '단계', en: 'Lifecycle Step' } },
+              { label: { ko: '핵심 함수 시그니처', en: 'Core API Signatures' } },
+              { label: { ko: '필수 effects', en: 'Effects' }, align: 'center' }
             ],
             rows: [
-              ['1. Markup & CSS', 'std.ui_html · std.ui_css · std.ui_theme', { ko: 'HTML/커스텀 태그 파싱, CSS 규칙 매칭, 디자인 토큰', en: 'HTML/custom tag parsing, CSS matching, design tokens' }],
-              ['2. DOM & Layout', 'std.ui_dom · std.ui_layout · std.ui_math', { ko: '플랫 DOM 트리, 커스텀 태그 ABI, Flex/Grid 계산', en: 'Flat DOM tree, tag registry ABI, Flex/Grid solver' }],
-              ['3. Scene & Text', 'std.ui_scene · std.ui_text', { ko: '2D 벡터 디스플레이 리스트(호/곡선/클립), 글리프 아틀라스', en: '2D vector display list (arcs/curves/clips) & text shaping' }],
-              ['4. Backend & Input', 'std.ui_render_gl · std.ui_render_sw · std.ui_window · std.ui_input', { ko: 'OpenGL/SW 출력, HiDPI OS 윈도우, 히트테스트/포커스', en: 'OpenGL/SW backends, HiDPI windows, hit-testing & focus' }]
+              ['1. 창 & 렌더러', '`ui_window_new(title, w, h)` / `ui_window_new_headless(w, h)` · `ui_renderer_new(win, prefer_gpu)`', '`ffi, mem` (`headless`: `mem`)'],
+              ['2. 테마 · 폰트 · 씬', '`ui_theme_dark()` · `ui_font_atlas_new(scale)` · `ui_scene_new(cap)` · `ui_dom_new(th, fa)`', '`mem`'],
+              ['3. 태그 등록 & 마운트', '`dsp_ui_register_all(dom)` · `dsp_ui_bind_ring(dom, key, ring)` · `ui_dom_mount_str(dom, html, len, css, clen)`', '`ffi, mem` (`register`/`bind`: `mem`)'],
+              ['4. 프레임 루프', '`ui_window_poll(win)` · `ui_dom_layout(dom, w, h)` · `ui_dom_paint(dom, sc)` · `ui_renderer_present(ren, sc, fa)`', '`ffi, mem`'],
+              ['5. 상태 바인딩', '`ui_dom_set_state_milli(dom, key, val)` · `ui_dom_get_state_milli(dom, key)` · `ui_dom_get_rect_by_id(dom, id, rect)`', '`mem`'],
+              ['6. 정리 (해제)', '`ui_dom_free(dom)` · `ui_renderer_free(ren)` · `ui_window_destroy(win)` · `ui_scene_free(sc)`', '`ffi, mem` (`scene`: `mem`)']
             ]
           }
         ]
       },
       {
         id: 'dsp-custom-tags',
-        title: { ko: '독립 라이브러리: packages/synapse-dsp-ui (OCP 확장)', en: 'Independent Package: packages/synapse-dsp-ui (OCP)' },
+        title: { ko: '독립 패키지: `packages/synapse-dsp-ui` 5종 커스텀 태그 & 속성 표', en: 'External Package: `packages/synapse-dsp-ui` 5 Custom Tags & Attributes' },
         blocks: [
           {
             kind: 'paragraph',
@@ -424,6 +406,21 @@ snc snn export-md model_card.md`
               ko: '오디오 DSP 전용 커스텀 태그는 코어 `std/ui_*`에 하드코딩하지 않고 독립 패키지 `packages/synapse-dsp-ui`에서 `ui_dom_register_tag()` vtable ABI로 등록합니다. 오디오 스레드의 락프리 링버퍼(`std.ring`)를 `dsp_ui_bind_ring()`으로 태그에 직접 연결해 60–120fps 미터·오실로스코프를 락 경합 없이 렌더링합니다.',
               en: 'DSP custom tags live outside core `std/ui_*` in `packages/synapse-dsp-ui` and register via `ui_dom_register_tag()` (OCP). Bind a lock-free `std.ring` ring buffer with `dsp_ui_bind_ring()` to drive 60–120fps meters and scopes with zero audio-thread lock contention.'
             }
+          },
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '커스텀 태그', en: 'Custom Tag' } },
+              { label: { ko: '주요 HTML 속성', en: 'Supported Attributes' } },
+              { label: { ko: '동작 및 바인딩', en: 'Behavior & Binding' } }
+            ],
+            rows: [
+              ['`<dsp-knob />`', '`label`, `bind:value`, `min`, `max`, `unit`, `step`', { ko: '회전식 로터리 노브(마우스 드래그 · milli 단위 양방향 DOM 상태 바인딩)', en: 'Rotary dial with vertical drag & two-way milli-unit DOM state binding' }],
+              ['`<dsp-fader />`', '`label`, `bind:value`, `min`, `max`, `unit`', { ko: '수직/채널 스트립 페이더 슬라이더 (dB 눈금 및 정밀 드래그)', en: 'Channel-strip linear fader with dB scale & fine drag' }],
+              ['`<dsp-meter />`', '`label`, `source` (`ring` 키)', { ko: '`dsp_meter_pack(l_milli, r_milli)` 락프리 링버퍼 기반 스테레오 피크/RMS 미터', en: 'Lock-free stereo peak/RMS meter driven by `dsp_meter_pack(l_milli, r_milli)`' }],
+              ['`<dsp-scope />`', '`label`, `source` (`ring` 키), `class`', { ko: '실시간 PCM/스파이크 파형 오실로스코프 (폴리라인 벡터 렌더링)', en: 'Real-time PCM/spike waveform oscilloscope via vector polylines' }],
+              ['`<dsp-eq />`', '`label`, `bind:freq`, `bind:gain`, `bind:q`, `class`', { ko: '파라메트릭 EQ 주파수 응답 곡선 및 인터랙티브 제어점', en: 'Parametric EQ frequency response curve with interactive handles' }]
+            ]
           },
           {
             kind: 'code',
@@ -444,7 +441,11 @@ dsp_ui = "packages/synapse-dsp-ui"`
             kind: 'code',
             lang: 'sn',
             filename: 'dsp_ui_mount.sn',
-            code: `use std.ui_dom;
+            code: `use std.ring;
+use std.ui_theme;
+use std.ui_text;
+use std.ui_scene;
+use std.ui_dom;
 use dsp_ui;
 
 // ui_dom_mount_str 는 커스텀 태그 vtable 콜백을 실행하므로 effects { ffi, mem } 필요
@@ -452,8 +453,9 @@ pub fn setup_console(dom: i64, meter_ring: i64) -> i64 effects { ffi, mem } {
   // 5종 커스텀 태그 일괄 등록: <dsp-knob>, <dsp-fader>, <dsp-meter>, <dsp-scope>, <dsp-eq>
   dsp_ui_register_all(dom);
   dsp_ui_bind_ring(dom, "master_meter", meter_ring);
+  ui_dom_set_state_milli(dom, "drive", 650);
 
-  let markup = "<div class='rack'><dsp-knob label='DRIVE' value='0.65' /><dsp-meter source='master_meter' /></div>";
+  let markup = "<div class=\\"flex flex-row gap-4 p-4\\"><dsp-knob label=\\"DRIVE\\" bind:value=\\"drive\\" min=\\"0\\" max=\\"100\\" /><dsp-meter label=\\"OUT\\" source=\\"master_meter\\" /></div>";
   return ui_dom_mount_str(dom, markup, ui_cstr_len(markup), 0, 0);
 }`
           },
@@ -478,16 +480,21 @@ pub fn setup_console(dom: i64, meter_ring: i64) -> i64 effects { ffi, mem } {
     category: 'domains',
     badge: { ko: 'C · Rust · C++ · Tauri · WASM', en: 'C, Rust, C++, Tauri & WASM' },
     title: {
-      ko: 'FFI 상호운용 & 자동 바인딩 (cimport / rsimport / cppimport / bindgen)',
-      en: 'FFI Interop & Auto-Bindgen (cimport / rsimport / cppimport / bindgen)'
+      ko: 'FFI 상호운용 · extern "C" · DLL/SO · 자동 바인딩 생성기',
+      en: 'FFI Interop, extern "C", DLL/SO & Auto-Bindgen Generators'
     },
     summary: {
-      ko: '기존 C/C++/Rust 라이브러리, Windows DLL / Linux `.so`, Tauri v2 데스크톱 커맨드, WebAssembly JS/WIT 모듈과 Synapse 코드를 매끄럽게 연결하는 양방향 FFI 가이드입니다.',
-      en: 'Connect Synapse cleanly with existing C/C++/Rust libraries, Windows DLLs / Linux `.so`, Tauri v2 commands, and WebAssembly JS/WIT hosts using built-in FFI generators.'
+      ko: '실제 컴파일러 문법에 맞춘 정적 IAT/PLT `extern "C" from "..."` 선언, 가변인자(`...`), 동적 `dll_open`/`dll_call0..12`, C 구조체 레지스터 패킹(`pack_u8_4`/`pack_u32_2`), 그리고 4종 자동 바인딩 생성기를 상세히 안내합니다.',
+      en: 'Compiler-exact reference for static IAT/PLT `extern "C" from "..."` imports, C variadics (`...`), dynamic `dll_open`/`dll_call0..12`, C by-value struct packing (`pack_u8_4`/`pack_u32_2`), and 4 auto-bindgen generators.'
     },
     keywords: [
       'ffi',
       'extern',
+      'dll_open',
+      'dll_sym',
+      'dll_call',
+      'pack_u8_4',
+      'pack_u32_2',
       'cimport',
       'rsimport',
       'cppimport',
@@ -503,26 +510,34 @@ pub fn setup_console(dom: i64, meter_ring: i64) -> i64 effects { ffi, mem } {
     sections: [
       {
         id: 'extern-c-and-dll',
-        title: { ko: 'extern "C" 선언과 동적 라이브러리 내보내기', en: 'extern "C" Declarations & Shared Library Exports' },
+        title: { ko: '정적 `extern "C" from "..."` & 동적 `dll_call*` 실제 문법', en: 'Static `extern "C" from "..."` & Dynamic `dll_call*` Syntax' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: 'Synapse는 Windows x64 ABI와 System V AMD64/AArch64 C ABI를 네이티브로 방출합니다. 외부 C 심볼은 `extern "C"`로 선언해 AOT 바이너리와 프로덕션 `--vm` 인터프리터 모두에서 호출할 수 있으며, 반대로 Synapse 함수를 `--target native-dll`(`.dll`) 또는 `--target elf64-so`(`.so`)로 컴파일해 Python/Rust/C++에서 즉시 불러올 수 있습니다.',
-              en: 'Synapse emits native Windows x64, System V AMD64, and AArch64 C ABIs. Declare external C functions via `extern "C"` (callable from both AOT and production `--vm`), or compile Synapse modules to `.dll` (`--target native-dll`) / `.so` (`--target elf64-so`) for Python, Rust, or C++ callers.'
+              ko: 'Synapse는 정적 IAT/PLT 임포트(`extern "C" from "dll_or_so" { fn alias(...) -> T as "RealSymbol"; }`)와 런타임 동적 로딩(`dll_open`, `dll_sym`, `dll_call0..12`, `dll_call_f64_1..4`)을 모두 지원하며, 호출 시 `effects { ffi }`가 필수입니다. C의 4B/8B 값 전달 구조체(예: RGBA Color, Vec2f)는 `pack_u8_4(r, g, b, a)` 및 `pack_u32_2(lo, hi)` 내장 함수로 레지스터에 직접 패킹해 전달합니다.',
+              en: 'Synapse supports both static IAT/PLT imports (`extern "C" from "lib" { fn alias(...) -> T as "RealSymbol"; }`) and dynamic loading (`dll_open`, `dll_sym`, `dll_call0..12`, `dll_call_f64_1..4`), all gated by `effects { ffi }`. Pack small by-value C structs (RGBA, Vec2f) directly into registers via `pack_u8_4` and `pack_u32_2`.'
             }
           },
           {
             kind: 'code',
             lang: 'sn',
             filename: 'ffi_audio_bridge.sn',
-            code: `extern "C" {
-  fn kernel32_GetTickCount64() -> i64;
+            code: `#[cfg(target_os = "windows")]
+extern "C" from "kernel32.dll" {
+  fn get_tick_ms() -> i64 as "GetTickCount64";
 }
 
-// DLL / .so 로 내보낼 안정적 C ABI 엔트리포인트
-pub extern "C" fn sn_gain_q16(sample: i64, gain_q16: i64) -> i64 effects { pure } {
-  return (sample * gain_q16) >> 16;
+// --target native-dll (.dll) 또는 --target elf64-so (.so) 로 내보낼 C ABI 함수
+pub fn sn_gain_q16(sample: i64, gain_q16: i64) -> i64 effects { pure } {
+  return sar(sample * gain_q16, 16);
+}
+
+pub fn call_host_and_pack() -> i64 effects { io, ffi } {
+  let rgba = pack_u8_4(255, 90, 0, 255); // 4B C struct by-value 레지스터 패킹
+  let t = get_tick_ms();
+  print_i64(t);
+  return unpack_lo32(rgba);
 }`
           }
         ]
@@ -548,11 +563,13 @@ pub extern "C" fn sn_gain_q16(sample: i64, gain_q16: i64) -> i64 effects { pure 
           {
             kind: 'code',
             lang: 'powershell',
-            filename: 'FFI & WASM Bindgen CLI',
-            code: `# C 헤더에서 Synapse 바인딩 자동 생성
-snc cimport third_party\\sqlite3.h -o src\\bindings\\sqlite3.sn
+            filename: 'FFI & Shared Library Build CLI',
+            code: `# Windows DLL / Linux .so 공유 라이브러리 직접 생성
+snc build src\\dsp_lib.sn --release --dll -o dist\\dsp_lib.dll
+snc build src\\dsp_lib.sn --release --target elf64-so -o dist\\libdsp.so
 
-# Rust 크레이트를 패닉 안전 FFI 래퍼로 가져오기
+# C/Rust 헤더에서 Synapse 바인딩 자동 생성
+snc cimport third_party\\sqlite3.h -o src\\bindings\\sqlite3.sn
 snc rsimport crates\\dsp_core\\src\\lib.rs -o src\\bindings\\dsp_core.sn
 
 # WebAssembly 1.0 + WIT/JS 글루 동시 출력
@@ -567,12 +584,12 @@ snc build src\\kernel.sn --target wasm --wit -o dist\\kernel.wasm`
     category: 'domains',
     badge: { ko: '패키지 · Ed25519 공급망', en: 'Packages & Ed25519' },
     title: {
-      ko: '패키지 관리 · syn.lock · 0-Dep Ed25519 공급망 서명',
-      en: 'Package Management, syn.lock & 0-Dep Ed25519 Signing'
+      ko: '패키지 관리 · sn.lock · 0-Dep Ed25519 공급망 서명',
+      en: 'Package Management, sn.lock & 0-Dep Ed25519 Signing'
     },
     summary: {
-      ko: '중앙 레지스트리 배포(`snc pkg publish`), SemVer 의존성 해결, 결정론 락파일, 그리고 외부 암호화 라이브러리 0%의 순수 `.sn` RFC 8032 Ed25519 서명·검증 워크플로를 안내합니다.',
-      en: 'Publish packages with `snc pkg`, resolve SemVer graphs deterministically, and enforce supply-chain integrity with pure `.sn` RFC 8032 Ed25519 signing and SHA-256 verification.'
+      ko: '`snc pkg` 전체 서브커맨드, `synapse.toml` 로컬/원격 의존성 해석, 결정론 락파일, 그리고 외부 암호화 라이브러리 0%의 순수 `.sn` RFC 8032 Ed25519 서명·검증 워크플로를 안내합니다.',
+      en: 'Complete guide to `snc pkg` commands, `synapse.toml` dependency resolution, deterministic lockfiles, and pure `.sn` RFC 8032 Ed25519 signing/verification with zero crypto library dependencies.'
     },
     keywords: [
       'pkg',
@@ -590,9 +607,24 @@ snc build src\\kernel.sn --target wasm --wit -o dist\\kernel.wasm`
     ],
     sections: [
       {
-        id: 'pkg-workflow',
-        title: { ko: '패키지 설치 · 잠금 · 배포 워크플로', en: 'Install, Lock & Publish Workflow' },
+        id: 'pkg-commands-table',
+        title: { ko: '`snc pkg` 전체 서브커맨드 표 & 로컬 의존성 구성', en: 'Complete `snc pkg` Subcommands & Local Dependency Setup' },
         blocks: [
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '명령어', en: 'Command' } },
+              { label: { ko: '역할', en: 'Description' } }
+            ],
+            rows: [
+              ['`snc pkg search <query>`', { ko: '중앙 레지스트리에서 패키지 검색', en: 'Search packages in the registry' }],
+              ['`snc pkg install <name>`', { ko: '패키지 다운로드 + SHA-256 & Ed25519 서명 검증 후 설치', en: 'Download and install with SHA-256 + Ed25519 verification' }],
+              ['`snc pkg lock`', { ko: '현재 프로젝트 의존성 해시를 `sn.lock`에 고정', en: 'Pin resolved dependency hashes into `sn.lock`' }],
+              ['`snc pkg publish`', { ko: '패키지 아카이브 생성·서명 후 레지스트리 배포', en: 'Archive, sign, and publish package to registry' }],
+              ['`snc pkg keygen -o <path>`', { ko: '0-Dep RFC 8032 Ed25519 키쌍(`.ed25519`, `.pub`) 생성', en: 'Generate a 0-Dep RFC 8032 Ed25519 keypair' }],
+              ['`snc pkg sign-pk <file> --key <sk>` / `verify-pk <file> --pub <pk>`', { ko: '아카이브/바이너리 오프라인 서명 및 공개키 무결성 검증', en: 'Sign and offline-verify package artifacts with Ed25519' }]
+            ]
+          },
           {
             kind: 'code',
             lang: 'powershell',

@@ -3,8 +3,11 @@ import { dirname, join, resolve } from 'node:path';
 import { HUB_ROUTES_META } from '../src/lib/config/routes';
 import { RELEASE_ASSETS, SITE_CONFIG, TOP_NAV_ITEMS } from '../src/lib/config/site';
 import { WIKI_ARTICLES } from '../src/lib/data/articles';
+import { ERROR_CODES } from '../src/lib/data/errors';
 import { EXAMPLE_SHOWCASES } from '../src/lib/data/examples';
 import { PLAYGROUND_PRESETS } from '../src/lib/data/playgroundPresets';
+import { STD_MODULES } from '../src/lib/data/stdlib';
+import { STD_MODULE_API_DETAILS } from '../src/lib/data/stdlibSignatures';
 import type { ContentBlock, WikiArticle } from '../src/lib/types/wiki';
 
 interface PrerenderTarget {
@@ -87,6 +90,20 @@ function extractParagraphSnippets(blocks: readonly ContentBlock[]): string {
     } else if (b.kind === 'code') {
       const snippet = b.code.length > 900 ? `${b.code.slice(0, 900)}\n...` : b.code;
       out.push(`<pre><code>${escapeHtmlText(snippet)}</code></pre>`);
+    } else if (b.kind === 'stdCatalog') {
+      const rows = STD_MODULES.map((mod) => {
+        const detail = STD_MODULE_API_DETAILS[mod.name];
+        const eff = detail && detail.effects.length > 0 ? `effects { ${detail.effects.join(', ')} }` : 'effects { pure }';
+        const cnt = detail ? detail.signatures.length : mod.apis.length;
+        return `<tr><td><code>${escapeHtmlText(mod.name)}</code></td><td>${escapeHtmlText(eff)} (${cnt} fns)</td><td>${escapeHtmlText(mod.summary.ko)} — ${escapeHtmlText(mod.summary.en)}</td></tr>`;
+      }).join('');
+      out.push(`<table><thead><tr><th>Module</th><th>Effects / APIs</th><th>Summary</th></tr></thead><tbody>${rows}</tbody></table>`);
+    } else if (b.kind === 'errorTable') {
+      const rows = ERROR_CODES.map(
+        (err) =>
+          `<tr><td><code>${escapeHtmlText(err.code)}</code></td><td><code>${escapeHtmlText(err.diagnosticId)}</code></td><td>${escapeHtmlText(err.summary.ko)} — ${escapeHtmlText(err.fix.ko)}</td></tr>`
+      ).join('');
+      out.push(`<table><thead><tr><th>Code</th><th>Diagnostic</th><th>Summary &amp; Fix</th></tr></thead><tbody>${rows}</tbody></table>`);
     }
   }
   return out.join('');
