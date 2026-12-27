@@ -49,7 +49,7 @@
           style={`width: ${progressPct}%`}
         ></div>
       </div>
-      <div class="tabular mt-1.5 font-mono text-[10px] text-white/50">
+      <div class="tabular mt-1.5 text-[11px] text-[var(--muted)]">
         {completedCount} / {totalCount} {wikiStore.locale === 'ko' ? '장 완료' : 'chapters done'}
       </div>
     </div>
@@ -67,10 +67,10 @@
                 <a
                   href={`/learn/${row.ch.slug}`}
                   class={[
-                    'dsp-btn flex items-start justify-between gap-2 border-l-2 py-1.5 pl-2.5 pr-2 text-[0.8rem] leading-snug no-underline',
+                    'dsp-btn flex items-start justify-between gap-2 border-l-2 py-1.5 pl-2.5 pr-2 text-[0.84rem] leading-snug no-underline',
                     row.active
-                      ? 'border-[var(--accent)] bg-white/[0.06] font-semibold text-white/95'
-                      : 'border-transparent text-white/62 hover:bg-white/[0.035] hover:text-white/92'
+                      ? 'border-[var(--accent)] bg-white/[0.06] font-semibold text-white'
+                      : 'border-transparent text-[var(--ink-secondary)] hover:bg-white/[0.035] hover:text-white'
                   ]}
                   aria-current={row.active ? 'page' : undefined}
                   onclick={(e) => {

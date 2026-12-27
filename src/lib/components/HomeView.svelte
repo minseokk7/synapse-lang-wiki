@@ -440,7 +440,7 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
               <span class="font-mono text-[11px] text-white/45">{activeDemo.filename}</span>
             </div>
 
-            <pre class="m-0 overflow-x-auto bg-[var(--bg-code)] px-4 py-4 font-mono text-[0.8rem] leading-[1.65] text-white/90"><code>{@html highlightedDemo}</code></pre>
+            <pre class="m-0 overflow-x-auto bg-[var(--bg-code)] px-4 py-4 font-mono text-[0.86rem] leading-[1.7] text-[#f0f0f6]"><code>{@html highlightedDemo}</code></pre>
 
             <div class="space-y-1.5 border-t border-white/[0.08] bg-[#111114] px-4 py-3 font-mono text-[11px]">
               <div class="flex items-center justify-between gap-2 text-white/60">
@@ -508,14 +508,14 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
               <h3 class="m-0 text-lg font-semibold tracking-tight text-white/95">
                 {t(pillar.title, wikiStore.locale)}
               </h3>
-              <p class="m-0 text-[0.9rem] leading-[1.7] text-[var(--ink-secondary)]">
+              <p class="m-0 text-[0.94rem] leading-[1.76] text-[var(--ink-body)]">
                 {@html renderInlineProse(t(pillar.desc, wikiStore.locale))}
               </p>
             </div>
             <div class="mt-5 border-t border-white/[0.07] pt-3.5">
               <a
                 href={`/docs/${pillar.docSlug}`}
-                class="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--accent-text)] no-underline hover:underline"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] no-underline hover:underline"
                 onclick={(e) => {
                   e.preventDefault();
                   wikiStore.navigate(pillar.docSlug);
@@ -628,14 +628,14 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
           >
             <div class="space-y-2">
               <div class="font-mono text-[11px] text-[var(--accent-text)]">{item.stack}</div>
-              <h3 class="m-0 text-sm font-semibold text-white/95 group-hover:text-white">
+              <h3 class="m-0 text-[0.95rem] font-semibold text-white group-hover:text-white">
                 {t(item.title, wikiStore.locale)}
               </h3>
-              <p class="m-0 text-xs leading-relaxed text-white/60">
+              <p class="m-0 text-[0.84rem] leading-[1.68] text-[var(--ink-secondary)]">
                 {@html renderInlineProse(t(item.desc, wikiStore.locale))}
               </p>
             </div>
-            <div class="mt-4 font-mono text-[11px] text-white/45 group-hover:text-[var(--accent-text)]">
+            <div class="mt-4 text-xs font-medium text-[var(--muted)] group-hover:text-[var(--accent-text)]">
               {wikiStore.locale === 'ko' ? '자세히 보기 →' : 'Learn more →'}
             </div>
           </a>

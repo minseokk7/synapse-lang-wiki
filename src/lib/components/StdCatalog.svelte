@@ -218,26 +218,26 @@
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="dsp-btn rounded border border-white/12 bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-white/70 hover:border-white/25 hover:text-white"
+          class="dsp-btn rounded border border-white/12 bg-white/[0.03] px-2.5 py-1 text-xs text-white/80 hover:border-white/25 hover:text-white"
           onclick={() => setAllExpanded(true)}
         >
           {wikiStore.locale === 'ko' ? '전체 API 펼치기' : 'Expand All'}
         </button>
         <button
           type="button"
-          class="dsp-btn rounded border border-white/12 bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-white/70 hover:border-white/25 hover:text-white"
+          class="dsp-btn rounded border border-white/12 bg-white/[0.03] px-2.5 py-1 text-xs text-white/80 hover:border-white/25 hover:text-white"
           onclick={() => setAllExpanded(false)}
         >
           {wikiStore.locale === 'ko' ? '모두 접기' : 'Collapse All'}
         </button>
-        <span class="tabular font-mono text-[11px] text-white/50">
-          {t(UI_LABELS.totalModules, wikiStore.locale)}: <strong class="text-white/90">{filteredModules.length}</strong> / {ALL_CATALOG_MODULES.length}
-          · <strong class="text-[var(--accent-text)]">{totalPublicFns}</strong> fns
+        <span class="tabular text-xs text-[var(--muted)]">
+          {t(UI_LABELS.totalModules, wikiStore.locale)}: <strong class="text-white">{filteredModules.length}</strong> / {ALL_CATALOG_MODULES.length}
+          · <strong class="font-mono text-[var(--accent-text)]">{totalPublicFns}</strong> fns
         </span>
       </div>
     </div>
 
-    <div class="rounded border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px] leading-relaxed text-white/65">
+    <div class="rounded border border-white/10 bg-white/[0.025] px-3.5 py-2.5 text-xs leading-[1.68] text-[var(--ink-secondary)]">
       {wikiStore.locale === 'ko'
         ? '각 모듈 카드를 펼치면 실제 .sn 소스에서 추출한 메모리 레이아웃 노트, 전체 pub fn 시그니처, 함수별 설명·반환 규약, 필수 effects { ... }를 확인할 수 있습니다. 카드 우측 # 버튼으로 모듈 딥링크를 복사할 수 있습니다.'
         : 'Expand any module card to view ground-truth memory layout notes, every pub fn signature, function behavior/return contracts, and required effects { ... } extracted directly from the .sn sources. Use # to copy a direct module anchor link.'}
@@ -276,13 +276,13 @@
             </span>
           </div>
 
-          <p class="mt-1 mb-0 text-xs leading-relaxed text-white/65">
+          <p class="mt-1.5 mb-0 text-[0.84rem] leading-[1.66] text-[var(--ink-secondary)]">
             {t(row.mod.summary, wikiStore.locale)}
           </p>
 
           <!-- Required Effects & Function Count Strip -->
-          <div class="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-            <span class="rounded border border-white/12 bg-white/[0.04] px-1.5 py-0.5 text-white/75">
+          <div class="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+            <span class="rounded border border-white/12 bg-white/[0.04] px-1.5 py-0.5 text-white/80">
               {row.detail.functions.length} pub fns
             </span>
             {#if row.detail.effects.length > 0}
@@ -290,14 +290,14 @@
                 effects &#123; {row.detail.effects.join(', ')} &#125;
               </span>
             {/if}
-            <span class="text-white/35">{row.mod.file}</span>
+            <span class="text-[var(--muted)]">{row.mod.file}</span>
           </div>
         </div>
 
         <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5">
           <button
             type="button"
-            class="dsp-btn rounded border border-white/12 bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-white/80 hover:border-white/25 hover:text-white"
+            class="dsp-btn rounded border border-white/12 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-white/85 hover:border-white/25 hover:text-white"
             aria-expanded={row.open}
             onclick={() => toggleModule(row.mod.name)}
           >
@@ -312,7 +312,7 @@
 
           <button
             type="button"
-            class="dsp-btn rounded border border-white/10 bg-transparent px-2 py-1 font-mono text-[10px] text-white/55 hover:border-white/20 hover:text-white/90"
+            class="dsp-btn rounded border border-white/10 bg-transparent px-2.5 py-1 font-mono text-[11px] text-[var(--muted)] hover:border-white/20 hover:text-white"
             onclick={() => void copyText(`use:${row.mod.name}`, `use ${row.mod.name};`)}
           >
             {copiedKey === `use:${row.mod.name}`
@@ -326,18 +326,18 @@
         {#if row.open}
           <div class="mt-2.5 space-y-2">
             {#if row.detail.headerNotes.length > 0}
-              <div class="rounded-md border border-white/10 bg-white/[0.02] px-2.5 py-2 text-[11px] leading-relaxed text-white/70">
+              <div class="rounded-md border border-white/10 bg-white/[0.025] px-3 py-2.5 text-xs leading-[1.68] text-[var(--ink-secondary)]">
                 {#each row.detail.headerNotes as note, ni (`${row.mod.name}-note-${ni}`)}
-                  <div class={ni > 0 ? 'mt-0.5 text-white/55' : 'font-medium text-white/80'}>
+                  <div class={ni > 0 ? 'mt-0.5 text-[var(--muted)]' : 'font-medium text-white'}>
                     {note}
                   </div>
                 {/each}
               </div>
             {/if}
 
-            <div class="max-h-96 overflow-y-auto rounded-md border border-white/10 bg-[var(--bg-code)] p-2.5">
+            <div class="max-h-96 overflow-y-auto rounded-md border border-white/10 bg-[var(--bg-code)] p-3">
               {#if row.visibleFunctions.length === 0}
-                <div class="font-mono text-[11px] text-white/45">
+                <div class="text-xs text-[var(--muted)]">
                   {wikiStore.locale === 'ko' ? '공개 함수 시그니처 없음' : 'No public function signatures'}
                 </div>
               {:else}
@@ -345,29 +345,29 @@
                   {#each row.visibleFunctions as fn, idx (`${row.mod.name}-${fn.name}-${idx}`)}
                     <li
                       class={[
-                        'rounded border px-2 py-1.5',
+                        'rounded border px-2.5 py-2',
                         normalizedQuery.length >= 2 &&
                         (fn.signature.toLowerCase().includes(normalizedQuery) ||
                           fn.doc.toLowerCase().includes(normalizedQuery))
                           ? 'border-[var(--accent-border)] bg-[var(--accent-tint)]'
-                          : 'border-white/[0.06] bg-white/[0.015]'
+                          : 'border-white/[0.07] bg-white/[0.02]'
                       ]}
                     >
                       <div class="flex items-start justify-between gap-2">
-                        <code class="break-all font-mono text-[11px] leading-relaxed text-white/90">
+                        <code class="break-all font-mono text-xs leading-relaxed text-[#f2f2f8]">
                           {fn.signature}
                         </code>
                         <button
                           type="button"
                           title={wikiStore.locale === 'ko' ? '시그니처 복사' : 'Copy signature'}
-                          class="shrink-0 rounded border border-white/10 px-1.5 py-0.5 font-mono text-[9px] text-white/45 hover:border-white/25 hover:text-white/85"
+                          class="shrink-0 rounded border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted)] hover:border-white/25 hover:text-white"
                           onclick={() => void copyText(`fn:${row.mod.name}:${fn.name}`, fn.signature)}
                         >
                           {copiedKey === `fn:${row.mod.name}:${fn.name}` ? '✓' : 'copy'}
                         </button>
                       </div>
                       {#if fn.doc}
-                        <p class="mt-1 mb-0 text-[11px] leading-relaxed text-white/60">
+                        <p class="mt-1 mb-0 text-xs leading-[1.65] text-[var(--ink-secondary)]">
                           {fn.doc}
                         </p>
                       {/if}

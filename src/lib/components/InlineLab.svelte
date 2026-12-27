@@ -172,27 +172,27 @@
     </div>
 
     {#if alreadyPassed || checkStatus === 'pass'}
-      <span class="rounded border border-emerald-400/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+      <span class="rounded border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
         ✓ {wikiStore.locale === 'ko' ? '실습 통과' : 'PASSED'}
       </span>
     {/if}
   </div>
 
   <!-- Prompt -->
-  <div class="border-b border-white/[0.07] px-4 py-3 text-xs leading-relaxed text-white/75">
+  <div class="border-b border-white/[0.07] px-4 py-3.5 text-[0.9rem] leading-[1.72] text-[var(--ink-body)]">
     {@html renderInlineProse(t(lab.prompt, wikiStore.locale))}
   </div>
 
   {#if lab.runtimeScope === 'browser'}
     <!-- Interactive Browser WASM Editor -->
-    <div class="p-3.5">
-      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span class="font-mono text-[11px] text-white/50">{lab.filename}</span>
+    <div class="p-4">
+      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono text-xs text-[var(--muted)]">{lab.filename}</span>
         <div class="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             disabled={running}
-            class="dsp-btn rounded bg-[var(--accent)] px-3 py-1 font-mono text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            class="dsp-btn rounded bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
             onclick={() => void runLab('run')}
           >
             {running
@@ -206,14 +206,14 @@
           <button
             type="button"
             disabled={running}
-            class="dsp-btn rounded border border-white/12 bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-white/80 hover:border-white/25 hover:text-white"
+            class="dsp-btn rounded border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-white/85 hover:border-white/25 hover:text-white"
             onclick={() => void runLab('verify')}
           >
             {wikiStore.locale === 'ko' ? '검증만' : 'Verify'}
           </button>
           <button
             type="button"
-            class="dsp-btn rounded border border-white/10 bg-transparent px-2 py-1 font-mono text-[11px] text-white/60 hover:border-white/25 hover:text-white"
+            class="dsp-btn rounded border border-white/10 bg-transparent px-2.5 py-1.5 text-xs text-white/70 hover:border-white/25 hover:text-white"
             onclick={() => {
               code = lab.starterCode;
               result = null;
@@ -225,7 +225,7 @@
           </button>
           <button
             type="button"
-            class="dsp-btn rounded border border-white/10 bg-transparent px-2 py-1 font-mono text-[11px] text-white/60 hover:border-white/25 hover:text-white"
+            class="dsp-btn rounded border border-white/10 bg-transparent px-2.5 py-1.5 text-xs text-white/70 hover:border-white/25 hover:text-white"
             onclick={openInPlayground}
           >
             {wikiStore.locale === 'ko' ? '플레이그라운드 ↗' : 'Playground ↗'}
@@ -239,7 +239,7 @@
         aria-label={t(lab.title, wikiStore.locale)}
         onkeydown={handleEditorKeydown}
         rows={Math.min(20, Math.max(9, code.split('\n').length + 1))}
-        class="w-full resize-y rounded-md border border-white/12 bg-[var(--bg-code)] p-3 font-mono text-xs leading-relaxed text-white/92 outline-none focus:border-[var(--accent)]"
+        class="w-full resize-y rounded-md border border-white/12 bg-[var(--bg-code)] p-3.5 font-mono text-[0.875rem] leading-[1.7] text-[#f2f2f8] outline-none focus:border-[var(--accent)]"
       ></textarea>
 
       <!-- Hint & Solution Bar -->
@@ -247,7 +247,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            class="dsp-btn rounded border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-white/70 hover:text-white"
+            class="dsp-btn rounded border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-white/80 hover:text-white"
             onclick={() => {
               showHint = !showHint;
             }}
@@ -262,7 +262,7 @@
           </button>
           <button
             type="button"
-            class="dsp-btn rounded border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-white/70 hover:text-white"
+            class="dsp-btn rounded border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-white/80 hover:text-white"
             onclick={() => {
               code = lab.solutionCode;
               showSolution = true;
@@ -271,19 +271,19 @@
             {wikiStore.locale === 'ko' ? '모범 답안 적용' : 'Load Solution'}
           </button>
         </div>
-        <span class="font-mono text-[10px] text-white/40">
+        <span class="font-mono text-[11px] text-[var(--muted)]">
           Ctrl + Enter · --leak-fail · --forbid-unsafe
         </span>
       </div>
 
       {#if showHint}
-        <div class="mt-2.5 rounded border border-white/10 border-l-2 border-l-[var(--accent)] bg-white/[0.03] px-3 py-2 text-xs leading-relaxed text-white/75">
+        <div class="mt-3 rounded border border-white/10 border-l-2 border-l-[var(--accent)] bg-white/[0.035] px-3.5 py-2.5 text-[0.875rem] leading-[1.7] text-[var(--ink-body)]">
           {@html renderInlineProse(t(lab.hint, wikiStore.locale))}
         </div>
       {/if}
 
       {#if runError}
-        <div class="mt-3 rounded border border-red-400/35 bg-red-500/10 px-3 py-2 font-mono text-xs text-red-200">
+        <div class="mt-3 rounded border border-red-400/35 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-200">
           {runError}
         </div>
       {/if}
@@ -291,9 +291,9 @@
       {#if checkMessage}
         <div
           class={[
-            'mt-3 rounded border px-3 py-2 text-xs leading-relaxed',
+            'mt-3 rounded border px-3.5 py-2.5 text-[0.875rem] leading-[1.68]',
             checkStatus === 'pass'
-              ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200'
+              ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-100'
               : 'border-amber-400/35 bg-amber-500/10 text-amber-100'
           ]}
         >
@@ -302,7 +302,7 @@
       {/if}
 
       {#if result}
-        <div class="mt-2.5 rounded-md border border-white/10 bg-black/45 p-3 font-mono text-[11px] leading-relaxed">
+        <div class="mt-3 rounded-md border border-white/10 bg-black/45 p-3.5 font-mono text-xs leading-[1.65]">
           <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-1.5 text-[10px] text-white/50">
             <span>exitCode={result.exitCode} · steps={result.stats.steps} · liveBlocks={result.stats.liveBlocks}</span>
             <span>{result.ok ? 'OK' : 'TRAP / DIAG'}</span>
@@ -392,7 +392,7 @@
         <button
           type="button"
           class={[
-            'dsp-btn rounded border px-3 py-1 font-mono text-[11px] font-semibold',
+            'dsp-btn rounded border px-3 py-1.5 text-xs font-semibold',
             alreadyPassed
               ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
               : 'border-[var(--accent)] bg-[var(--accent)] text-white'
@@ -410,7 +410,7 @@
       </div>
 
       {#if showHint}
-        <div class="rounded border border-white/10 border-l-2 border-l-[var(--accent)] bg-white/[0.03] px-3 py-2 text-xs leading-relaxed text-white/75">
+        <div class="rounded border border-white/10 border-l-2 border-l-[var(--accent)] bg-white/[0.035] px-3.5 py-2.5 text-[0.875rem] leading-[1.7] text-[var(--ink-body)]">
           {@html renderInlineProse(t(lab.hint, wikiStore.locale))}
         </div>
       {/if}

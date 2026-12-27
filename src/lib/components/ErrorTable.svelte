@@ -74,24 +74,24 @@
   </div>
 
   <div class="overflow-x-auto">
-    <table class="w-full border-collapse text-left text-xs">
+    <table class="w-full border-collapse text-left text-[0.875rem]">
       <thead>
-        <tr class="border-b border-white/10 bg-white/[0.02]">
-          <th class="gestalt-sublabel whitespace-nowrap px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '코드' : 'Code'}</th>
-          <th class="gestalt-sublabel whitespace-nowrap px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '진단 ID' : 'Diagnostic'}</th>
-          <th class="gestalt-sublabel whitespace-nowrap px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '원인' : 'Cause'}</th>
-          <th class="gestalt-sublabel whitespace-nowrap px-3.5 py-2.5">{wikiStore.locale === 'ko' ? '권장 조치' : 'Fix-It'}</th>
+        <tr class="border-b border-white/10 bg-white/[0.03]">
+          <th class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '코드' : 'Code'}</th>
+          <th class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '진단 ID' : 'Diagnostic'}</th>
+          <th class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '원인' : 'Cause'}</th>
+          <th class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '권장 조치' : 'Fix-It'}</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-white/[0.06]">
+      <tbody class="divide-y divide-white/[0.07]">
         {#each filtered as err (err.code)}
           <tr class="align-top transition-colors duration-150 hover:bg-white/[0.025]">
-            <td class="tabular whitespace-nowrap px-3.5 py-2.5 font-mono font-bold text-[var(--err)]">{err.code}</td>
-            <td class="px-3.5 py-2.5 font-mono text-[11px] text-white/80">{err.diagnosticId}</td>
-            <td class="px-3.5 py-2.5 leading-relaxed text-white/88">
+            <td class="tabular whitespace-nowrap px-4 py-3 font-mono font-bold text-[var(--err)]">{err.code}</td>
+            <td class="px-4 py-3 font-mono text-xs text-white/85">{err.diagnosticId}</td>
+            <td class="px-4 py-3 leading-[1.68] text-white">
               {t(err.summary, wikiStore.locale)}
             </td>
-            <td class="px-3.5 py-2.5 leading-relaxed text-white/62">
+            <td class="px-4 py-3 leading-[1.68] text-[var(--ink-secondary)]">
               {@html renderInlineProse(t(err.fix, wikiStore.locale))}
             </td>
           </tr>

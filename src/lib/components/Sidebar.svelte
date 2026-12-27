@@ -165,10 +165,10 @@
                 <a
                   href={`/docs/${article.slug}`}
                   class={[
-                    'dsp-btn flex items-center border-l-2 py-1.5 pl-2.5 pr-2 text-[0.825rem] leading-snug no-underline',
+                    'dsp-btn flex items-center border-l-2 py-1.5 pl-2.5 pr-2 text-[0.85rem] leading-snug no-underline',
                     wikiStore.isDocs && wikiStore.activeSlug === article.slug
-                      ? 'border-[var(--accent)] bg-white/[0.06] font-semibold text-white/95'
-                      : 'border-transparent text-white/60 hover:bg-white/[0.035] hover:text-white/90'
+                      ? 'border-[var(--accent)] bg-white/[0.06] font-semibold text-white'
+                      : 'border-transparent text-[var(--ink-secondary)] hover:bg-white/[0.035] hover:text-white'
                   ]}
                   aria-current={
                     wikiStore.isDocs && wikiStore.activeSlug === article.slug ? 'page' : undefined

@@ -30,40 +30,40 @@
 
 <div class="space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <p class="m-0 text-xs text-white/60">
+    <p class="m-0 text-sm text-[var(--muted)]">
       {wikiStore.locale === 'ko'
         ? '선택지를 클릭하면 즉시 정답 여부와 컴파일러 동작 해설을 확인할 수 있습니다.'
         : 'Select an option to check your understanding with immediate compiler explanations.'}
     </p>
-    <span class="tabular rounded border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] text-white/75">
+    <span class="tabular rounded border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium text-white/85">
       {correctCount} / {questions.length} {wikiStore.locale === 'ko' ? '정답' : 'correct'}
     </span>
   </div>
 
   {#each questions as q, qIdx (q.id)}
     <div class="rounded-lg border border-white/10 bg-[var(--bg-panel)] p-4">
-      <div class="text-sm font-semibold leading-snug text-white/92">
+      <div class="text-[0.95rem] font-semibold leading-[1.55] text-white">
         <span class="mr-1.5 font-mono text-xs text-[var(--accent-text)]">Q{qIdx + 1}.</span>
         {@html renderInlineProse(t(q.question, wikiStore.locale))}
       </div>
 
-      <div class="mt-3 space-y-1.5">
+      <div class="mt-3 space-y-2">
         {#each q.options as opt, optIdx (`${q.id}-${optIdx}`)}
           <button
             type="button"
             class={[
-              'dsp-btn flex w-full items-start gap-2.5 rounded-md border px-3 py-2 text-left text-xs leading-relaxed',
+              'dsp-btn flex w-full items-start gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-[0.875rem] leading-[1.65]',
               selectedAnswers[q.id] === undefined
-                ? 'border-white/10 bg-white/[0.02] text-white/80 hover:border-white/25 hover:bg-white/[0.05]'
+                ? 'border-white/10 bg-white/[0.025] text-[var(--ink-body)] hover:border-white/25 hover:bg-white/[0.055]'
                 : optIdx === q.correctIndex
                   ? 'border-emerald-400/45 bg-emerald-500/12 text-emerald-100'
                   : selectedAnswers[q.id] === optIdx
                     ? 'border-red-400/45 bg-red-500/12 text-red-100'
-                    : 'border-white/[0.06] bg-white/[0.01] text-white/45'
+                    : 'border-white/[0.06] bg-white/[0.01] text-white/50'
             ]}
             onclick={() => choose(q.id, optIdx)}
           >
-            <span class="mt-0.5 shrink-0 font-mono text-[10px] text-white/55">
+            <span class="mt-0.5 shrink-0 font-mono text-xs text-[var(--muted)]">
               {String.fromCharCode(65 + optIdx)}.
             </span>
             <span>{@html renderInlineProse(t(opt, wikiStore.locale))}</span>
@@ -74,10 +74,10 @@
       {#if selectedAnswers[q.id] !== undefined}
         <div
           class={[
-            'mt-3 rounded border-l-2 px-3 py-2 text-xs leading-relaxed',
+            'mt-3 rounded border-l-2 px-3.5 py-2.5 text-[0.875rem] leading-[1.68]',
             selectedAnswers[q.id] === q.correctIndex
-              ? 'border-l-emerald-400 bg-emerald-500/[0.07] text-emerald-100/90'
-              : 'border-l-amber-400 bg-amber-500/[0.07] text-amber-100/90'
+              ? 'border-l-emerald-400 bg-emerald-500/[0.08] text-emerald-100'
+              : 'border-l-amber-400 bg-amber-500/[0.08] text-amber-100'
           ]}
         >
           <strong class="font-semibold">

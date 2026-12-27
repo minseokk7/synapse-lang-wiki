@@ -23,14 +23,14 @@
 </script>
 
 <main id="main-content" class="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-12">
-  <!-- Continuity Axis: single 780px column, no outer wrapper card -->
-  <article class="mx-auto max-w-[780px]">
+  <!-- Continuity Axis: single 820px column, no outer wrapper card -->
+  <article class="mx-auto max-w-[820px]">
     <!-- Top Status / Meta Strip -->
     <header class="border-b border-white/10 pb-6">
-      <div class="gestalt-sublabel mb-2.5 flex items-center gap-2 font-mono">
+      <div class="gestalt-sublabel mb-2.5 flex items-center gap-2">
         <a
           href="/docs/overview"
-          class="text-white/50 no-underline hover:text-white/85"
+          class="text-[var(--muted)] no-underline hover:text-white/95"
           onclick={(e) => {
             e.preventDefault();
             wikiStore.navigate('overview');
@@ -42,20 +42,20 @@
         <span class="text-[var(--accent-text)]">{t(article.badge, wikiStore.locale)}</span>
       </div>
 
-      <h1 class="m-0 text-2xl font-bold tracking-tight text-white/95 sm:text-[1.95rem] sm:leading-tight">
+      <h1 class="m-0 text-2xl font-bold tracking-[-0.015em] text-white sm:text-[2rem] sm:leading-[1.3]">
         {t(article.title, wikiStore.locale)}
       </h1>
 
-      <p class="mt-2.5 mb-0 text-[0.94rem] leading-relaxed text-white/68">
+      <p class="mt-3 mb-0 text-[1rem] leading-[1.78] text-[var(--ink-secondary)]">
         {@html renderInlineProse(t(article.summary, wikiStore.locale))}
       </p>
     </header>
 
-    <!-- Sections (Gestalt Proximity: 40px between sections, 14px within sections) -->
+    <!-- Sections (Gestalt Proximity: 40px between sections, 16px within sections) -->
     <div class="mt-8 space-y-10">
       {#each article.sections as section (section.id)}
         <section id={section.id} tabindex="-1" class="scroll-mt-20 outline-none">
-          <h2 class="group mt-0 mb-3.5 flex items-center gap-2 text-lg font-semibold tracking-tight text-white/92 sm:text-[1.2rem]">
+          <h2 class="group mt-0 mb-4 flex items-center gap-2 text-lg font-bold tracking-[-0.012em] text-white sm:text-[1.3rem]">
             <span>{t(section.title, wikiStore.locale)}</span>
             <a
               href={`#${section.id}`}
@@ -70,10 +70,10 @@
             </a>
           </h2>
 
-          <div class="space-y-3.5">
+          <div class="space-y-4">
             {#each section.blocks as block, idx (`${section.id}-${idx}`)}
               {#if block.kind === 'paragraph'}
-                <p class="m-0 text-[0.92rem] leading-[1.75] text-white/74">
+                <p class="m-0 text-[0.98rem] leading-[1.82] text-[var(--ink-body)]">
                   {@html renderInlineProse(t(block.text, wikiStore.locale))}
                 </p>
               {:else if block.kind === 'code'}
@@ -85,22 +85,22 @@
                 />
               {:else if block.kind === 'callout'}
                 <div
-                  class={`rounded-r-lg border border-white/[0.08] border-l-2 bg-white/[0.03] px-4 py-3 ${CALLOUT_ACCENTS[block.tone]}`}
+                  class={`rounded-r-lg border border-white/[0.09] border-l-2 bg-white/[0.035] px-4 py-3.5 ${CALLOUT_ACCENTS[block.tone]}`}
                 >
-                  <div class="text-xs font-semibold text-white/92">
+                  <div class="text-[0.9rem] font-semibold text-white">
                     {t(block.title, wikiStore.locale)}
                   </div>
-                  <p class="mt-1 mb-0 text-xs leading-relaxed text-white/68">
+                  <p class="mt-1.5 mb-0 text-[0.88rem] leading-[1.72] text-[var(--ink-secondary)]">
                     {@html renderInlineProse(t(block.body, wikiStore.locale))}
                   </p>
                 </div>
               {:else if block.kind === 'list'}
                 {#if block.ordered}
-                  <ol class="m-0 space-y-2 pl-5 text-[0.9rem] leading-relaxed text-white/74">
+                  <ol class="m-0 space-y-2.5 pl-5 text-[0.95rem] leading-[1.76] text-[var(--ink-body)]">
                     {#each block.items as item, liIdx (liIdx)}
                       <li>
                         {#if item.lead}
-                          <strong class="font-semibold text-white/92">
+                          <strong class="font-semibold text-white">
                             {t(item.lead, wikiStore.locale)}:
                           </strong>{' '}
                         {/if}
@@ -109,11 +109,11 @@
                     {/each}
                   </ol>
                 {:else}
-                  <ul class="m-0 space-y-2 pl-5 text-[0.9rem] leading-relaxed text-white/74">
+                  <ul class="m-0 space-y-2.5 pl-5 text-[0.95rem] leading-[1.76] text-[var(--ink-body)]">
                     {#each block.items as item, liIdx (liIdx)}
                       <li>
                         {#if item.lead}
-                          <strong class="font-semibold text-white/92">
+                          <strong class="font-semibold text-white">
                             {t(item.lead, wikiStore.locale)}:
                           </strong>{' '}
                         {/if}
@@ -124,13 +124,13 @@
                 {/if}
               {:else if block.kind === 'table'}
                 <div class="overflow-x-auto rounded-lg border border-white/10 bg-[var(--bg-panel)]">
-                  <table class="w-full border-collapse text-left text-xs">
+                  <table class="w-full border-collapse text-left text-[0.875rem]">
                     <thead>
-                      <tr class="border-b border-white/10 bg-white/[0.02]">
+                      <tr class="border-b border-white/10 bg-white/[0.03]">
                         {#each block.columns as col, cIdx (cIdx)}
                           <th
                             class={[
-                              'gestalt-sublabel px-3.5 py-2.5',
+                              'gestalt-sublabel px-4 py-3',
                               col.align === 'center' && 'text-center',
                               col.align === 'right' && 'text-right'
                             ]}
@@ -140,16 +140,16 @@
                         {/each}
                       </tr>
                     </thead>
-                    <tbody class="divide-y divide-white/[0.06]">
+                    <tbody class="divide-y divide-white/[0.07]">
                       {#each block.rows as row, rIdx (rIdx)}
-                        <tr class="transition-colors duration-150 hover:bg-white/[0.02]">
+                        <tr class="transition-colors duration-150 hover:bg-white/[0.025]">
                           {#each row as cell, cellIdx (cellIdx)}
                             <td
                               class={[
-                                'px-3.5 py-2.5 leading-relaxed',
+                                'px-4 py-3 leading-[1.68]',
                                 cellIdx === 0 && typeof cell === 'string'
-                                  ? 'tabular font-mono font-medium text-white/92'
-                                  : 'text-white/70',
+                                  ? 'tabular font-semibold text-white'
+                                  : 'text-[var(--ink-body)]',
                                 block.columns[cellIdx]?.align === 'center' && 'tabular text-center',
                                 block.columns[cellIdx]?.align === 'right' && 'tabular text-right'
                               ]}

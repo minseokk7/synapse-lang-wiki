@@ -45,13 +45,13 @@
 </script>
 
 <main id="main-content" class="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-12">
-  <article class="mx-auto max-w-[780px]">
+  <article class="mx-auto max-w-[820px]">
     <!-- Breadcrumb & Chapter Meta -->
     <header class="border-b border-white/10 pb-6">
-      <div class="gestalt-sublabel mb-2.5 flex flex-wrap items-center gap-2 font-mono">
+      <div class="gestalt-sublabel mb-2.5 flex flex-wrap items-center gap-2">
         <a
           href="/learn"
-          class="text-white/55 no-underline hover:text-white/90"
+          class="text-[var(--muted)] no-underline hover:text-white/95"
           onclick={(e) => {
             e.preventDefault();
             wikiStore.navigateLearn();
@@ -61,27 +61,27 @@
         </a>
         <span class="text-white/25" aria-hidden="true">/</span>
         {#if part}
-          <span class="text-white/55">{t(part.title, wikiStore.locale)}</span>
+          <span class="text-[var(--muted)]">{t(part.title, wikiStore.locale)}</span>
           <span class="text-white/25" aria-hidden="true">/</span>
         {/if}
-        <span class="tabular text-[var(--accent-text)]">
+        <span class="tabular font-mono text-[var(--accent-text)]">
           CH {String(chapter.number).padStart(2, '0')} · {chapterPos} / {MANUAL_CHAPTERS.length}
         </span>
       </div>
 
-      <h1 class="m-0 text-2xl font-bold tracking-tight text-white/95 sm:text-[1.95rem] sm:leading-tight">
+      <h1 class="m-0 text-2xl font-bold tracking-[-0.015em] text-white sm:text-[2rem] sm:leading-[1.3]">
         {t(chapter.title, wikiStore.locale)}
       </h1>
 
-      <p class="mt-2.5 mb-0 text-[0.94rem] leading-relaxed text-white/68">
+      <p class="mt-3 mb-0 text-[1rem] leading-[1.78] text-[var(--ink-secondary)]">
         {@html renderInlineProse(t(chapter.summary, wikiStore.locale))}
       </p>
 
-      <div class="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px]">
-        <span class="rounded border border-white/12 bg-white/[0.04] px-2 py-0.5 text-white/75">
+      <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+        <span class="tabular rounded border border-white/12 bg-white/[0.04] px-2.5 py-1 font-medium text-white/85">
           ~{chapter.estimatedMinutes} {wikiStore.locale === 'ko' ? '분' : 'min'}
         </span>
-        <span class="rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2 py-0.5 text-[var(--accent-text)]">
+        <span class="rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2.5 py-1 font-medium text-[var(--accent-text)]">
           {chapter.runtimeScope === 'browser'
             ? wikiStore.locale === 'ko'
               ? '브라우저 WASM 실습 지원'
@@ -93,10 +93,10 @@
         <button
           type="button"
           class={[
-            'dsp-btn ml-auto rounded border px-2.5 py-0.5 font-mono text-[11px] font-semibold',
+            'dsp-btn ml-auto rounded border px-3 py-1 text-xs font-semibold',
             completed
               ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-              : 'border-white/15 bg-white/[0.03] text-white/75 hover:border-white/30 hover:text-white'
+              : 'border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30 hover:text-white'
           ]}
           onclick={() => manualStore.toggleCompleted(chapter.slug)}
         >
@@ -112,10 +112,10 @@
 
       <!-- Learning Objectives -->
       <div class="mt-5 rounded-lg border border-white/10 bg-[var(--bg-panel)] p-4">
-        <div class="gestalt-sublabel mb-2 text-[var(--accent-text)]">
+        <div class="gestalt-sublabel mb-2.5 text-[var(--accent-text)]">
           {wikiStore.locale === 'ko' ? '이 장에서 배우는 것' : 'What You Will Learn'}
         </div>
-        <ul class="m-0 list-none space-y-1.5 p-0 text-xs leading-relaxed text-white/78">
+        <ul class="m-0 list-none space-y-2 p-0 text-[0.9rem] leading-[1.68] text-[var(--ink-body)]">
           {#each chapter.objectives as obj, oi (oi)}
             <li class="flex items-start gap-2">
               <span class="mt-0.5 font-mono text-[10px] text-[var(--accent-text)]">▸</span>
@@ -130,7 +130,7 @@
     <div class="mt-8 space-y-10">
       {#each chapter.sections as section (section.id)}
         <section id={section.id} tabindex="-1" class="scroll-mt-20 outline-none">
-          <h2 class="group mt-0 mb-3.5 flex items-center gap-2 text-lg font-semibold tracking-tight text-white/92 sm:text-[1.2rem]">
+          <h2 class="group mt-0 mb-4 flex items-center gap-2 text-lg font-bold tracking-[-0.012em] text-white sm:text-[1.3rem]">
             <span>{t(section.title, wikiStore.locale)}</span>
             <a
               href={`#${section.id}`}
@@ -145,10 +145,10 @@
             </a>
           </h2>
 
-          <div class="space-y-3.5">
+          <div class="space-y-4">
             {#each section.blocks as block, idx (`${section.id}-${idx}`)}
               {#if block.kind === 'paragraph'}
-                <p class="m-0 text-[0.92rem] leading-[1.78] text-white/76">
+                <p class="m-0 text-[0.98rem] leading-[1.82] text-[var(--ink-body)]">
                   {@html renderInlineProse(t(block.text, wikiStore.locale))}
                 </p>
               {:else if block.kind === 'code'}
@@ -160,21 +160,21 @@
                 />
               {:else if block.kind === 'callout'}
                 <div
-                  class={`rounded-r-lg border border-white/[0.08] border-l-2 bg-white/[0.03] px-4 py-3 ${CALLOUT_ACCENTS[block.tone]}`}
+                  class={`rounded-r-lg border border-white/[0.09] border-l-2 bg-white/[0.035] px-4 py-3.5 ${CALLOUT_ACCENTS[block.tone]}`}
                 >
-                  <div class="text-xs font-semibold text-white/92">
+                  <div class="text-[0.9rem] font-semibold text-white">
                     {t(block.title, wikiStore.locale)}
                   </div>
-                  <p class="mt-1 mb-0 text-xs leading-relaxed text-white/68">
+                  <p class="mt-1.5 mb-0 text-[0.88rem] leading-[1.72] text-[var(--ink-secondary)]">
                     {@html renderInlineProse(t(block.body, wikiStore.locale))}
                   </p>
                 </div>
               {:else if block.kind === 'list'}
-                <ul class="m-0 space-y-2 pl-5 text-[0.9rem] leading-relaxed text-white/76">
+                <ul class="m-0 space-y-2.5 pl-5 text-[0.95rem] leading-[1.76] text-[var(--ink-body)]">
                   {#each block.items as item, liIdx (liIdx)}
                     <li>
                       {#if item.lead}
-                        <strong class="font-semibold text-white/92">
+                        <strong class="font-semibold text-white">
                           {t(item.lead, wikiStore.locale)}:
                         </strong>{' '}
                       {/if}
@@ -184,13 +184,13 @@
                 </ul>
               {:else if block.kind === 'table'}
                 <div class="overflow-x-auto rounded-lg border border-white/10 bg-[var(--bg-panel)]">
-                  <table class="w-full border-collapse text-left text-xs">
+                  <table class="w-full border-collapse text-left text-[0.875rem]">
                     <thead>
-                      <tr class="border-b border-white/10 bg-white/[0.02]">
+                      <tr class="border-b border-white/10 bg-white/[0.03]">
                         {#each block.columns as col, cIdx (cIdx)}
                           <th
                             class={[
-                              'gestalt-sublabel px-3.5 py-2.5',
+                              'gestalt-sublabel px-4 py-3',
                               col.align === 'center' && 'text-center',
                               col.align === 'right' && 'text-right'
                             ]}
@@ -200,16 +200,16 @@
                         {/each}
                       </tr>
                     </thead>
-                    <tbody class="divide-y divide-white/[0.06]">
+                    <tbody class="divide-y divide-white/[0.07]">
                       {#each block.rows as row, rIdx (rIdx)}
-                        <tr class="transition-colors duration-150 hover:bg-white/[0.02]">
+                        <tr class="transition-colors duration-150 hover:bg-white/[0.025]">
                           {#each row as cell, cellIdx (cellIdx)}
                             <td
                               class={[
-                                'px-3.5 py-2.5 leading-relaxed',
+                                'px-4 py-3 leading-[1.68]',
                                 cellIdx === 0 && typeof cell === 'string'
-                                  ? 'tabular font-mono font-medium text-white/92'
-                                  : 'text-white/70',
+                                  ? 'tabular font-semibold text-white'
+                                  : 'text-[var(--ink-body)]',
                                 block.columns[cellIdx]?.align === 'center' && 'tabular text-center',
                                 block.columns[cellIdx]?.align === 'right' && 'tabular text-right'
                               ]}

@@ -107,7 +107,7 @@
         : 'The Complete Synapse Lang Learning Manual'}
     </h1>
 
-    <p class="mt-3 max-w-3xl text-[0.95rem] leading-relaxed text-white/68">
+    <p class="mt-3 max-w-3xl text-[0.98rem] leading-[1.78] text-[var(--ink-secondary)]">
       {wikiStore.locale === 'ko'
         ? '사전식 레퍼런스 문서(/docs)와 별도로, 0장 문법 치트시트(✅/❌ 대조표)와 1장 Hello World부터 불변성·능력 이펙트·제네릭/매크로·Zero-Lifetime 소유권·SMT 계약·OWN-ISLAND·프로덕션 VM·SIMD/FFI·Zero-WebView UI·SNN/MDW·8종 배포까지 순서대로 읽고 직접 실행하며 마스터하는 완전판 교과서입니다.'
         : `Separate from the reference docs (/docs), this structured ${totalCount}-chapter book starts with a Ch 0 Grammar Cheatsheet and teaches every part of Synapse Lang with inline browser WASM labs, quizzes, and saved progress.`}
@@ -163,7 +163,7 @@
             style={`width: ${progressPct}%`}
           ></div>
         </div>
-        <div class="mt-2 flex items-center justify-between font-mono text-[11px] text-white/55">
+        <div class="mt-2 flex items-center justify-between text-xs text-[var(--muted)]">
           <span class="tabular">
             {completedCount}/{totalCount} {wikiStore.locale === 'ko' ? '장 완료' : 'chapters'} · {passedLabCount}/{totalCount} {wikiStore.locale === 'ko' ? '실습 통과' : 'labs'}
           </span>
@@ -220,18 +220,18 @@
           onclick={() => wikiStore.navigateLearn(tr.startSlug)}
         >
           <div>
-            <div class="flex items-center justify-between font-mono text-[10px]">
-              <span class="text-[var(--accent-text)]">{t(tr.badge, wikiStore.locale)}</span>
-              <span class="text-white/45">{tr.chaptersLabel}</span>
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-[var(--accent-text)]">{t(tr.badge, wikiStore.locale)}</span>
+              <span class="font-mono text-[11px] text-[var(--muted)]">{tr.chaptersLabel}</span>
             </div>
-            <h2 class="mt-1.5 mb-0 text-sm font-semibold text-white/95 group-hover:text-white">
+            <h2 class="mt-2 mb-0 text-[0.95rem] font-semibold text-white group-hover:text-white">
               {t(tr.title, wikiStore.locale)}
             </h2>
-            <p class="mt-1.5 mb-0 text-xs leading-relaxed text-white/62">
+            <p class="mt-1.5 mb-0 text-[0.84rem] leading-[1.68] text-[var(--ink-secondary)]">
               {t(tr.desc, wikiStore.locale)}
             </p>
           </div>
-          <div class="mt-3 font-mono text-[11px] text-[var(--accent-text)]">
+          <div class="mt-3 text-xs font-semibold text-[var(--accent-text)]">
             {wikiStore.locale === 'ko' ? '이 경로로 시작 →' : 'Start this track →'}
           </div>
         </button>
@@ -245,14 +245,14 @@
       <div class="rounded-lg border border-white/10 bg-[var(--bg-panel)] overflow-hidden">
         <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/10 bg-white/[0.025] px-4 py-3.5">
           <div>
-            <h2 class="m-0 text-base font-bold text-white/95">
+            <h2 class="m-0 text-base font-bold text-white">
               {t(group.part.title, wikiStore.locale)}
             </h2>
-            <p class="mt-1 mb-0 text-xs text-white/60">
+            <p class="mt-1 mb-0 text-[0.84rem] leading-relaxed text-[var(--muted)]">
               {t(group.part.subtitle, wikiStore.locale)}
             </p>
           </div>
-          <span class="tabular font-mono text-[11px] text-white/50">
+          <span class="tabular font-mono text-xs text-[var(--muted)]">
             {group.doneCount} / {group.rows.length}
           </span>
         </div>
@@ -269,14 +269,14 @@
             >
               <div>
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                    <span class="tabular font-semibold text-white/50">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="tabular font-mono font-semibold text-[var(--muted)]">
                       CH {String(row.ch.number).padStart(2, '0')}
                     </span>
-                    <span class={`rounded border px-1.5 py-0.5 ${row.diff.cls}`}>
+                    <span class={`rounded border px-1.5 py-0.5 font-medium ${row.diff.cls}`}>
                       {wikiStore.locale === 'ko' ? row.diff.ko : row.diff.en}
                     </span>
-                    <span class="rounded border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-white/55">
+                    <span class="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[var(--ink-secondary)]">
                       {row.ch.runtimeScope === 'browser'
                         ? wikiStore.locale === 'ko'
                           ? 'WASM 실습'
@@ -287,8 +287,8 @@
                     </span>
                   </div>
 
-                  <div class="flex items-center gap-1.5 font-mono text-[10px]">
-                    <span class="tabular text-white/40">~{row.ch.estimatedMinutes}m</span>
+                  <div class="flex items-center gap-1.5 text-[11px]">
+                    <span class="tabular font-mono text-[var(--muted)]">~{row.ch.estimatedMinutes}m</span>
                     {#if row.done}
                       <span class="rounded border border-emerald-400/35 bg-emerald-500/12 px-1.5 py-0.5 font-semibold text-emerald-300">
                         ✓ {wikiStore.locale === 'ko' ? '완료' : 'Done'}
@@ -297,23 +297,23 @@
                   </div>
                 </div>
 
-                <h3 class="mt-2 mb-0 text-[0.95rem] font-semibold leading-snug text-white/95 group-hover:text-[var(--accent-text)]">
+                <h3 class="mt-2.5 mb-0 text-[0.98rem] font-semibold leading-snug text-white group-hover:text-[var(--accent-text)]">
                   {t(row.ch.title, wikiStore.locale)}
                 </h3>
 
-                <p class="mt-1.5 mb-0 text-xs leading-relaxed text-white/62">
+                <p class="mt-1.5 mb-0 text-[0.84rem] leading-[1.68] text-[var(--ink-secondary)]">
                   {t(row.ch.summary, wikiStore.locale)}
                 </p>
               </div>
 
-              <div class="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-2.5 font-mono text-[10px] text-white/45">
+              <div class="mt-3.5 flex items-center justify-between border-t border-white/[0.06] pt-2.5 text-xs text-[var(--muted)]">
                 <span>
                   {row.ch.sections.length} {wikiStore.locale === 'ko' ? '섹션' : 'sections'} · 1 {wikiStore.locale === 'ko' ? '실습' : 'lab'} · {row.ch.quiz.length} {wikiStore.locale === 'ko' ? '퀴즈' : 'quiz'}
                   {#if row.labDone}
-                    · <span class="text-emerald-400">Lab ✓</span>
+                    · <span class="font-medium text-emerald-400">Lab ✓</span>
                   {/if}
                 </span>
-                <span class="text-white/60 group-hover:text-[var(--accent-text)]">→</span>
+                <span class="text-white/70 group-hover:text-[var(--accent-text)]">→</span>
               </div>
             </a>
           {/each}

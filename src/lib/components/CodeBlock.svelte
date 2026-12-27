@@ -51,19 +51,19 @@
       <span class="gestalt-sublabel font-mono text-[var(--accent-text)]">{lang}</span>
       {#if filename}
         <span class="text-white/20" aria-hidden="true">/</span>
-        <span class="truncate font-mono text-[11px] text-white/55">{filename}</span>
+        <span class="truncate text-xs text-[var(--muted)]">{filename}</span>
       {/if}
     </div>
 
     <button
       type="button"
       class={[
-        'dsp-btn inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[11px] hover:border-white/20 hover:bg-white/[0.07]',
+        'dsp-btn inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-xs font-medium hover:border-white/20 hover:bg-white/[0.07]',
         copyState === 'copied'
           ? 'border-[var(--ok)]/40 text-[var(--ok)]'
           : copyState === 'error'
             ? 'border-[var(--err)]/40 text-[var(--err)]'
-            : 'text-white/65 hover:text-white/95'
+            : 'text-white/75 hover:text-white'
       ]}
       onclick={handleCopy}
     >
@@ -77,12 +77,12 @@
     </button>
   </div>
 
-  <div class="overflow-x-auto px-4 py-3.5">
-    <pre class="m-0 text-[0.82rem] leading-[1.6] text-white/88"><code>{@html highlighted}</code></pre>
+  <div class="overflow-x-auto px-4 py-4">
+    <pre class="m-0 text-[0.875rem] leading-[1.72] text-[#f0f0f6]"><code>{@html highlighted}</code></pre>
   </div>
 
   {#if caption}
-    <figcaption class="border-t border-white/[0.06] bg-white/[0.015] px-3.5 py-2 text-[11px] text-white/50">
+    <figcaption class="border-t border-white/[0.06] bg-white/[0.015] px-4 py-2.5 text-xs text-[var(--muted)]">
       {t(caption, wikiStore.locale)}
     </figcaption>
   {/if}

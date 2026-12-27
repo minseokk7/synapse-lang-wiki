@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR',
+    'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'D2Coding', 'Pretendard Variable',
+    'Pretendard', 'Malgun Gothic', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 :root {
   color-scheme: dark;
   /* Vesper DSP Canvas & Figure-Ground Hierarchy */
@@ -15,9 +22,10 @@
   --border-strong: rgba(255, 255, 255, 0.18);
 
   /* Typography Contrast Hierarchy (WCAG AA/AAA for Korean Hangul legibility) */
-  --ink: #f2f2f5;
-  --ink-secondary: #c2c2cc;
-  --muted: #9a9aa6;
+  --ink: #f4f4f7;
+  --ink-body: #e4e4ec;
+  --ink-secondary: #d4d4de;
+  --muted: #a6a6b4;
 
   /* Vesper DSP Semantic Accents (Strict 3-color discipline) */
   --accent: #ff5a00;
@@ -30,10 +38,10 @@
   --err-tint: rgba(255, 59, 48, 0.1);
 
   --header-h: 52px;
-  --font-sans: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    sans-serif;
-  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
-    monospace;
+  --font-sans: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR',
+    'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'D2Coding', 'Pretendard Variable',
+    'Pretendard', 'Malgun Gothic', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 * {
@@ -44,6 +52,10 @@ html {
   background-color: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  font-synthesis-weight: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   scroll-padding-top: calc(var(--header-h) + 24px);
@@ -62,7 +74,9 @@ body {
   min-height: 100svh;
   background-color: var(--bg);
   color: var(--ink);
-  line-height: 1.65;
+  font-weight: 420;
+  line-height: 1.72;
+  letter-spacing: -0.006em;
   overflow-x: clip;
 }
 
@@ -95,6 +109,9 @@ code,
 pre,
 kbd {
   font-family: var(--font-mono);
+  word-break: normal;
+  overflow-wrap: normal;
+  letter-spacing: 0;
 }
 
 .tabular {
@@ -103,10 +120,11 @@ kbd {
 
 /* Gestalt Section Sublabel (legible for both Latin & Korean Hangul) */
 .gestalt-sublabel {
-  font-size: 11px;
-  line-height: 1.35;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -284,42 +302,44 @@ dialog::backdrop {
 
 /* Restrained Vesper DSP syntax highlighting (high contrast, zero neon rainbow) */
 .tok-kw {
-  color: #ff7a33;
+  color: #ff8542;
   font-weight: 500;
 }
 .tok-eff {
-  color: #e4e4e7;
+  color: #f0f0f5;
   font-weight: 600;
 }
 .tok-type {
-  color: #6ee794;
+  color: #79eba0;
 }
 .tok-fn {
-  color: #f4f4f5;
+  color: #f6f6fa;
   font-weight: 500;
 }
 .tok-str {
-  color: #e2c08d;
+  color: #ebd09e;
 }
 .tok-num {
-  color: #ffa266;
+  color: #ffad78;
 }
 .tok-cmt {
-  color: #71717a;
+  color: #9aa3b2;
 }
 .tok-attr {
-  color: #d4d4d8;
+  color: #dcdce6;
 }
 
 /* Inline code in prose */
 .prose-inline-code {
   font-family: var(--font-mono);
-  font-size: 0.85em;
-  padding: 0.1em 0.36em;
+  font-size: 0.88em;
+  font-weight: 450;
+  padding: 0.12em 0.42em;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: #f6f6fa;
+  word-break: break-word;
 }
 
 @media (prefers-reduced-motion: reduce) {

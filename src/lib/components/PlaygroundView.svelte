@@ -373,7 +373,7 @@
             : 'Run Micro-TCB static verification and the generational quarantined-heap sandbox VM 100% locally inside your browser via WebAssembly 1.0 — zero install, zero server round-trip.'}
         </p>
 
-        <p class="m-0 max-w-[76ch] font-mono text-[11px] leading-relaxed text-white/55">
+        <p class="m-0 max-w-[76ch] text-xs leading-[1.68] text-[var(--muted)]">
           {wikiStore.locale === 'ko'
             ? '※ 웹 샌드박스는 단일 파일 코어 언어·SMT·OWN-ISLAND·보안 검증 전용입니다. 전체 std/*(57모듈)·외부 패키지(use dsp_ui;)·OS FFI는 로컬 snc CLI 또는 GitHub Codespaces에서 실행하세요.'
             : 'Note: The browser sandbox runs single-file core language, SMT, OWN-ISLAND, and security checks. Full std/* (57 modules), external packages (`use dsp_ui;`), and OS FFI require local `snc` CLI or GitHub Codespaces.'}
@@ -427,10 +427,10 @@
               role="tab"
               aria-selected={!sharedFromHash && activePresetId === preset.id}
               class={[
-                'dsp-btn rounded-md border px-2.5 py-1.5 font-mono text-[11px]',
+                'dsp-btn rounded-md border px-3 py-1.5 text-xs',
                 !sharedFromHash && activePresetId === preset.id
                   ? 'border-[var(--accent)] bg-[var(--accent-tint)] font-semibold text-white'
-                  : 'border-white/10 bg-white/[0.025] text-white/65 hover:border-white/20 hover:bg-white/[0.05] hover:text-white/92'
+                  : 'border-white/10 bg-white/[0.025] text-[var(--ink-secondary)] hover:border-white/20 hover:bg-white/[0.05] hover:text-white'
               ]}
               onclick={() => selectPreset(preset)}
             >
@@ -592,7 +592,7 @@
           <div
             bind:this={gutterEl}
             aria-hidden="true"
-            class="tabular w-11 shrink-0 overflow-hidden border-r border-white/[0.07] bg-[#0c0c0f] py-3.5 pr-2.5 pl-1 text-right font-mono text-[0.8rem] leading-[1.65] text-white/32 select-none"
+            class="tabular w-11 shrink-0 overflow-hidden border-r border-white/[0.07] bg-[#0c0c0f] py-3.5 pr-2.5 pl-1 text-right font-mono text-[0.875rem] leading-[1.7] text-white/38 select-none"
           >
             {#each lineNumbers as num (num)}
               <div>{num}</div>
@@ -609,7 +609,7 @@
             autocomplete="off"
             wrap="off"
             aria-label={wikiStore.locale === 'ko' ? 'Synapse Lang 코드 편집기' : 'Synapse Lang code editor'}
-            class="h-full min-w-0 flex-1 resize-none overflow-auto border-0 bg-transparent px-3.5 py-3.5 font-mono text-[0.82rem] leading-[1.65] text-white/92 caret-[var(--accent)] focus:outline-none"
+            class="h-full min-w-0 flex-1 resize-none overflow-auto border-0 bg-transparent px-3.5 py-3.5 font-mono text-[0.875rem] leading-[1.7] text-[#f2f2f8] caret-[var(--accent)] focus:outline-none"
           ></textarea>
         </div>
 
