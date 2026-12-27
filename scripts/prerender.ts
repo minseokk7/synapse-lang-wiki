@@ -5,9 +5,11 @@ import { RELEASE_ASSETS, SITE_CONFIG, TOP_NAV_ITEMS } from '../src/lib/config/si
 import { WIKI_ARTICLES } from '../src/lib/data/articles';
 import { ERROR_CODES } from '../src/lib/data/errors';
 import { EXAMPLE_SHOWCASES } from '../src/lib/data/examples';
+import { MANUAL_CHAPTERS } from '../src/lib/data/manual';
 import { PLAYGROUND_PRESETS } from '../src/lib/data/playgroundPresets';
 import { STD_MODULES } from '../src/lib/data/stdlib';
 import { STD_MODULE_API_DETAILS } from '../src/lib/data/stdlibSignatures';
+import type { ManualChapter } from '../src/lib/types/manual';
 import type { ContentBlock, WikiArticle } from '../src/lib/types/wiki';
 
 interface PrerenderTarget {
@@ -120,6 +122,14 @@ function buildHubStaticBody(key: keyof typeof HUB_ROUTES_META): string {
       `<li><a href="/docs/${escapeHtmlAttr(a.slug)}">${escapeHtmlText(a.title.en)} — ${escapeHtmlText(a.title.ko)}</a></li>`
   ).join('');
 
+  if (key === 'learn') {
+    const chItems = MANUAL_CHAPTERS.map(
+      (ch) =>
+        `<li><a href="/learn/${escapeHtmlAttr(ch.slug)}">${escapeHtmlText(ch.title.ko)} — ${escapeHtmlText(ch.title.en)}</a>: ${escapeHtmlText(ch.summary.ko)}</li>`
+    ).join('');
+    return `${renderTopNavHtml()}<main><h1>${escapeHtmlText(meta.title.en)} — ${escapeHtmlText(meta.title.ko)}</h1><p>${escapeHtmlText(meta.description.ko)}</p><p>${escapeHtmlText(meta.description.en)}</p><section><h2>Complete 16-Chapter Curriculum</h2><ol>${chItems}</ol></section></main>`;
+  }
+
   if (key === 'playground') {
     const presetItems = PLAYGROUND_PRESETS.map(
       (p) =>
@@ -145,6 +155,20 @@ function buildHubStaticBody(key: keyof typeof HUB_ROUTES_META): string {
   }
 
   return `${renderTopNavHtml()}<main><h1>${escapeHtmlText(meta.title.en)}</h1><p>${escapeHtmlText(meta.description.ko)}</p><p>${escapeHtmlText(meta.description.en)}</p><section><h2>Official Documentation</h2><ul>${docLinks}</ul></section></main>`;
+}
+
+function buildManualChapterStaticBody(ch: ManualChapter): string {
+  const objectivesHtml = ch.objectives
+    .map((o) => `<li>${escapeHtmlText(o.ko)} — ${escapeHtmlText(o.en)}</li>`)
+    .join('');
+  const sectionsHtml = ch.sections
+    .map(
+      (sec) =>
+        `<section id="${escapeHtmlAttr(sec.id)}"><h2>${escapeHtmlText(sec.title.en)} — ${escapeHtmlText(sec.title.ko)}</h2>${extractParagraphSnippets(sec.blocks)}</section>`
+    )
+    .join('');
+  const labHtml = `<section id="chapter-lab"><h2>${escapeHtmlText(ch.lab.title.en)} — ${escapeHtmlText(ch.lab.title.ko)}</h2><p>${escapeHtmlText(ch.lab.prompt.ko)}</p><pre><code>${escapeHtmlText(ch.lab.solutionCode)}</code></pre></section>`;
+  return `${renderTopNavHtml()}<main><article><h1>${escapeHtmlText(ch.title.en)} — ${escapeHtmlText(ch.title.ko)}</h1><p>${escapeHtmlText(ch.summary.ko)}</p><p>${escapeHtmlText(ch.summary.en)}</p><ul>${objectivesHtml}</ul>${sectionsHtml}${labHtml}</article></main>`;
 }
 
 function buildArticleStaticBody(article: WikiArticle): string {
@@ -260,6 +284,42 @@ function buildTargets(distDir: string): readonly PrerenderTarget[] {
       schemaJson: JSON.stringify(schema),
       priority: key === 'home' ? '1.0' : '0.9',
       staticBodyHtml: buildHubStaticBody(key)
+    });
+  }
+
+  for (const ch of MANUAL_CHAPTERS) {
+    const routePath = `/learn/${ch.slug}`;
+    const canonical = `${SITE_CONFIG.canonicalOrigin}${routePath}`;
+    const title = `${ch.title.en} — ${SITE_CONFIG.name} Manual`;
+    const description = ch.summary.en;
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'TechArticle',
+      headline: ch.title.en,
+      alternativeHeadline: ch.title.ko,
+      description,
+      url: canonical,
+      inLanguage: ['ko', 'en'],
+      author: {
+        '@type': 'Organization',
+        name: SITE_CONFIG.name
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: SITE_CONFIG.name,
+        url: `${SITE_CONFIG.canonicalOrigin}/`
+      }
+    };
+
+    targets.push({
+      routePath,
+      outFile: join(distDir, 'learn', `${ch.slug}.html`),
+      title,
+      description,
+      ogType: 'article',
+      schemaJson: JSON.stringify(schema),
+      priority: '0.88',
+      staticBodyHtml: buildManualChapterStaticBody(ch)
     });
   }
 

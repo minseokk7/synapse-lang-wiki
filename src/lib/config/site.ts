@@ -5,7 +5,8 @@ export { VESPER_TOKENS };
 
 export const STORAGE_KEYS = {
   locale: 'synapse-lang-site:locale',
-  recentSearches: 'synapse-lang-site:recent-searches'
+  recentSearches: 'synapse-lang-site:recent-searches',
+  manualProgress: 'synapse-lang-site:manual-progress'
 } as const;
 
 export const SEARCH_CONFIG = {
@@ -40,6 +41,7 @@ export const TOP_NAV_ITEMS: readonly {
   readonly path: string;
   readonly label: LocalizedText;
 }[] = [
+  { id: 'learn', path: '/learn', label: { ko: '학습 매뉴얼', en: 'Learn' } },
   { id: 'docs', path: '/docs/overview', label: { ko: '문서', en: 'Docs' } },
   { id: 'playground', path: '/playground', label: { ko: '플레이그라운드', en: 'Playground' } },
   { id: 'install', path: '/install', label: { ko: '설치', en: 'Install' } },

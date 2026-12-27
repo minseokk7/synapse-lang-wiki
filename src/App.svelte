@@ -10,6 +10,9 @@
 
   const VIEW_LOADERS: Readonly<Record<string, AsyncViewLoader>> = {
     home: () => import('./lib/components/HomeView.svelte'),
+    learn: () => import('./lib/components/LearnHubView.svelte'),
+    learnChapter: () => import('./lib/components/LearnChapterView.svelte'),
+    learnSidebar: () => import('./lib/components/LearnSidebar.svelte'),
     docsArticle: () => import('./lib/components/ArticleView.svelte'),
     docsToc: () => import('./lib/components/TableOfContents.svelte'),
     playground: () => import('./lib/components/PlaygroundView.svelte'),
@@ -42,7 +45,12 @@
   onMount(() => wikiStore.init());
 
   $effect(() => {
-    const meta = getRouteMeta(wikiStore.pageKind, wikiStore.currentArticle, wikiStore.locale);
+    const meta = getRouteMeta(
+      wikiStore.pageKind,
+      wikiStore.currentArticle,
+      wikiStore.locale,
+      wikiStore.currentManualChapter
+    );
     document.title = meta.title;
 
     try {
@@ -88,6 +96,31 @@
       {:catch}
         <main id="main-content" class="flex-1 px-6 py-10 text-sm text-[var(--err)]">
           {wikiStore.locale === 'ko' ? '문서를 불러오지 못했습니다. 새로고침해 주세요.' : 'Failed to load documentation. Please refresh.'}
+        </main>
+      {/await}
+      {#await loadView('docsToc') then TocComp}
+        <TocComp />
+      {:catch}
+        <!-- 목차 로딩 실패 시 본문만 유지 -->
+      {/await}
+    </div>
+  {:else if wikiStore.isLearnChapter}
+    <div class="mx-auto flex w-full max-w-[1380px] flex-1 items-stretch">
+      <Sidebar />
+      {#await loadView('learnSidebar') then LearnSidebarComp}
+        <LearnSidebarComp />
+      {:catch}
+        <!-- 사이드바 로딩 실패 시 본문만 유지 -->
+      {/await}
+      {#await loadView('learnChapter')}
+        <main id="main-content" class="flex-1 px-6 py-10 text-sm text-[var(--muted)]" aria-busy="true">
+          {wikiStore.locale === 'ko' ? '학습 매뉴얼 챕터를 불러오는 중…' : 'Loading manual chapter…'}
+        </main>
+      {:then LearnChapterComp}
+        <LearnChapterComp />
+      {:catch}
+        <main id="main-content" class="flex-1 px-6 py-10 text-sm text-[var(--err)]">
+          {wikiStore.locale === 'ko' ? '챕터를 불러오지 못했습니다. 새로고침해 주세요.' : 'Failed to load chapter. Please refresh.'}
         </main>
       {/await}
       {#await loadView('docsToc') then TocComp}

@@ -1,6 +1,6 @@
 export type Locale = 'ko' | 'en';
 
-export type PageKind = 'home' | 'playground' | 'install' | 'benchmarks' | 'examples' | 'docs';
+export type PageKind = 'home' | 'learn' | 'playground' | 'install' | 'benchmarks' | 'examples' | 'docs';
 
 export interface LocalizedText {
   readonly ko: string;
@@ -190,7 +190,7 @@ export interface ExampleShowcaseItem {
 
 export interface SearchHit {
   readonly id: string;
-  readonly kind: 'page' | 'article' | 'section' | 'stdlib' | 'error' | 'example';
+  readonly kind: 'page' | 'manual' | 'article' | 'section' | 'stdlib' | 'error' | 'example';
   readonly path: string;
   readonly sectionId?: string;
   readonly title: string;

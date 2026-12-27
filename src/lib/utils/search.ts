@@ -3,6 +3,7 @@ import { SEARCH_CONFIG } from '../config/site';
 import { WIKI_ARTICLES } from '../data/articles';
 import { ERROR_CODES } from '../data/errors';
 import { EXAMPLE_SHOWCASES } from '../data/examples';
+import { MANUAL_CHAPTERS } from '../data/manual';
 import { STD_MODULES } from '../data/stdlib';
 import { STD_MODULE_API_DETAILS } from '../data/stdlibSignatures';
 import type { ContentBlock, Locale, SearchHit } from '../types/wiki';
@@ -58,6 +59,12 @@ function buildIndex(): readonly IndexedDocument[] {
     readonly badgeEn: string;
   }[] = [
     {
+      key: 'learn',
+      keywords: 'learn manual book tutorial course curriculum 16 chapters quiz lab 학습 매뉴얼 튜토리얼 강좌 실습',
+      badgeKo: '학습 매뉴얼',
+      badgeEn: 'Manual'
+    },
+    {
       key: 'playground',
       keywords: 'playground wasm sandbox run try online codespaces editor verify 플레이그라운드 실행 웹어셈블리 코드스페이스',
       badgeKo: '플레이그라운드',
@@ -97,6 +104,26 @@ function buildIndex(): readonly IndexedDocument[] {
       badgeEn: hub.badgeEn,
       primaryHaystack: `${meta.path} ${meta.title.ko} ${meta.title.en} ${hub.keywords}`.toLowerCase(),
       secondaryHaystack: `${meta.description.ko} ${meta.description.en}`.toLowerCase()
+    });
+  }
+
+  for (const ch of MANUAL_CHAPTERS) {
+    const chPath = `/learn/${ch.slug}`;
+    const bodyText = ch.sections
+      .map((s) => `${s.title.ko} ${s.title.en} ${s.blocks.map(extractBlockText).join(' ')}`)
+      .join(' ');
+    docs.push({
+      id: `manual:${ch.slug}`,
+      kind: 'manual',
+      path: chPath,
+      titleKo: ch.title.ko,
+      titleEn: ch.title.en,
+      subtitleKo: ch.summary.ko,
+      subtitleEn: ch.summary.en,
+      badgeKo: `매뉴얼 ${ch.number}장`,
+      badgeEn: `Manual Ch ${ch.number}`,
+      primaryHaystack: `${ch.slug} ch${ch.number} ${ch.number}장 ${ch.title.ko} ${ch.title.en} ${ch.keywords.join(' ')}`.toLowerCase(),
+      secondaryHaystack: `${ch.summary.ko} ${ch.summary.en} ${bodyText}`.toLowerCase()
     });
   }
 

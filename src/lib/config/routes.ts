@@ -1,3 +1,4 @@
+import type { ManualChapter } from '../types/manual';
 import type { Locale, LocalizedText, PageKind, WikiArticle } from '../types/wiki';
 import { SITE_CONFIG } from './site';
 
@@ -20,6 +21,18 @@ export const HUB_ROUTES_META: Readonly<Record<Exclude<PageKind, 'docs'>, RouteSe
       en: 'Zero-dependency self-hosting systems programming language uniting an AOT native compiler and production bytecode VM interpreter in one binary. OWN-ISLAND 5-tier memory, SMT contracts, SNN DSP, Zero-WebView UI.'
     },
     schemaType: 'SoftwareApplication'
+  },
+  learn: {
+    path: '/learn',
+    title: {
+      ko: 'Synapse Lang 공식 학습 매뉴얼 (16-챕터 완전판) — Synapse Lang',
+      en: 'The Complete Synapse Lang Learning Manual (16 Chapters) — Synapse Lang'
+    },
+    description: {
+      ko: '1장 첫 프로그램부터 불변성·능력 이펙트·제네릭/트레이트/매크로·Zero-Lifetime 소유권·SMT 계약·OWN-ISLAND·프로덕션 VM·SIMD/FFI·Zero-WebView UI·SNN/MDW·8종 배포까지 단계별 실습과 퀴즈로 마스터하는 공식 학습 매뉴얼.',
+      en: 'Master Synapse Lang from Chapter 1 to 16 with interactive browser WASM labs, quizzes, and progress tracking: syntax, effects, generics/macros, ownership, SMT, OWN-ISLAND, VM, SIMD/FFI, Zero-WebView UI, SNN/MDW, and 8-target shipping.'
+    },
+    schemaType: 'WebPage'
   },
   playground: {
     path: '/playground',
@@ -74,7 +87,8 @@ export const HUB_ROUTES_META: Readonly<Record<Exclude<PageKind, 'docs'>, RouteSe
 export function getRouteMeta(
   pageKind: PageKind,
   article: WikiArticle,
-  locale: Locale
+  locale: Locale,
+  manualChapter?: ManualChapter | null
 ): {
   readonly title: string;
   readonly description: string;
@@ -85,6 +99,15 @@ export function getRouteMeta(
     return {
       title: `${article.title[locale]} — ${SITE_CONFIG.name} Docs`,
       description: article.summary[locale],
+      canonicalUrl: `${SITE_CONFIG.canonicalOrigin}${path}`
+    };
+  }
+
+  if (pageKind === 'learn' && manualChapter) {
+    const path = `/learn/${manualChapter.slug}`;
+    return {
+      title: `${manualChapter.title[locale]} — ${SITE_CONFIG.name} Manual`,
+      description: manualChapter.summary[locale],
       canonicalUrl: `${SITE_CONFIG.canonicalOrigin}${path}`
     };
   }

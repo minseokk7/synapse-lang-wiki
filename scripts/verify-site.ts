@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { WIKI_ARTICLES } from '../src/lib/data/articles';
+import { MANUAL_CHAPTERS } from '../src/lib/data/manual';
 import { PLAYGROUND_PRESETS } from '../src/lib/data/playgroundPresets';
 
 const ROOT = resolve(import.meta.dir, '..');
@@ -61,7 +62,34 @@ async function verifyWasmPresets(): Promise<number> {
       );
     }
   }
-  return PLAYGROUND_PRESETS.length;
+  let passedLabs = 0;
+  for (const ch of MANUAL_CHAPTERS) {
+    if (ch.lab.runtimeScope !== 'browser') continue;
+    const src = enc.encode(ch.lab.solutionCode);
+    const ptr = ex.sn_alloc(src.length);
+    assert(ptr > 0, `매뉴얼 랩(${ch.lab.id}) sn_alloc 실패`);
+    new Uint8Array(ex.memory.buffer, ptr, src.length).set(src);
+    ex.sn_execute(ptr, src.length, 0, 3, 500_000);
+    const outPtr = ex.sn_result_ptr();
+    const outLen = ex.sn_result_len();
+    const jsonText = dec.decode(new Uint8Array(ex.memory.buffer, outPtr, outLen));
+    ex.sn_dealloc(ptr, src.length);
+
+    const parsed = JSON.parse(jsonText) as { ok: boolean; exitCode: number; stdout: string };
+    const expectedExit = ch.lab.expectedExitCode ?? 0;
+    assert(
+      parsed.ok && parsed.exitCode === expectedExit,
+      `매뉴얼 랩(${ch.lab.id}) 정답 실행 실패: ok=${parsed.ok} exitCode=${parsed.exitCode} stdout=${parsed.stdout}`
+    );
+    for (const token of ch.lab.expectedOutputContains) {
+      assert(
+        parsed.stdout.includes(token),
+        `매뉴얼 랩(${ch.lab.id}) 기대 출력 누락: "${token}" not in "${parsed.stdout}"`
+      );
+    }
+    passedLabs++;
+  }
+  return PLAYGROUND_PRESETS.length + passedLabs;
 }
 
 function verifyHeadersAndHtml(): void {
@@ -85,11 +113,19 @@ function verifyHeadersAndHtml(): void {
 }
 
 function verifyPrerenderedRoutes(): number {
-  const hubFiles = ['index.html', 'playground.html', 'install.html', 'benchmarks.html', 'examples.html', '404.html'];
+  const hubFiles = ['index.html', 'learn.html', 'playground.html', 'install.html', 'benchmarks.html', 'examples.html', '404.html'];
   let checked = 0;
   for (const file of hubFiles) {
     const p = join(DIST, file);
     assert(existsSync(p), `프리렌더 허브 누락: ${file}`);
+    checked++;
+  }
+
+  for (const ch of MANUAL_CHAPTERS) {
+    const p = join(DIST, 'learn', `${ch.slug}.html`);
+    assert(existsSync(p), `프리렌더 학습 매뉴얼 누락: learn/${ch.slug}.html`);
+    const html = readFileSync(p, 'utf8');
+    assert(html.includes('data-ssg-snapshot="true"'), `학습 매뉴얼 SSG 스냅샷 누락: ${ch.slug}`);
     checked++;
   }
 

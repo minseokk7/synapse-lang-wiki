@@ -1,13 +1,37 @@
 <script lang="ts">
   import { UI_LABELS, t } from '../config/site';
   import { wikiStore } from '../stores/wiki.svelte';
+  import type { LocalizedText } from '../types/wiki';
+
+  interface TocItem {
+    readonly id: string;
+    readonly title: LocalizedText;
+  }
 
   let tocNavEl = $state<HTMLElement | null>(null);
   let activeId = $state<string>('');
 
+  let tocItems = $derived.by<readonly TocItem[]>(() => {
+    if (wikiStore.isLearnChapter && wikiStore.currentManualChapter) {
+      const ch = wikiStore.currentManualChapter;
+      const items: TocItem[] = ch.sections.map((s) => ({ id: s.id, title: s.title }));
+      items.push({
+        id: 'chapter-lab',
+        title: { ko: '직접 해보기 (실습)', en: 'Hands-On Lab' }
+      });
+      if (ch.quiz.length > 0) {
+        items.push({
+          id: 'chapter-quiz',
+          title: { ko: '이해도 체크 퀴즈', en: 'Knowledge Quiz' }
+        });
+      }
+      return items;
+    }
+    return wikiStore.currentArticle.sections.map((s) => ({ id: s.id, title: s.title }));
+  });
+
   $effect(() => {
-    const sections = wikiStore.currentArticle.sections;
-    const sectionIds = sections.map((s) => s.id);
+    const sectionIds = tocItems.map((s) => s.id);
     activeId = sectionIds[0] ?? '';
 
     if (sectionIds.length === 0) return;
@@ -56,7 +80,7 @@
   });
 </script>
 
-{#if wikiStore.currentArticle.sections.length > 0}
+{#if tocItems.length > 0}
   <aside
     class="hidden w-[220px] shrink-0 xl:block"
     aria-label={t(UI_LABELS.onThisPage, wikiStore.locale)}
@@ -66,18 +90,18 @@
         {t(UI_LABELS.onThisPage, wikiStore.locale)}
       </div>
       <nav bind:this={tocNavEl} class="toc-nav border-l border-white/10">
-        {#each wikiStore.currentArticle.sections as section (section.id)}
+        {#each tocItems as item (item.id)}
           <a
-            href={`#${section.id}`}
-            class={['toc-link', activeId === section.id && 'target-current']}
-            aria-current={activeId === section.id ? 'true' : undefined}
+            href={`#${item.id}`}
+            class={['toc-link', activeId === item.id && 'target-current']}
+            aria-current={activeId === item.id ? 'true' : undefined}
             onclick={(e) => {
               e.preventDefault();
-              activeId = section.id;
-              wikiStore.scrollToSection(section.id);
+              activeId = item.id;
+              wikiStore.scrollToSection(item.id);
             }}
           >
-            {t(section.title, wikiStore.locale)}
+            {t(item.title, wikiStore.locale)}
           </a>
         {/each}
       </nav>

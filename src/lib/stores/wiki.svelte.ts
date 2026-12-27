@@ -1,10 +1,13 @@
 import { LEGACY_REDIRECTS, SITE_CONFIG, STORAGE_KEYS } from '../config/site';
 import { ARTICLES_BY_SLUG, WIKI_ARTICLES } from '../data/articles';
+import { MANUAL_CHAPTERS_BY_SLUG } from '../data/manual';
+import type { ManualChapter } from '../types/manual';
 import type { Locale, PageKind, WikiArticle } from '../types/wiki';
 
 interface ResolvedRoute {
   readonly pageKind: PageKind;
   readonly slug: string;
+  readonly manualSlug: string | null;
   readonly sectionId: string | null;
   readonly canonicalPath: string;
   readonly redirected: boolean;
@@ -33,6 +36,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       return {
         pageKind: 'docs',
         slug: hash,
+        manualSlug: null,
         sectionId: null,
         canonicalPath: `/docs/${hash}`,
         redirected: true
@@ -41,9 +45,43 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     return {
       pageKind: 'home',
       slug: SITE_CONFIG.defaultSlug,
+      manualSlug: null,
       sectionId: hash || null,
       canonicalPath: '/',
       redirected: false
+    };
+  }
+
+  if (cleanPath === 'learn') {
+    return {
+      pageKind: 'learn',
+      slug: SITE_CONFIG.defaultSlug,
+      manualSlug: null,
+      sectionId: hash || null,
+      canonicalPath: '/learn',
+      redirected: false
+    };
+  }
+
+  if (cleanPath.startsWith('learn/')) {
+    const chSlug = cleanPath.slice('learn/'.length).replace(/\/+$/g, '');
+    if (MANUAL_CHAPTERS_BY_SLUG.has(chSlug)) {
+      return {
+        pageKind: 'learn',
+        slug: SITE_CONFIG.defaultSlug,
+        manualSlug: chSlug,
+        sectionId: hash || null,
+        canonicalPath: `/learn/${chSlug}`,
+        redirected: false
+      };
+    }
+    return {
+      pageKind: 'learn',
+      slug: SITE_CONFIG.defaultSlug,
+      manualSlug: null,
+      sectionId: null,
+      canonicalPath: '/learn',
+      redirected: true
     };
   }
 
@@ -52,6 +90,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     return {
       pageKind: 'playground',
       slug: SITE_CONFIG.defaultSlug,
+      manualSlug: null,
       sectionId: hash && !isCodeHash ? hash : null,
       canonicalPath: '/playground',
       redirected: false
@@ -62,6 +101,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     return {
       pageKind: 'install',
       slug: SITE_CONFIG.defaultSlug,
+      manualSlug: null,
       sectionId: hash || null,
       canonicalPath: '/install',
       redirected: false
@@ -72,6 +112,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     return {
       pageKind: 'benchmarks',
       slug: SITE_CONFIG.defaultSlug,
+      manualSlug: null,
       sectionId: hash || null,
       canonicalPath: '/benchmarks',
       redirected: false
@@ -82,6 +123,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     return {
       pageKind: 'examples',
       slug: SITE_CONFIG.defaultSlug,
+      manualSlug: null,
       sectionId: hash || null,
       canonicalPath: '/examples',
       redirected: false
@@ -92,6 +134,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     return {
       pageKind: 'docs',
       slug: SITE_CONFIG.defaultSlug,
+      manualSlug: null,
       sectionId: hash || null,
       canonicalPath: `/docs/${SITE_CONFIG.defaultSlug}`,
       redirected: true
@@ -104,6 +147,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       return {
         pageKind: 'docs',
         slug: docSlug,
+        manualSlug: null,
         sectionId: hash || null,
         canonicalPath: `/docs/${docSlug}`,
         redirected: false
@@ -112,6 +156,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     return {
       pageKind: 'docs',
       slug: SITE_CONFIG.defaultSlug,
+      manualSlug: null,
       sectionId: null,
       canonicalPath: `/docs/${SITE_CONFIG.defaultSlug}`,
       redirected: true
@@ -128,6 +173,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     return {
       pageKind: 'docs',
       slug: cleanPath,
+      manualSlug: null,
       sectionId: hash || null,
       canonicalPath: `/docs/${cleanPath}`,
       redirected: true
@@ -137,6 +183,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
   return {
     pageKind: 'home',
     slug: SITE_CONFIG.defaultSlug,
+    manualSlug: null,
     sectionId: null,
     canonicalPath: '/',
     redirected: true
@@ -150,6 +197,7 @@ function resolveRouteFromLocation(): ResolvedRoute {
     return {
       pageKind: 'home',
       slug: SITE_CONFIG.defaultSlug,
+      manualSlug: null,
       sectionId: null,
       canonicalPath: '/',
       redirected: false
@@ -161,23 +209,36 @@ class SiteStore {
   locale = $state<Locale>('ko');
   pageKind = $state<PageKind>('home');
   activeSlug = $state<string>(SITE_CONFIG.defaultSlug);
+  activeManualSlug = $state<string | null>(null);
   activeSectionId = $state<string>('');
   searchOpen = $state<boolean>(false);
   drawerOpen = $state<boolean>(false);
 
   isHome = $derived<boolean>(this.pageKind === 'home');
   isDocs = $derived<boolean>(this.pageKind === 'docs');
+  isLearn = $derived<boolean>(this.pageKind === 'learn');
+  isLearnChapter = $derived<boolean>(
+    this.pageKind === 'learn' && this.activeManualSlug !== null
+  );
 
   activePath = $derived<string>(
     this.pageKind === 'home'
       ? '/'
       : this.pageKind === 'docs'
         ? `/docs/${this.activeSlug}`
-        : `/${this.pageKind}`
+        : this.pageKind === 'learn'
+          ? this.activeManualSlug
+            ? `/learn/${this.activeManualSlug}`
+            : '/learn'
+          : `/${this.pageKind}`
   );
 
   currentArticle = $derived<WikiArticle>(
     ARTICLES_BY_SLUG.get(this.activeSlug) ?? WIKI_ARTICLES[0]
+  );
+
+  currentManualChapter = $derived<ManualChapter | null>(
+    this.activeManualSlug ? (MANUAL_CHAPTERS_BY_SLUG.get(this.activeManualSlug) ?? null) : null
   );
 
   init(): () => void {
@@ -187,6 +248,7 @@ class SiteStore {
     const initial = resolveRouteFromLocation();
     this.pageKind = initial.pageKind;
     this.activeSlug = initial.slug;
+    this.activeManualSlug = initial.manualSlug;
     if (initial.redirected) {
       const target = initial.sectionId
         ? `${initial.canonicalPath}#${initial.sectionId}`
@@ -206,6 +268,7 @@ class SiteStore {
       const next = resolveRouteFromLocation();
       this.pageKind = next.pageKind;
       this.activeSlug = next.slug;
+      this.activeManualSlug = next.manualSlug;
       this.drawerOpen = false;
       this.searchOpen = false;
       if (next.sectionId) {
@@ -266,6 +329,7 @@ class SiteStore {
     const prevPath = this.activePath;
     this.pageKind = resolved.pageKind;
     this.activeSlug = resolved.slug;
+    this.activeManualSlug = resolved.manualSlug;
     this.drawerOpen = false;
     this.searchOpen = false;
 
@@ -285,9 +349,21 @@ class SiteStore {
       });
     } else if (prevPath !== resolved.canonicalPath) {
       this.activeSectionId =
-        resolved.pageKind === 'docs' ? (this.currentArticle.sections[0]?.id ?? '') : '';
+        resolved.pageKind === 'docs'
+          ? (this.currentArticle.sections[0]?.id ?? '')
+          : resolved.pageKind === 'learn' && this.currentManualChapter
+            ? (this.currentManualChapter.sections[0]?.id ?? '')
+            : '';
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
+  }
+
+  navigateLearn(chapterSlug?: string, sectionId?: string): void {
+    if (!chapterSlug) {
+      this.navigatePath('/learn', sectionId);
+      return;
+    }
+    this.navigatePath(`/learn/${chapterSlug}`, sectionId);
   }
 
   navigate(slug: string, sectionId?: string): void {

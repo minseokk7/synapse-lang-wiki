@@ -152,7 +152,7 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
     },
     {
       label: { ko: '표준 모듈 / 빌드 타깃', en: 'Stdlib / Build Targets' },
-      value: '55 / 8',
+      value: '57 / 8',
       detail: { ko: 'std/*.sn · Native / ARM64 / WASM / VM', en: 'std/*.sn · Native / ARM64 / WASM / VM' }
     }
   ];
@@ -336,9 +336,9 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
             <button
               type="button"
               class="dsp-btn inline-flex h-10 items-center gap-2 rounded-md bg-[var(--accent)] px-4 text-sm font-semibold text-white hover:bg-[#e55100]"
-              onclick={() => wikiStore.navigate('tour')}
+              onclick={() => wikiStore.navigateLearn()}
             >
-              <span>{t(UI_LABELS.homeStartBtn, wikiStore.locale)}</span>
+              <span>{wikiStore.locale === 'ko' ? '학습 매뉴얼 시작' : 'Start Learning Manual'}</span>
               <span aria-hidden="true">→</span>
             </button>
 
