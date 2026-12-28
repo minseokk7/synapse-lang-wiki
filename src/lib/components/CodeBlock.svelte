@@ -45,7 +45,7 @@
   }
 </script>
 
-<figure class="my-4 overflow-hidden rounded-lg border border-white/10 bg-[var(--bg-code)]">
+<figure class="espresso-screen my-4 overflow-hidden rounded-[4px] border border-[var(--border-fg)] bg-[var(--screen-bg)]">
   <div class="flex h-9 items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.025] px-3.5">
     <div class="flex min-w-0 items-center gap-2">
       <span class="gestalt-sublabel font-mono text-[var(--accent-text)]">{lang}</span>

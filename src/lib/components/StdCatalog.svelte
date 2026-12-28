@@ -335,7 +335,7 @@
               </div>
             {/if}
 
-            <div class="max-h-96 overflow-y-auto rounded-md border border-white/10 bg-[var(--bg-code)] p-3">
+            <div class="espresso-screen max-h-96 overflow-y-auto rounded-md border border-white/10 bg-[var(--bg-code)] p-3">
               {#if row.visibleFunctions.length === 0}
                 <div class="text-xs text-[var(--muted)]">
                   {wikiStore.locale === 'ko' ? '공개 함수 시그니처 없음' : 'No public function signatures'}

@@ -66,7 +66,7 @@
         ? 'SHA-256 체크섬 원문 펼치기 (3개 아티팩트)'
         : 'Show raw SHA-256 checksums (3 artifacts)'}
     </summary>
-    <div class="space-y-1.5 border-t border-white/[0.06] bg-[var(--bg-code)] px-4 py-3 font-mono text-[11px] text-white/70">
+    <div class="espresso-screen space-y-1.5 border-t border-white/[0.06] bg-[var(--bg-code)] px-4 py-3 font-mono text-[11px] text-white/70">
       {#each RELEASE_ASSETS as asset (asset.file)}
         <div class="overflow-x-auto whitespace-nowrap">
           <span class="text-[var(--muted)]">{asset.file.padEnd(18, ' ')}</span>

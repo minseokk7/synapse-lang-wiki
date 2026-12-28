@@ -239,7 +239,7 @@
         aria-label={t(lab.title, wikiStore.locale)}
         onkeydown={handleEditorKeydown}
         rows={Math.min(20, Math.max(9, code.split('\n').length + 1))}
-        class="w-full resize-y rounded-md border border-white/12 bg-[var(--bg-code)] p-3.5 font-mono text-[0.875rem] leading-[1.7] text-[var(--ink-code)] outline-none focus:border-[var(--accent)]"
+        class="espresso-screen w-full resize-y rounded-md border border-white/12 bg-[var(--bg-code)] p-3.5 font-mono text-[0.875rem] leading-[1.7] text-[var(--ink-code)] outline-none focus:border-[var(--accent)]"
       ></textarea>
 
       <!-- Hint & Solution Bar -->
@@ -302,7 +302,7 @@
       {/if}
 
       {#if result}
-        <div class="mt-3 rounded-md border border-white/10 bg-black/45 p-3.5 font-mono text-xs leading-[1.65]">
+        <div class="espresso-screen mt-3 rounded-md border border-white/10 bg-black/45 p-3.5 font-mono text-xs leading-[1.65]">
           <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-1.5 text-[10px] text-white/50">
             <span>exitCode={result.exitCode} · steps={result.stats.steps} · liveBlocks={result.stats.liveBlocks}</span>
             <span>{result.ok ? 'OK' : 'TRAP / DIAG'}</span>
@@ -335,7 +335,7 @@
       />
 
       {#if lab.localCommand}
-        <div class="rounded-md border border-white/10 bg-[var(--bg-code)] px-3 py-2 font-mono text-[11px] text-white/80">
+        <div class="espresso-screen rounded-md border border-white/10 bg-[var(--bg-code)] px-3 py-2 font-mono text-[11px] text-white/80">
           <span class="text-white/55">$ </span>{lab.localCommand}
           {#if lab.expectedOutputContains.length > 0}
             <div class="mt-1 text-[10px] text-emerald-300/80">

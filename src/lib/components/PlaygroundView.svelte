@@ -588,7 +588,7 @@
           </div>
         </div>
 
-        <div class="relative flex h-[400px] min-w-0 bg-[var(--bg-code)] lg:h-[520px]">
+        <div class="espresso-screen relative flex h-[400px] min-w-0 bg-[var(--bg-code)] lg:h-[520px]">
           <div
             bind:this={gutterEl}
             aria-hidden="true"
@@ -863,9 +863,9 @@ synapse-dsp-ui = "packages/synapse-dsp-ui/src"</pre>
               {#if result.mode === 'verify' && result.ok}
                 <pre class="m-0 overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-[var(--ok)]/30 bg-[var(--ok-tint)] p-3 font-mono text-xs leading-relaxed text-[var(--ok)]">[snc verify] PASSED · {result.fnCount} functions audited · diagnostics=0{forbidUnsafe ? ' · unsafe=0' : ''}</pre>
               {:else if result.stdout.length > 0}
-                <pre class="m-0 overflow-x-auto rounded-md border border-white/10 bg-[var(--bg-console)] p-3 font-mono text-[0.8rem] leading-[1.65] text-white/92">{result.stdout}</pre>
+                <pre class="espresso-screen m-0 overflow-x-auto rounded-md border border-white/10 bg-[var(--bg-console)] p-3 font-mono text-[0.8rem] leading-[1.65] text-white/92">{result.stdout}</pre>
               {:else if result.ok}
-                <div class="rounded-md border border-white/10 bg-[var(--bg-console)] p-3 font-mono text-xs text-[var(--muted)]">
+                <div class="espresso-screen rounded-md border border-white/10 bg-[var(--bg-console)] p-3 font-mono text-xs text-[var(--muted)]">
                   {wikiStore.locale === 'ko'
                     ? '(표준 출력 없음 — 정상 종료 exit=0)'
                     : '(no stdout — exited cleanly with code 0)'}
@@ -883,11 +883,11 @@ synapse-dsp-ui = "packages/synapse-dsp-ui/src"</pre>
                 </p>
               </div>
             {:else if engineState === 'ready'}
-              <div class="rounded-md border border-white/10 bg-[var(--bg-console)] p-4 font-mono text-xs text-white/60">
+              <div class="espresso-screen rounded-md border border-white/10 bg-[var(--bg-console)] p-4 font-mono text-xs text-white/60">
                 {t(PLAYGROUND_SHARED_NOTICE.consoleReady, wikiStore.locale)}
               </div>
             {:else}
-              <div class="rounded-md border border-white/10 bg-[var(--bg-console)] p-4 font-mono text-xs text-[var(--muted)]">
+              <div class="espresso-screen rounded-md border border-white/10 bg-[var(--bg-console)] p-4 font-mono text-xs text-[var(--muted)]">
                 {wikiStore.locale === 'ko'
                   ? 'WebAssembly 샌드박스 초기화 중…'
                   : 'Initializing WebAssembly sandbox…'}

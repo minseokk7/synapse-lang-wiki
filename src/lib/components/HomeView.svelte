@@ -6,7 +6,6 @@
     HOME_MOTION_CONFIG
   } from '../config/homeMotion';
   import { SITE_CONFIG, UI_LABELS, t } from '../config/site';
-  import { BENCHMARK_SUITES } from '../data/benchmarks';
   import { wikiStore } from '../stores/wiki.svelte';
   import type { LocalizedText } from '../types/wiki';
   import { highlightCode, renderInlineProse } from '../utils/snHighlight';
@@ -16,32 +15,13 @@
     type PlaygroundResult
   } from '../utils/wasmPlayground';
   import Footer from './Footer.svelte';
+  import ChronographRace from './home/ChronographRace.svelte';
+  import OwnIslandLab from './home/OwnIslandLab.svelte';
+  import ScopeMeter from './home/ScopeMeter.svelte';
+  import SiliconDieXray from './home/SiliconDieXray.svelte';
 
   type InstallTab = 'win' | 'linux' | 'bun' | 'scoop';
   type DemoTab = 'dual' | 'island' | 'safety' | 'dsp';
-
-  const BENCHMARK_CARDS = BENCHMARK_SUITES.map((suite) => {
-    const sorted = [...suite.entries].sort((a, b) => a.medianMs - b.medianMs);
-    const sn = suite.entries.find((e) => e.isSynapse) ?? null;
-    const snRank = sorted.findIndex((e) => e.isSynapse) + 1;
-    const top4Raw = sorted.slice(0, 4);
-    const maxMs = Math.max(...top4Raw.map((e) => e.medianMs), 1);
-    const top4 = top4Raw.map((entry) => ({
-      ...entry,
-      barPct: Math.max(8, Math.round((entry.medianMs / maxMs) * 100)),
-      raceMs: Math.max(
-        HOME_MOTION_CONFIG.raceMinDurationMs,
-        Math.round((entry.medianMs / maxMs) * HOME_MOTION_CONFIG.raceMaxDurationMs)
-      )
-    }));
-    const snRaceMs = sn
-      ? Math.max(
-          HOME_MOTION_CONFIG.raceMinDurationMs,
-          Math.round((sn.medianMs / maxMs) * HOME_MOTION_CONFIG.raceMaxDurationMs)
-        )
-      : HOME_MOTION_CONFIG.raceMaxDurationMs;
-    return { suite, sn, snRank, top4, maxMs, snRaceMs };
-  });
 
   const INSTALL_SNIPPETS: Record<InstallTab, { label: string; cmd: string }> = {
     win: {
@@ -75,7 +55,7 @@
     }
   > = {
     dual: {
-      label: { ko: 'AOT + VM', en: 'AOT + VM' },
+      label: { ko: '01 AOT+VM', en: '01 AOT+VM' },
       filename: 'dual_engine.sn',
       cmd: 'snc run dual_engine.sn --vm  |  snc build dual_engine.sn --release',
       output: '42  ·  AOT & VM bit-identical · O(1) TCO',
@@ -95,7 +75,7 @@ pub fn main() -> i64 effects { io, mem } {
 }`
     },
     island: {
-      label: { ko: 'OWN-ISLAND', en: 'OWN-ISLAND' },
+      label: { ko: '02 ISLAND', en: '02 ISLAND' },
       filename: 'island_freeze.sn',
       cmd: 'snc run island_freeze.sn --release',
       output: '600  ·  0B header · O(1) drop · leaks=0',
@@ -117,7 +97,7 @@ pub fn main() -> i64 effects { io, mem } {
 }`
     },
     safety: {
-      label: { ko: 'SMT · 보안', en: 'SMT & Safety' },
+      label: { ko: '03 SMT', en: '03 SMT' },
       filename: 'verified_api.sn',
       cmd: 'snc verify verified_api.sn --strict --forbid-unsafe',
       output: '42  ·  [snc verify] PASSED · smt=0 · unsafe=0',
@@ -144,7 +124,7 @@ pub fn main() -> i64 effects { io } {
 }`
     },
     dsp: {
-      label: { ko: 'SNN · DSP UI', en: 'SNN & DSP UI' },
+      label: { ko: '04 DSP', en: '04 DSP' },
       filename: 'audio_console.sn',
       cmd: 'snc verify audio_console.sn --strict --forbid-unsafe',
       output: '48kHz < 50 µs/block · 0 MB WebView · 0-alloc Q16.16',
@@ -162,55 +142,6 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
 }`
     }
   };
-
-  const PILLARS: readonly {
-    tag: string;
-    title: LocalizedText;
-    desc: LocalizedText;
-    docSlug: string;
-    cta: LocalizedText;
-  }[] = [
-    {
-      tag: '01 · DUAL ENGINE',
-      title: { ko: 'AOT 네이티브 + 프로덕션 바이트코드 VM', en: 'AOT Native + Production Bytecode VM' },
-      desc: {
-        ko: 'LLVM·MSVC·링커 없이 PE32+/DLL, Static PIE ELF64, ARM64 Linux/macOS, WASM까지 8종 타깃을 직접 생성합니다. 동시에 O(1) 동적 힙·TCO·클로저·`prop_*` PBT·extern FFI·SIMD를 갖춘 프로덕션 VM(`--vm`)과 격리 샌드박스(`--sandbox`)를 내장합니다.',
-        en: 'Directly emits 8 targets (PE32+/DLL, Static PIE ELF64, ARM64 Linux/macOS, WASM) with zero LLVM/MSVC/linker, alongside a production VM (`--vm`) with O(1) dynamic heap, TCO, closures, `prop_*` PBT, FFI, SIMD, and `--sandbox` quarantine.'
-      },
-      docSlug: 'vm-interpreter',
-      cta: { ko: '이중 엔진 아키텍처 보기', en: 'Explore Dual Engine' }
-    },
-    {
-      tag: '02 · OWN-ISLAND',
-      title: { ko: '5계층 하이브리드 메모리 (라이프타임 지옥 0%)', en: '5-Tier Hybrid Memory (Zero Lifetime Friction)' },
-      desc: {
-        ko: '정적 유일소유(FBIP), SSA 인라인 범프 Owned Island, 0바이트 헤더 Side-Bitmap Micro-GC(`effects { gc }`), 이종 순환 도메인, 제로-카피 Frozen Island와 RAII `provide`·`scope` 블록을 워크로드 수명별로 조합합니다.',
-        en: 'Combines static FBIP, SSA inline-bump Owned Islands, 0-byte-header Side-Bitmap Micro-GC (`effects { gc }`), heterogeneous cyclic domains, zero-copy Frozen Islands, and RAII `provide`/`scope` blocks.'
-      },
-      docSlug: 'own-island',
-      cta: { ko: 'OWN-ISLAND 5계층 보기', en: 'Explore OWN-ISLAND' }
-    },
-    {
-      tag: '03 · VERIFIED SAFETY',
-      title: { ko: '이펙트 · 3-Hop SMT · 정보흐름 · Ed25519', en: 'Effects, 3-Hop SMT, Taint & Ed25519' },
-      desc: {
-        ko: '모든 함수가 능력 이펙트(`pure`/`io`/`mem`/`ffi`/`gc`)를 선언하고, 3-Hop SMT 계약(`requires`/`ensures` + `smtWitness`), `Tainted`/`Secret` 추적, Micro-TCB `snc verify`, 0-Dep RFC 8032 Ed25519 패키지 서명으로 공급망까지 검증합니다.',
-        en: 'Enforces capability effects (`pure`/`io`/`mem`/`ffi`/`gc`), 3-hop SMT contracts (`requires`/`ensures` + `smtWitness`), `Tainted`/`Secret` tracking, independent Micro-TCB `snc verify`, and 0-dep RFC 8032 Ed25519 signing.'
-      },
-      docSlug: 'effects-contracts',
-      cta: { ko: '정적 검증 체계 보기', en: 'Explore Verification' }
-    },
-    {
-      tag: '04 · HARDWARE & UI',
-      title: { ko: 'Q16.16 SNN 오디오 DSP & Zero-WebView UI', en: 'Q16.16 SNN Audio DSP & Zero-WebView UI' },
-      desc: {
-        ko: 'AVX2/FMA3(및 0-VEX SSE2 Dekker 폴백)·ARM64 NEON 결정론 SNN과 8종 대수 엔진(`std.algebra`)을 48kHz 오디오 콜백에서 무할당 실행하고, 브라우저 엔진 없이 HTML/CSS와 `<dsp-*>` 태그를 OpenGL/SW로 직접 렌더링합니다.',
-        en: 'Runs deterministic AVX2/FMA3 (with 0-VEX SSE2 Dekker fallback), ARM64 NEON SNNs, and 8-system `std.algebra` zero-alloc in 48kHz callbacks, plus a native HTML/CSS + `<dsp-*>` UI stack with zero WebView.'
-      },
-      docSlug: 'zero-webview-ui',
-      cta: { ko: 'SNN & 네이티브 UI 보기', en: 'Explore SNN & UI' }
-    }
-  ];
 
   const USE_CASES: readonly {
     title: LocalizedText;
@@ -268,74 +199,33 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
   let copied = $state(false);
   let copyTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // D2-2: Hero Live WASM execution state
+  // Integrated Hero WASM + Scope Meter state
   let wasmRunning = $state(false);
   let wasmResult = $state<PlaygroundResult | null>(null);
   let wasmError = $state<string | null>(null);
   let wasmTabKey = $state<DemoTab>('dual');
+  let scopeBurstNonce = $state(0);
+  let scopeStatusText = $state<string>('IDLE · 실행 시 스파이크 반응');
+  let scopeStatusOk = $state(false);
 
-  // D2-3: KPI 1-shot count-up state
+  // KPI 1-shot count-up
   let kpiSectionEl = $state<HTMLElement | null>(null);
   let kpiActive = $state(false);
   let kpiProgress = $state(0);
 
-  // D2-4: Benchmark Racing Bar state
-  let raceSectionEl = $state<HTMLElement | null>(null);
-  let raceActive = $state(false);
-  let raceFinishedCards = $state<Record<string, boolean>>({});
-  let raceRunNonce = $state(0);
-  let raceTimers: ReturnType<typeof setTimeout>[] = [];
-
-  // D2-5: Architecture Pillars stagger + interactive pipeline flow
-  let pillarsSectionEl = $state<HTMLElement | null>(null);
-  let pillarsVisible = $state(false);
+  // Compile Pipeline Stage selector
   let activePipelineIdx = $state(0);
 
   let activeDemo = $derived(HERO_DEMOS[demoTab]);
   let highlightedDemo = $derived(highlightCode(activeDemo.code, 'sn'));
   let activePipelineStage = $derived(COMPILE_PIPELINE_STAGES[activePipelineIdx]);
-  let highlightedPillarIndex = $derived(activePipelineStage.linkedPillarIndex);
 
   function formatKpiValue(metricIndex: number): string {
     const m = HOME_KPI_METRICS[metricIndex];
     const current = m.targetValue * kpiProgress;
     const formatted =
       m.decimals > 0 ? current.toFixed(m.decimals) : String(Math.round(current));
-    return `${m.prefix}${formatted}${m.suffix}`;
-  }
-
-  function clearRaceTimers(): void {
-    for (const id of raceTimers) clearTimeout(id);
-    raceTimers = [];
-  }
-
-  function startBenchmarkRace(instant = false): void {
-    clearRaceTimers();
-    if (instant) {
-      raceActive = true;
-      const doneMap: Record<string, boolean> = {};
-      for (const card of BENCHMARK_CARDS) {
-        doneMap[card.suite.id] = true;
-      }
-      raceFinishedCards = doneMap;
-      return;
-    }
-
-    raceActive = false;
-    raceFinishedCards = {};
-    raceRunNonce += 1;
-
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        raceActive = true;
-        for (const card of BENCHMARK_CARDS) {
-          const timerId = setTimeout(() => {
-            raceFinishedCards = { ...raceFinishedCards, [card.suite.id]: true };
-          }, card.snRaceMs);
-          raceTimers.push(timerId);
-        }
-      });
-    });
+    return `${formatted}${m.suffix}`;
   }
 
   function startKpiCountUp(instant = false): void {
@@ -349,7 +239,6 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
     const tick = (now: number) => {
       const elapsed = now - start;
       const tNorm = Math.min(1, elapsed / duration);
-      // Cubic ease-out
       kpiProgress = 1 - Math.pow(1 - tNorm, 3);
       if (tNorm < 1) {
         requestAnimationFrame(tick);
@@ -360,12 +249,21 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
     requestAnimationFrame(tick);
   }
 
+  function triggerScope(label: string, ok = true): void {
+    scopeBurstNonce += 1;
+    scopeStatusText = label;
+    scopeStatusOk = ok;
+  }
+
   function selectDemoTab(tab: DemoTab): void {
     demoTab = tab;
     if (wasmTabKey !== tab) {
       wasmResult = null;
       wasmError = null;
       wasmTabKey = tab;
+      scopeStatusText =
+        wikiStore.locale === 'ko' ? 'READY · WASM 실행 대기' : 'READY · Press Run WASM';
+      scopeStatusOk = false;
     }
   }
 
@@ -386,6 +284,15 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
       });
       if (demoTab === tab) {
         wasmResult = res;
+        if (res.ok) {
+          const summary =
+            res.mode === 'verify'
+              ? `TRIG · ${res.elapsedMs}ms · VERIFY PASSED`
+              : `TRIG · ${res.elapsedMs}ms · out=${res.stdout.trim() || '0'} · leaks=${res.stats.liveBlocks}`;
+          triggerScope(summary, true);
+        } else {
+          triggerScope('TRAP · DIAGNOSTIC BLOCKED', false);
+        }
       }
     } catch (err) {
       if (demoTab === tab) {
@@ -396,6 +303,7 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
             : wikiStore.locale === 'ko'
               ? '브라우저 WASM 엔진 실행 중 오류가 발생했습니다.'
               : 'Failed to execute inside the browser WASM engine.';
+        triggerScope('ERR · WASM ENGINE', false);
       }
     } finally {
       wasmRunning = false;
@@ -429,62 +337,28 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
 
     if (reducedMotion || typeof IntersectionObserver === 'undefined') {
       startKpiCountUp(true);
-      pillarsVisible = true;
-      startBenchmarkRace(true);
       return () => {
         if (copyTimer) clearTimeout(copyTimer);
-        clearRaceTimers();
       };
     }
 
-    const observers: IntersectionObserver[] = [];
-
+    let obs: IntersectionObserver | null = null;
     if (kpiSectionEl) {
-      const obs = new IntersectionObserver(
+      obs = new IntersectionObserver(
         (entries) => {
           if (entries.some((e) => e.isIntersecting)) {
             startKpiCountUp(false);
-            obs.disconnect();
+            obs?.disconnect();
           }
         },
         { threshold: HOME_MOTION_CONFIG.kpiObserverThreshold }
       );
       obs.observe(kpiSectionEl);
-      observers.push(obs);
-    }
-
-    if (pillarsSectionEl) {
-      const obs = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            pillarsVisible = true;
-            obs.disconnect();
-          }
-        },
-        { threshold: HOME_MOTION_CONFIG.pillarObserverThreshold }
-      );
-      obs.observe(pillarsSectionEl);
-      observers.push(obs);
-    }
-
-    if (raceSectionEl) {
-      const obs = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            startBenchmarkRace(false);
-            obs.disconnect();
-          }
-        },
-        { threshold: HOME_MOTION_CONFIG.raceObserverThreshold }
-      );
-      obs.observe(raceSectionEl);
-      observers.push(obs);
     }
 
     return () => {
-      for (const obs of observers) obs.disconnect();
+      obs?.disconnect();
       if (copyTimer) clearTimeout(copyTimer);
-      clearRaceTimers();
     };
   });
 
@@ -516,62 +390,42 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
 </script>
 
 <main id="main-content" class="min-w-0 flex-1">
-  <!-- Section 1: Hero (D2-1 DSP Dot Grid & SNN Spike Pulse + D2-2 Live WASM Code Console) -->
-  <section class="relative overflow-hidden border-b border-white/10">
-    <!-- D2-1: Ultra-low-contrast Vesper DSP dot grid & SNN spike oscilloscope rail -->
-    <div class="hero-dsp-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
-    <svg
-      class="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full opacity-75"
-      viewBox="0 0 1200 64"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M0 46 L180 46 L194 46 L202 18 L210 54 L218 40 L228 46 L520 46 L532 46 L540 12 L548 56 L556 36 L566 46 L860 46 L872 46 L880 22 L888 52 L896 42 L906 46 L1200 46"
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.06)"
-        stroke-width="1"
-      />
-      <path
-        class="hero-spike-pulse"
-        d="M0 46 L180 46 L194 46 L202 18 L210 54 L218 40 L228 46 L520 46 L532 46 L540 12 L548 56 L556 36 L566 46 L860 46 L872 46 L880 22 L888 52 L896 42 L906 46 L1200 46"
-        fill="none"
-        stroke="var(--accent)"
-        stroke-opacity="0.55"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    </svg>
-
-    <div class="relative mx-auto max-w-[1160px] px-5 py-14 sm:px-8 lg:py-20">
-      <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
-        <!-- Left Column: Identity, Pitch, Primary CTAs, 1-Line Install -->
+  <!-- RACK 00: Swiss-Braun Monolith Hero + Integrated Espresso Hardware Console -->
+  <section class="braun-grid-bg border-b border-[var(--border-fg)]">
+    <div class="mx-auto max-w-[1160px] px-5 py-12 sm:px-8 lg:py-16">
+      <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+        <!-- Left 6 cols: Identity, Value Prop, CTAs, 1-Line Install -->
         <div class="space-y-6 lg:col-span-6">
-          <div class="inline-flex items-center gap-2 rounded-md border border-white/12 bg-[var(--bg-panel)]/90 px-2.5 py-1 font-mono text-[11px] text-[var(--accent-text)]">
-            <span class="h-1.5 w-1.5 rounded-sm bg-[var(--ok)]" aria-hidden="true"></span>
-            <span>0-Dep Self-Hosting · AOT + Production VM</span>
+          <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+            <span class="font-bold tracking-wider text-[var(--accent-text)]">
+              RACK 00 // ZERO-DEP SELF-HOSTING
+            </span>
+            <span class="rounded-[3px] border border-[var(--ok)]/40 bg-[var(--ok-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ok)]">
+              4-WAY FIXED POINT
+            </span>
           </div>
 
-          <h1 class="m-0 text-3xl font-bold tracking-tight text-white sm:text-[2.65rem] sm:leading-[1.12]">
+          <h1 class="m-0 text-3xl font-bold tracking-[-0.025em] text-[var(--ink)] sm:text-[2.85rem] sm:leading-[1.12]">
             {#if wikiStore.locale === 'ko'}
               외부 툴체인 없는<br />
-              <span class="text-[var(--accent-text)]">AOT + VM</span> 시스템 언어
+              <span class="text-[var(--accent-text)]">2.01 MB</span> AOT + VM<br />
+              시스템 프로그래밍 언어
             {:else}
               Zero-dependency<br />
-              <span class="text-[var(--accent-text)]">AOT + VM</span> systems language
+              <span class="text-[var(--accent-text)]">2.01 MB</span> AOT + VM<br />
+              systems language
             {/if}
           </h1>
 
-          <p class="m-0 max-w-[56ch] text-[0.98rem] leading-[1.7] text-[var(--ink-secondary)]">
+          <p class="m-0 max-w-[54ch] text-[0.98rem] leading-[1.76] text-[var(--ink-secondary)]">
             {t(UI_LABELS.homeTagline, wikiStore.locale)}
           </p>
 
-          <!-- Primary CTA Cluster (WCAG AA >= 4.65:1) -->
+          <!-- Primary CTA Cluster (WCAG AA >= 5.1:1) -->
           <div class="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              class="dsp-btn inline-flex h-10 items-center gap-2 rounded-md bg-[var(--accent-btn)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-btn-hover)]"
+              class="dsp-btn on-accent inline-flex h-10 items-center gap-2 rounded-[3px] bg-[var(--accent-btn)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-btn-hover)]"
               onclick={() => wikiStore.navigateLearn()}
             >
               <span>{wikiStore.locale === 'ko' ? '학습 매뉴얼 시작' : 'Start Learning Manual'}</span>
@@ -580,7 +434,7 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
 
             <button
               type="button"
-              class="dsp-btn inline-flex h-10 items-center gap-2 rounded-md border border-[var(--accent-border)] bg-[var(--accent-tint)] px-4 text-sm font-semibold text-white hover:border-[var(--accent)] hover:bg-[var(--accent)]/20"
+              class="dsp-btn inline-flex h-10 items-center gap-2 rounded-[3px] border border-[var(--rule)] bg-[var(--bg-panel)] px-4 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--bg-panel-hover)]"
               onclick={() => wikiStore.navigatePath('/playground')}
             >
               <span class="h-1.5 w-1.5 rounded-sm bg-[var(--ok)]" aria-hidden="true"></span>
@@ -589,7 +443,7 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
 
             <button
               type="button"
-              class="dsp-btn inline-flex h-10 items-center rounded-md border border-white/15 bg-white/[0.04] px-4 text-sm font-medium text-white/92 hover:border-white/25 hover:bg-white/[0.08]"
+              class="dsp-btn inline-flex h-10 items-center rounded-[3px] border border-[var(--border-fg)] bg-transparent px-4 text-sm font-medium text-[var(--ink-secondary)] hover:border-[var(--rule)] hover:bg-[var(--bg-panel)] hover:text-[var(--ink)]"
               onclick={() => wikiStore.navigatePath('/install')}
             >
               {t(UI_LABELS.homeInstallBtn, wikiStore.locale)}
@@ -597,26 +451,26 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
 
             <button
               type="button"
-              class="dsp-btn inline-flex h-10 items-center rounded-md border border-white/10 bg-transparent px-3.5 text-sm font-medium text-white/75 hover:border-white/20 hover:bg-white/[0.04] hover:text-white"
+              class="dsp-btn inline-flex h-10 items-center rounded-[3px] px-3 text-sm font-medium text-[var(--muted)] hover:bg-[var(--bg-panel)] hover:text-[var(--ink)]"
               onclick={() => wikiStore.navigate('overview')}
             >
               {t(UI_LABELS.homeDocsBtn, wikiStore.locale)}
             </button>
           </div>
 
-          <!-- Compact 1-Line Install Bar -->
-          <div class="overflow-hidden rounded-lg border border-white/12 bg-[var(--bg-panel)]">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.025] px-3.5 py-2">
+          <!-- Compact 1-Line Install Deck (Espresso Inset) -->
+          <div class="overflow-hidden rounded-[4px] border border-[var(--rule)] bg-[var(--bg-panel)]">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fg)] bg-[var(--bg-rail)] px-3.5 py-2">
               <span class="gestalt-sublabel">{t(UI_LABELS.homeInstallLabel, wikiStore.locale)}</span>
               <div class="inline-flex flex-wrap gap-1">
                 {#each (['win', 'linux', 'bun', 'scoop'] as const) as tab (tab)}
                   <button
                     type="button"
                     class={[
-                      'dsp-btn rounded px-2 py-0.5 font-mono text-[11px]',
+                      'dsp-btn rounded-[2px] px-2 py-0.5 font-mono text-[11px]',
                       installTab === tab
-                        ? 'bg-white/14 font-semibold text-white'
-                        : 'text-[var(--muted)] hover:bg-white/[0.05] hover:text-white/90'
+                        ? 'bg-[var(--rule)] font-semibold text-[var(--bg)]'
+                        : 'text-[var(--muted)] hover:bg-[var(--bg-panel-hover)] hover:text-[var(--ink)]'
                     ]}
                     onclick={() => {
                       installTab = tab;
@@ -629,15 +483,15 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
               </div>
             </div>
 
-            <div class="flex items-center justify-between gap-3 bg-[var(--bg-code)] px-3.5 py-3">
-              <code class="overflow-x-auto whitespace-nowrap text-[0.82rem] text-white/92">
+            <div class="espresso-screen flex items-center justify-between gap-3 px-3.5 py-3">
+              <code class="overflow-x-auto whitespace-nowrap text-[0.82rem] text-[var(--screen-ink)]">
                 {INSTALL_SNIPPETS[installTab].cmd}
               </code>
               <button
                 type="button"
                 class={[
-                  'dsp-btn shrink-0 rounded-md border border-white/12 bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] hover:border-white/25 hover:bg-white/[0.08]',
-                  copied ? 'border-[var(--ok)]/50 text-[var(--ok)]' : 'text-[var(--ink-secondary)]'
+                  'dsp-btn shrink-0 rounded-[3px] border border-[var(--screen-line)] bg-[var(--screen-bar)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--screen-scope-orange)]',
+                  copied ? 'border-[var(--screen-scope-green)] text-[var(--screen-scope-green)]' : 'text-[var(--screen-ink)]'
                 ]}
                 onclick={copyInstallCmd}
               >
@@ -649,10 +503,11 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
           </div>
         </div>
 
-        <!-- Right Column: D2-2 Interactive 4-Tab Live WASM Console -->
+        <!-- Right 6 cols: Unified Espresso Hardware Console (Tabs + Integrated Scope Meter + Code + Live WASM Output) -->
         <div class="lg:col-span-6">
-          <div class="overflow-hidden rounded-lg border border-white/12 bg-[var(--bg-panel)]">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.025] px-3 py-2">
+          <div class="espresso-screen braun-chassis-frame overflow-hidden border border-[var(--rule)]">
+            <!-- Console Header Tabs + 1-Click Live WASM Runner -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--screen-line)] bg-[var(--screen-bar)] px-3 py-2">
               <div class="inline-flex flex-wrap gap-1" role="tablist" aria-label="Synapse code previews">
                 {#each (['dual', 'island', 'safety', 'dsp'] as const) as tab (tab)}
                   <button
@@ -660,10 +515,10 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
                     role="tab"
                     aria-selected={demoTab === tab}
                     class={[
-                      'dsp-btn rounded px-2.5 py-1 font-mono text-[11px]',
+                      'dsp-btn rounded-[2px] px-2.5 py-1 font-mono text-[11px]',
                       demoTab === tab
-                        ? 'bg-[var(--accent-btn)] font-semibold text-white'
-                        : 'text-white/65 hover:bg-white/[0.05] hover:text-white/92'
+                        ? 'on-accent bg-[var(--accent-btn)] font-semibold text-white'
+                        : 'text-[var(--screen-muted)] hover:bg-white/[0.06] hover:text-[var(--screen-ink)]'
                     ]}
                     onclick={() => selectDemoTab(tab)}
                   >
@@ -673,13 +528,13 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
               </div>
 
               <div class="flex items-center gap-2">
-                <span class="hidden font-mono text-[11px] text-[var(--muted)] sm:inline">
+                <span class="hidden font-mono text-[11px] text-[var(--screen-muted)] sm:inline">
                   {activeDemo.filename}
                 </span>
                 <button
                   type="button"
                   disabled={wasmRunning}
-                  class="dsp-btn inline-flex h-7 items-center gap-1.5 rounded bg-[var(--accent-btn)] px-2.5 font-mono text-[11px] font-semibold text-white hover:bg-[var(--accent-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                  class="dsp-btn on-accent inline-flex h-7 items-center gap-1.5 rounded-[3px] bg-[var(--accent-btn)] px-2.5 font-mono text-[11px] font-semibold text-white hover:bg-[var(--accent-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   onclick={() => void runHeroWasm()}
                 >
                   {#if wasmRunning}
@@ -693,24 +548,32 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
               </div>
             </div>
 
-            <pre class="m-0 overflow-x-auto bg-[var(--bg-code)] px-4 py-4 font-mono text-[0.86rem] leading-[1.7] text-[var(--ink-code)]"><code>{@html highlightedDemo}</code></pre>
+            <!-- Built-in 48kHz Oscilloscope Telemetry Meter (Unified inside Hardware Console) -->
+            <ScopeMeter
+              statusText={scopeStatusText}
+              burstNonce={scopeBurstNonce}
+              statusOk={scopeStatusOk}
+            />
 
-            <!-- Terminal output strip with key-triggered smooth reveal -->
+            <!-- Code Screen -->
+            <pre class="m-0 overflow-x-auto bg-[var(--screen-bg)] px-4 py-4 font-mono text-[0.86rem] leading-[1.7] text-[var(--screen-ink)]"><code>{@html highlightedDemo}</code></pre>
+
+            <!-- Terminal Output Strip -->
             {#key `${demoTab}-${wasmResult?.elapsedMs ?? 'idle'}-${wasmError ?? ''}`}
-              <div class="hero-terminal-reveal space-y-1.5 border-t border-white/[0.08] bg-[var(--bg-rail)] px-4 py-3 font-mono text-[11px]">
-                <div class="flex items-center justify-between gap-2 text-white/65">
+              <div class="hero-terminal-reveal space-y-1.5 border-t border-[var(--screen-line)] bg-[var(--screen-bar)] px-4 py-3 font-mono text-[11px]">
+                <div class="flex items-center justify-between gap-2 text-[var(--screen-muted)]">
                   <span class="truncate">$ {activeDemo.cmd}</span>
                   <div class="flex shrink-0 items-center gap-2.5">
                     <button
                       type="button"
-                      class="dsp-btn text-white/70 hover:text-white"
+                      class="dsp-btn text-[var(--screen-ink)] hover:underline"
                       onclick={openDemoInPlayground}
                     >
-                      {wikiStore.locale === 'ko' ? '에디터에서 열기 ↗' : 'Open Editor ↗'}
+                      {wikiStore.locale === 'ko' ? '에디터 ↗' : 'Editor ↗'}
                     </button>
                     <button
                       type="button"
-                      class="dsp-btn text-[var(--accent-text)] hover:underline"
+                      class="dsp-btn text-[var(--screen-scope-orange)] hover:underline"
                       onclick={() => wikiStore.navigate(activeDemo.docSlug)}
                     >
                       {wikiStore.locale === 'ko' ? '문서 →' : 'Docs →'}
@@ -722,8 +585,8 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
                   <div class="text-[var(--err)]">! {wasmError}</div>
                 {:else if wasmResult}
                   {#if wasmResult.ok}
-                    <div class="tabular flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ok)]">
-                      <span class="rounded border border-[var(--ok)]/40 bg-[var(--ok-tint)] px-1.5 py-0.5 text-[10px] font-semibold">
+                    <div class="tabular flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--screen-scope-green)]">
+                      <span class="rounded-[2px] border border-[var(--screen-scope-green)]/40 bg-[var(--ok-tint)] px-1.5 py-0.5 text-[10px] font-semibold">
                         LIVE WASM · {wasmResult.elapsedMs}ms
                       </span>
                       {#if wasmResult.mode === 'verify'}
@@ -742,7 +605,7 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
                     </div>
                   {/if}
                 {:else}
-                  <div class="tabular text-[var(--ok)]">→ {activeDemo.output}</div>
+                  <div class="tabular text-[var(--screen-scope-green)]">→ {activeDemo.output}</div>
                 {/if}
               </div>
             {/key}
@@ -750,10 +613,10 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
         </div>
       </div>
 
-      <!-- D2-3: Verified KPI Strip with 1-shot tabular-nums count-up + top signal bar -->
+      <!-- Swiss Numbered Spec Datasheet Strip (1-Shot Count-Up) -->
       <div
         bind:this={kpiSectionEl}
-        class="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-white/12 bg-white/10 md:grid-cols-4"
+        class="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[4px] border border-[var(--rule)] bg-[var(--border-fg)] md:grid-cols-4"
       >
         {#each HOME_KPI_METRICS as item, idx (item.id)}
           <div class="relative flex flex-col justify-between bg-[var(--bg-panel)] px-4 py-4">
@@ -763,19 +626,21 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
                 item.ok ? 'bg-[var(--ok)]' : 'bg-[var(--accent)]'
               ]}
               data-active={kpiActive ? 'true' : 'false'}
-              style={`transition-delay: ${idx * HOME_MOTION_CONFIG.pillarStaggerStepMs}ms;`}
+              style={`transition-delay: ${idx * HOME_MOTION_CONFIG.staggerStepMs}ms;`}
               aria-hidden="true"
             ></div>
-            <div class="text-xs font-medium text-[var(--muted)]">{t(item.label, wikiStore.locale)}</div>
+            <div class="font-mono text-[11px] font-bold text-[var(--accent-text)]">
+              {item.figCode} // {t(item.label, wikiStore.locale)}
+            </div>
             <div
               class={[
-                'tabular mt-2 font-mono text-2xl font-semibold tracking-tight',
-                item.ok ? 'text-[var(--ok)]' : 'text-white/95'
+                'tabular mt-2 font-mono text-2xl font-bold tracking-tight',
+                item.ok ? 'text-[var(--ok)]' : 'text-[var(--ink)]'
               ]}
             >
               {formatKpiValue(idx)}
             </div>
-            <div class="tabular mt-1.5 text-xs leading-relaxed text-[var(--muted)]">
+            <div class="tabular mt-1 text-xs leading-relaxed text-[var(--muted)]">
               {t(item.detail, wikiStore.locale)}
             </div>
           </div>
@@ -784,277 +649,133 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
     </div>
   </section>
 
-  <!-- Section 2: 4 Core Architectural Pillars + D2-5 Interactive Compile Pipeline Flow & 60ms Stagger -->
-  <section bind:this={pillarsSectionEl} class="border-b border-white/10">
-    <div class="mx-auto max-w-[1160px] px-5 py-14 sm:px-8">
-      <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div class="gestalt-sublabel font-mono text-[var(--accent-text)]">ARCHITECTURE · PIPELINE</div>
-          <h2 class="mt-1.5 mb-0 text-2xl font-bold tracking-tight text-white/95">
-            {wikiStore.locale === 'ko' ? '왜 Synapse Lang인가?' : 'Why Synapse Lang?'}
-          </h2>
-        </div>
-        <button
-          type="button"
-          class="dsp-btn rounded-md border border-white/12 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white/85 hover:border-white/25 hover:text-white"
-          onclick={() => wikiStore.navigate('migration-guides')}
-        >
-          {wikiStore.locale === 'ko' ? 'Rust · C++ · Go · TS 비교 보기 →' : 'Compare vs Rust, C++, Go & TS →'}
-        </button>
-      </div>
+  <!-- RACK 01: Silicon Die X-Ray (2.01 MB Single Binary Schematic) -->
+  <SiliconDieXray />
 
-      <!-- Interactive Compile Pipeline Strip (.sn -> SMT -> SSA-O3 -> 8 Targets / VM) -->
-      <div class="mb-6 rounded-lg border border-white/10 bg-[var(--bg-panel)] p-4">
-        <div
-          class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
-          role="tablist"
-          aria-label={wikiStore.locale === 'ko' ? '컴파일 파이프라인 단계' : 'Compile pipeline stages'}
-        >
-          {#each COMPILE_PIPELINE_STAGES as stage, sIdx (stage.id)}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activePipelineIdx === sIdx}
-              class={[
-                'dsp-btn relative flex flex-col items-start rounded-md border px-3.5 py-2.5 text-left',
-                activePipelineIdx === sIdx
-                  ? 'border-[var(--accent)] bg-[var(--accent-tint)] text-white'
-                  : 'border-white/10 bg-[var(--bg-code)]/70 text-white/75 hover:border-white/25 hover:bg-[var(--bg-panel-hover)] hover:text-white'
-              ]}
-              onmouseenter={() => {
-                activePipelineIdx = sIdx;
-              }}
-              onclick={() => {
-                activePipelineIdx = sIdx;
-              }}
-            >
-              <div class="flex w-full items-center justify-between gap-2 font-mono text-[11px]">
-                <span class={activePipelineIdx === sIdx ? 'font-semibold text-[var(--accent-text)]' : 'text-[var(--muted)]'}>
-                  STAGE {stage.stepNo}
-                </span>
-                {#if sIdx < COMPILE_PIPELINE_STAGES.length - 1}
-                  <span
-                    class={[
-                      'pipeline-signal-dot hidden font-mono text-[11px] lg:inline',
-                      activePipelineIdx === sIdx ? 'text-[var(--accent-text)]' : 'text-white/50'
-                    ]}
-                    aria-hidden="true"
-                  >
-                    →
-                  </span>
-                {:else}
-                  <span class="h-1.5 w-1.5 rounded-sm bg-[var(--ok)]" aria-hidden="true"></span>
-                {/if}
-              </div>
-              <div class="mt-1 text-xs font-semibold text-white/95">
-                {t(stage.label, wikiStore.locale)}
-              </div>
-              <div class="mt-0.5 truncate font-mono text-[11px] text-[var(--muted)]">
-                {stage.sub}
-              </div>
-            </button>
-          {/each}
-        </div>
-        <div class="mt-3 flex items-center gap-2 border-t border-white/[0.07] pt-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
-          <span class="shrink-0 rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)]">
-            {activePipelineStage.stepNo}
-          </span>
-          <span>{t(activePipelineStage.detail, wikiStore.locale)}</span>
-        </div>
-      </div>
+  <!-- RACK 02: OWN-ISLAND 5-Tier Interactive Memory Bench -->
+  <OwnIslandLab onGuardEvent={(msg) => triggerScope(msg, false)} />
 
-      <!-- 4 Pillars with 60ms stagger reveal + Common-Fate DSP pad highlight -->
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {#each PILLARS as pillar, pIdx (pillar.tag)}
-          <div
-            class={[
-              'pillar-card-reveal flex flex-col justify-between rounded-lg border bg-[var(--bg-panel)] p-6 hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]',
-              highlightedPillarIndex === pIdx ? 'border-[var(--accent-border)]' : 'border-white/10'
-            ]}
-            data-visible={pillarsVisible ? 'true' : 'false'}
-            style={`transition-delay: ${pIdx * HOME_MOTION_CONFIG.pillarStaggerStepMs}ms;`}
-          >
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <div class="gestalt-sublabel font-mono text-[var(--accent-text)]">{pillar.tag}</div>
-                <span
-                  class={[
-                    'h-1.5 w-1.5 rounded-sm transition-colors duration-150',
-                    highlightedPillarIndex === pIdx ? 'bg-[var(--accent)]' : 'bg-white/20'
-                  ]}
-                  aria-hidden="true"
-                ></span>
-              </div>
-              <h3 class="m-0 text-lg font-semibold tracking-tight text-white/95">
-                {t(pillar.title, wikiStore.locale)}
-              </h3>
-              <p class="m-0 text-[0.94rem] leading-[1.76] text-[var(--ink-body)]">
-                {@html renderInlineProse(t(pillar.desc, wikiStore.locale))}
-              </p>
+  <!-- RACK 03: Wide 8-Language Chronograph Track (Time ms <-> Size KB + Replay) -->
+  <ChronographRace />
+
+  <!-- RACK 04: Compile Pipeline Strip + Use Cases + Verification Status -->
+  <section class="braun-crosshair">
+    <div class="mx-auto max-w-[1160px] px-5 py-12 sm:px-8">
+      <!-- Interactive 4-Stage Compile Pipeline -->
+      <div class="mb-10">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div class="gestalt-sublabel font-mono text-[var(--accent-text)]">
+              RACK 04 // SIGNAL PIPELINE &amp; USE CASES
             </div>
-            <div class="mt-5 border-t border-white/[0.07] pt-3.5">
-              <a
-                href={`/docs/${pillar.docSlug}`}
-                class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] no-underline hover:underline"
-                onclick={(e) => {
-                  e.preventDefault();
-                  wikiStore.navigate(pillar.docSlug);
+            <h2 class="mt-1.5 mb-0 text-xl font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
+              {wikiStore.locale === 'ko'
+                ? '단일 소스에서 검증·기계어·VM까지'
+                : 'From Source to Proof, Machine Code & VM'}
+            </h2>
+          </div>
+          <button
+            type="button"
+            class="dsp-btn rounded-[3px] border border-[var(--border-fg)] bg-[var(--bg-panel)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-panel-hover)]"
+            onclick={() => wikiStore.navigatePath('/examples')}
+          >
+            {wikiStore.locale === 'ko' ? '실전 코드 쇼케이스 7종 →' : 'Browse 7 Examples →'}
+          </button>
+        </div>
+
+        <div class="rounded-[4px] border border-[var(--rule)] bg-[var(--bg-panel)] p-4">
+          <div
+            class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+            role="tablist"
+            aria-label={wikiStore.locale === 'ko' ? '컴파일 파이프라인 단계' : 'Compile pipeline stages'}
+          >
+            {#each COMPILE_PIPELINE_STAGES as stage, sIdx (stage.id)}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activePipelineIdx === sIdx}
+                class={[
+                  'dsp-btn flex flex-col items-start rounded-[3px] border px-3.5 py-2.5 text-left',
+                  activePipelineIdx === sIdx
+                    ? 'border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--ink)]'
+                    : 'border-[var(--border-aux)] bg-[var(--bg-rail)] text-[var(--ink-secondary)] hover:border-[var(--border-fg)] hover:bg-[var(--bg-panel-hover)]'
+                ]}
+                onclick={() => {
+                  activePipelineIdx = sIdx;
                 }}
               >
-                <span>{t(pillar.cta, wikiStore.locale)}</span>
-                <span aria-hidden="true">→</span>
-              </a>
-            </div>
-          </div>
-        {/each}
-      </div>
-    </div>
-  </section>
-
-  <!-- Section 3: D2-4 Benchmarks Game Verified Racing Bars -->
-  <section bind:this={raceSectionEl} class="border-b border-white/10 bg-[var(--bg-rail)]/65">
-    <div class="mx-auto max-w-[1160px] px-5 py-14 sm:px-8">
-      <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div class="gestalt-sublabel font-mono text-[var(--ok)]">BENCHMARKS GAME · SAME MACHINE</div>
-          <h2 class="mt-1.5 mb-0 text-2xl font-bold tracking-tight text-white/95">
-            {wikiStore.locale === 'ko'
-              ? '동일 머신 8개 언어 실측 성능 레이스'
-              : '8-Language Same-Machine Benchmark Race'}
-          </h2>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            class="dsp-btn inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-tint)] px-3.5 py-2 font-mono text-xs font-semibold text-[var(--accent-text)] hover:border-[var(--accent)] hover:text-white"
-            onclick={() => startBenchmarkRace(false)}
-          >
-            <span aria-hidden="true">↻</span>
-            <span>{wikiStore.locale === 'ko' ? '레이스 다시 보기' : 'Replay Race'}</span>
-          </button>
-
-          <button
-            type="button"
-            class="dsp-btn rounded-md border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-semibold text-white hover:border-white/25 hover:bg-white/[0.1]"
-            onclick={() => wikiStore.navigatePath('/benchmarks')}
-          >
-            {wikiStore.locale === 'ko' ? '전체 8개 언어 차트 · 재현 가이드 →' : 'Full 8-Language Charts & Repro →'}
-          </button>
-        </div>
-      </div>
-
-      {#key raceRunNonce}
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {#each BENCHMARK_CARDS as card (card.suite.id)}
-            <div class="flex flex-col justify-between rounded-lg border border-white/10 bg-[var(--bg-panel)] p-5">
-              <div>
-                <div class="flex items-center justify-between gap-2">
-                  <span class="min-w-0 truncate font-mono text-sm font-semibold text-white/95">
-                    {t(card.suite.title, wikiStore.locale)}
+                <div class="flex w-full items-center justify-between font-mono text-[11px]">
+                  <span class={activePipelineIdx === sIdx ? 'font-bold text-[var(--accent-text)]' : 'text-[var(--muted)]'}>
+                    STAGE {stage.stepNo}
                   </span>
-                  {#if card.sn}
-                    <div class="flex shrink-0 items-center gap-1.5">
-                      {#if raceFinishedCards[card.suite.id]}
-                        <span class="hero-terminal-reveal shrink-0 whitespace-nowrap rounded border border-[var(--ok)]/40 bg-[var(--ok-tint)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--ok)]">
-                          {card.snRank === 1 ? '1ST · FINISH' : 'FINISH'}
-                        </span>
-                      {/if}
-                      <span class="tabular shrink-0 whitespace-nowrap rounded bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--accent-text)]">
-                        {card.sn.medianMs} ms
-                      </span>
-                    </div>
-                  {/if}
+                  <span class="font-mono text-[11px] text-[var(--muted)]" aria-hidden="true">
+                    {sIdx < COMPILE_PIPELINE_STAGES.length - 1 ? '→' : '●'}
+                  </span>
                 </div>
-                <p class="mt-1 mb-4 text-xs text-[var(--muted)]">{t(card.suite.workload, wikiStore.locale)}</p>
-
-                <div class="space-y-2.5">
-                  {#each card.top4 as entry (entry.language)}
-                    <div class="space-y-1">
-                      <div class="flex items-center justify-between font-mono text-[11px]">
-                        <span class={entry.isSynapse ? 'font-semibold text-[var(--accent-text)]' : 'text-white/75'}>
-                          {entry.language}
-                        </span>
-                        <span class="tabular text-white/85">{entry.medianMs} ms</span>
-                      </div>
-                      <div class="h-1.5 w-full overflow-hidden rounded-sm bg-white/[0.06]">
-                        <div class="h-full" style={`width: ${entry.barPct}%;`}>
-                          <div
-                            class={[
-                              'race-bar-fill h-full w-full rounded-sm',
-                              entry.isSynapse ? 'bg-[var(--accent)]' : 'bg-white/30'
-                            ]}
-                            data-racing={raceActive ? 'true' : 'false'}
-                            style={`transition-duration: ${entry.raceMs}ms;`}
-                          ></div>
-                        </div>
-                      </div>
-                    </div>
-                  {/each}
+                <div class="mt-1 text-xs font-bold text-[var(--ink)]">
+                  {t(stage.label, wikiStore.locale)}
                 </div>
-              </div>
+                <div class="mt-0.5 w-full truncate font-mono text-[11px] text-[var(--muted)]">
+                  {stage.sub}
+                </div>
+              </button>
+            {/each}
+          </div>
 
-              <div class="mt-4 border-t border-white/[0.07] pt-3 text-[11px] leading-relaxed text-[var(--muted)]">
-                {t(card.suite.insight, wikiStore.locale)}
-              </div>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-aux)] pt-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
+            <div class="flex items-center gap-2">
+              <span class="shrink-0 rounded-[2px] border border-[var(--accent-border)] bg-[var(--accent-tint)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--accent-text)]">
+                {activePipelineStage.stepNo}
+              </span>
+              <span>{t(activePipelineStage.detail, wikiStore.locale)}</span>
             </div>
-          {/each}
+            <a
+              href={`/docs/${activePipelineStage.docSlug}`}
+              class="shrink-0 font-mono text-xs font-semibold text-[var(--accent-text)] no-underline hover:underline"
+              onclick={(e) => {
+                e.preventDefault();
+                wikiStore.navigate(activePipelineStage.docSlug);
+              }}
+            >
+              {wikiStore.locale === 'ko' ? '가이드 →' : 'Guide →'}
+            </a>
+          </div>
         </div>
-      {/key}
-    </div>
-  </section>
-
-  <!-- Section 4: Real-World Use Cases + Verification Status -->
-  <section>
-    <div class="mx-auto max-w-[1160px] px-5 py-14 sm:px-8">
-      <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div class="gestalt-sublabel font-mono text-[var(--accent-text)]">USE CASES</div>
-          <h2 class="mt-1.5 mb-0 text-2xl font-bold tracking-tight text-white/95">
-            {wikiStore.locale === 'ko' ? '무엇을 만들 수 있나요?' : 'What Can You Build?'}
-          </h2>
-        </div>
-        <button
-          type="button"
-          class="dsp-btn rounded-md border border-white/12 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white/85 hover:border-white/25 hover:text-white"
-          onclick={() => wikiStore.navigatePath('/examples')}
-        >
-          {wikiStore.locale === 'ko' ? '실전 코드 쇼케이스 7종 보기 →' : 'Browse 7 Real-World Examples →'}
-        </button>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <!-- Use-Case Matrix -->
+      <div class="grid grid-cols-1 gap-px overflow-hidden rounded-[4px] border border-[var(--rule)] bg-[var(--border-fg)] sm:grid-cols-2 lg:grid-cols-4">
         {#each USE_CASES as item, idx (idx)}
           <a
             href={item.path}
-            class="dsp-btn group flex flex-col justify-between rounded-lg border border-white/10 bg-[var(--bg-panel)] p-5 no-underline hover:border-white/25 hover:bg-[var(--bg-panel-hover)]"
+            class="dsp-btn group flex flex-col justify-between bg-[var(--bg-panel)] p-5 no-underline hover:bg-[var(--bg-panel-hover)]"
             onclick={(e) => {
               e.preventDefault();
               wikiStore.navigatePath(item.path);
             }}
           >
             <div class="space-y-2">
-              <div class="font-mono text-[11px] text-[var(--accent-text)]">{item.stack}</div>
-              <h3 class="m-0 text-[0.95rem] font-semibold text-white group-hover:text-white">
+              <div class="font-mono text-[11px] font-semibold text-[var(--accent-text)]">{item.stack}</div>
+              <h3 class="m-0 text-[0.95rem] font-bold text-[var(--ink)]">
                 {t(item.title, wikiStore.locale)}
               </h3>
               <p class="m-0 text-[0.84rem] leading-[1.68] text-[var(--ink-secondary)]">
                 {@html renderInlineProse(t(item.desc, wikiStore.locale))}
               </p>
             </div>
-            <div class="mt-4 text-xs font-medium text-[var(--muted)] group-hover:text-[var(--accent-text)]">
+            <div class="mt-4 font-mono text-xs font-semibold text-[var(--muted)] group-hover:text-[var(--accent-text)]">
               {wikiStore.locale === 'ko' ? '자세히 보기 →' : 'Learn more →'}
             </div>
           </a>
         {/each}
       </div>
 
-      <!-- Verification Status Bar -->
-      <div class="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 lg:grid-cols-4">
+      <!-- Verification Status Strip -->
+      <div class="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-[4px] border border-[var(--border-fg)] bg-[var(--border-fg)] lg:grid-cols-4">
         {#each VERIFY_BADGES as badge, bIdx (bIdx)}
           <div class="flex items-center justify-between gap-2 bg-[var(--bg-panel)] px-4 py-3">
-            <span class="text-xs text-[var(--ink-secondary)]">{t(badge.label, wikiStore.locale)}</span>
-            <span class="tabular shrink-0 font-mono text-xs font-semibold text-[var(--ok)]">
+            <span class="text-xs font-medium text-[var(--ink-secondary)]">{t(badge.label, wikiStore.locale)}</span>
+            <span class="tabular shrink-0 whitespace-nowrap font-mono text-xs font-bold text-[var(--ok)]">
               {badge.status}
             </span>
           </div>

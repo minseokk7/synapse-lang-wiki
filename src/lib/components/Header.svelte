@@ -4,7 +4,7 @@
 </script>
 
 <header
-  class="sticky top-0 z-30 h-[var(--header-h)] border-b border-white/10 bg-[var(--bg)]/90 backdrop-blur-md"
+  class="sticky top-0 z-30 h-[var(--header-h)] border-b border-[var(--border-fg)] bg-[var(--bg)]/95 backdrop-blur-md"
   aria-label={t(UI_LABELS.brandSubtitle, wikiStore.locale)}
 >
   <div class="mx-auto flex h-full max-w-[1380px] items-center justify-between gap-4 px-4 lg:px-6">
@@ -96,6 +96,19 @@
         <kbd class="tabular hidden rounded border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-white/50 sm:inline-block">
           Ctrl K
         </kbd>
+      </button>
+
+      <button
+        type="button"
+        class="dsp-btn inline-flex h-8 items-center gap-1.5 rounded-[3px] border border-[var(--border-fg)] bg-[var(--bg-panel)] px-2.5 font-mono text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--bg-panel-hover)]"
+        aria-label={wikiStore.locale === 'ko' ? '테마 섀시 전환 (Warm Braun / Espresso Dark)' : 'Toggle chassis theme (Warm Braun / Espresso Dark)'}
+        aria-pressed={wikiStore.theme === 'espresso'}
+        onclick={() => wikiStore.toggleTheme()}
+      >
+        <span aria-hidden="true">{wikiStore.theme === 'braun' ? '☀' : '☾'}</span>
+        <span class="hidden sm:inline">
+          {wikiStore.theme === 'braun' ? 'BRAUN' : 'ESPRESSO'}
+        </span>
       </button>
 
       <div

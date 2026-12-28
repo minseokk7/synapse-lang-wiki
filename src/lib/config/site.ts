@@ -5,6 +5,7 @@ export { VESPER_TOKENS };
 
 export const STORAGE_KEYS = {
   locale: 'synapse-lang-site:locale',
+  theme: 'synapse-lang-site:theme',
   recentSearches: 'synapse-lang-site:recent-searches',
   manualProgress: 'synapse-lang-site:manual-progress'
 } as const;

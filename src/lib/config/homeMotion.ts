@@ -1,84 +1,31 @@
 import type { LocalizedText } from '../types/wiki';
 
 /**
- * 홈 페이지(`/`) 전용 게슈탈트 홍보 모션 상수 및 컴파일 파이프라인 설정 모듈
- * - 하드코딩 방지: 모든 타이밍, 뷰포트 임계값, WASM 실행 제한 상수를 단일 모듈로 관리합니다.
- * - `/docs/*`, `/learn/*` 등 정적 문서 읽기 영역에는 적용하지 않습니다.
+ * 홈 페이지(`/`) Braun × Silicon Instrument 랙 설정 및 상수 모듈
+ * - 하드코딩 방지: 타이밍, 실리콘 다이 사양, OWN-ISLAND 슬랩 상수, 오실로스코프 파라미터를 단일 모듈로 관리합니다.
  */
 export const HOME_MOTION_CONFIG = {
-  kpiCountDurationMs: 720,
-  kpiObserverThreshold: 0.25,
-  raceMaxDurationMs: 1250,
-  raceMinDurationMs: 360,
+  kpiCountDurationMs: 700,
+  kpiObserverThreshold: 0.2,
+  raceMaxDurationMs: 1100,
+  raceMinDurationMs: 320,
   raceObserverThreshold: 0.2,
-  pillarStaggerStepMs: 60,
-  pillarObserverThreshold: 0.15,
+  staggerStepMs: 60,
   heroWasmMaxSteps: 200_000,
-  copyFeedbackMs: 1500
+  copyFeedbackMs: 1500,
+  scopePhaseStep: 0.04,
+  scopeBurstDecay: 0.94,
+  islandTotalSlots: 8,
+  islandInitialUsed: 3,
+  islandSlotBytes: 16
 } as const;
-
-export interface CompilePipelineStage {
-  readonly id: 'source' | 'verify' | 'optimize' | 'emit';
-  readonly stepNo: string;
-  readonly label: LocalizedText;
-  readonly sub: string;
-  readonly detail: LocalizedText;
-  readonly linkedPillarIndex: number;
-}
-
-export const COMPILE_PIPELINE_STAGES: readonly CompilePipelineStage[] = [
-  {
-    id: 'source',
-    stepNo: '01',
-    label: { ko: '.sn 소스 · 매크로', en: '.sn Source & Macros' },
-    sub: 'OWN-ISLAND · #[derive] · #[cfg]',
-    detail: {
-      ko: '5계층 OWN-ISLAND 소유권, RAII provide/scope 블록, 선언적 #[derive(Json, Cli, SqlRow)]를 단일 프론트엔드에서 파싱합니다.',
-      en: 'Parses 5-tier OWN-ISLAND ownership, RAII provide/scope blocks, and declarative #[derive(Json, Cli, SqlRow)] in one zero-dep frontend.'
-    },
-    linkedPillarIndex: 1
-  },
-  {
-    id: 'verify',
-    stepNo: '02',
-    label: { ko: '이펙트 · 3-Hop SMT', en: 'Effects & 3-Hop SMT' },
-    sub: 'Micro-TCB · smtWitness · Taint',
-    detail: {
-      ko: '능력 이펙트(pure/io/mem/ffi/gc), 3-Hop SMT 계약·구체 반례 Witness, Tainted/Secret 정보흐름을 컴파일 전에 Fail-Closed 증명합니다.',
-      en: 'Proves capability effects, 3-hop SMT contracts with concrete smtWitness counterexamples, and Tainted/Secret flow fail-closed before codegen.'
-    },
-    linkedPillarIndex: 2
-  },
-  {
-    id: 'optimize',
-    stepNo: '03',
-    label: { ko: 'SSA-O3 · Pure-VEX', en: 'SSA-O3 & Pure-VEX' },
-    sub: 'GVN · LICM · FMA3 · 0-VEX SSE2',
-    detail: {
-      ko: 'SSA-O3(GVN/LICM/SROA)와 AVX2/FMA3(구형 CPU용 0-VEX SSE2 Dekker 폴백) 및 ARM64 NEON 결정론 Q16.16 DSP 커널을 직접 최적화합니다.',
-      en: 'Runs SSA-O3 (GVN/LICM/SROA), AVX2/FMA3 (with 0-VEX SSE2 Dekker fallback), and ARM64 NEON deterministic Q16.16 DSP lowering.'
-    },
-    linkedPillarIndex: 3
-  },
-  {
-    id: 'emit',
-    stepNo: '04',
-    label: { ko: '8종 타깃 · 프로덕션 VM', en: '8 Targets & Prod VM' },
-    sub: 'PE / ELF / ARM64 / WASM / --vm',
-    detail: {
-      ko: 'LLVM·링커 없이 PE32+/DLL, Static PIE ELF64, ARM64, WASM을 직접 방출하거나 세대 격리 샌드박스 바이트코드 VM(--vm)으로 즉시 실행합니다.',
-      en: 'Directly emits PE32+/DLL, Static PIE ELF64, ARM64, and WASM with zero LLVM/linker, or executes instantly in the sandboxed bytecode VM (--vm).'
-    },
-    linkedPillarIndex: 0
-  }
-] as const;
 
 export interface HeroKpiMetric {
   readonly id: string;
+  readonly figCode: string;
   readonly label: LocalizedText;
   readonly targetValue: number;
   readonly decimals: number;
-  readonly prefix: string;
   readonly suffix: string;
   readonly detail: LocalizedText;
   readonly ok?: boolean;
@@ -87,51 +34,237 @@ export interface HeroKpiMetric {
 export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
   {
     id: 'binary-size',
-    label: { ko: '단일 바이너리 (AOT + VM)', en: 'Single Binary (AOT + VM)' },
+    figCode: 'FIG. 01',
+    label: { ko: '단일 바이너리', en: 'Single Binary' },
     targetValue: 2.01,
     decimals: 2,
-    prefix: '',
     suffix: ' MB',
     detail: {
-      ko: '4-Way 비트 동일 고정점 · 외부 툴체인 0%',
-      en: '4-Way bit-identical fixed point · zero deps'
+      ko: 'AOT + VM + LSP + DAP · 4-Way 고정점',
+      en: 'AOT + VM + LSP + DAP · 4-Way fixed point'
     }
   },
   {
     id: 'tcb-audit',
-    label: { ko: 'Micro-TCB 자가 감사', en: 'Micro-TCB Self-Audit' },
+    figCode: 'FIG. 02',
+    label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' },
     targetValue: 941,
     decimals: 0,
-    prefix: '',
     suffix: ' fns',
     detail: {
-      ko: '--strict --forbid-unsafe · unsafe 0건 · SMT 0건',
-      en: '--strict --forbid-unsafe · 0 unsafe · 0 SMT'
+      ko: '--strict --forbid-unsafe · unsafe 0 · smt 0',
+      en: '--strict --forbid-unsafe · 0 unsafe · 0 smt'
     },
     ok: true
   },
   {
-    id: 'binary-trees',
-    label: { ko: 'binary-trees (N=18)', en: 'binary-trees (N=18)' },
-    targetValue: 280.4,
+    id: 'n-body',
+    figCode: 'FIG. 03',
+    label: { ko: 'n-body (5M steps)', en: 'n-body (5M steps)' },
+    targetValue: 201.0,
     decimals: 1,
-    prefix: '',
     suffix: ' ms',
     detail: {
-      ko: 'OWN-ISLAND · Rust 아레나(329.4 ms) 추월 · 8.0 KB',
-      en: 'OWN-ISLAND · beats Rust Arena (329.4 ms) · 8.0 KB'
+      ko: 'Pure-VEX FMA3 · C gcc -O3 추월 · 6.5 KB',
+      en: 'Pure-VEX FMA3 · beats C gcc -O3 · 6.5 KB'
     }
   },
   {
     id: 'stdlib-targets',
-    label: { ko: '표준 모듈 / 빌드 타깃', en: 'Stdlib / Build Targets' },
+    figCode: 'FIG. 04',
+    label: { ko: '표준 모듈 / 타깃', en: 'Stdlib / Targets' },
     targetValue: 62,
     decimals: 0,
-    prefix: '',
     suffix: ' / 8',
     detail: {
-      ko: 'std/* 61 + dsp_ui (1,088 API) · 8종 타깃',
+      ko: 'std/* 61 + dsp_ui (1,088 API) · 8 타깃',
       en: '61 std/* + dsp_ui (1,088 APIs) · 8 targets'
     }
+  }
+] as const;
+
+export interface SiliconDieBlock {
+  readonly id: 'aot' | 'ssa' | 'tcb' | 'vm' | 'snn' | 'tooling';
+  readonly code: string;
+  readonly share: string;
+  readonly spanClass: string;
+  readonly name: LocalizedText;
+  readonly sub: string;
+  readonly badge: string;
+  readonly title: LocalizedText;
+  readonly desc: LocalizedText;
+  readonly docSlug: string;
+  readonly accentOk?: boolean;
+}
+
+export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
+  {
+    id: 'aot',
+    code: 'DIE 01',
+    share: '31%',
+    spanClass: 'col-span-6 sm:col-span-3',
+    name: { ko: 'AOT 네이티브 코드젠', en: 'AOT Native Codegen' },
+    sub: 'PE32+ · ELF64 · ARM64 · WASM',
+    badge: '8 TARGETS',
+    title: {
+      ko: '링커·LLVM 없는 8종 타깃 직접 기계어 방출',
+      en: 'Direct 8-Target Machine Code Emission (Zero LLVM/Linker)'
+    },
+    desc: {
+      ko: 'Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, 바이트코드(.snb)까지 외부 툴체인 없이 2.01 MB 단일 바이너리에서 직접 생성합니다.',
+      en: 'Emits Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, and .snb bytecode directly from one 2.01 MB binary.'
+    },
+    docSlug: 'cross-compile-deploy'
+  },
+  {
+    id: 'ssa',
+    code: 'DIE 02',
+    share: '22%',
+    spanClass: 'col-span-6 sm:col-span-3',
+    name: { ko: 'SSA-O3 · Pure-VEX', en: 'SSA-O3 & Pure-VEX' },
+    sub: 'GVN · LICM · FMA3 · 0-VEX SSE2',
+    badge: '0-VEX SSE2',
+    title: {
+      ko: 'AVX2/FMA3 가속 + 구형 CPU 무오차 Dekker 폴백',
+      en: 'AVX2/FMA3 Optimization + 0-VEX SSE2 Dekker Fallback'
+    },
+    desc: {
+      ko: 'GVN·LICM·SROA·인라인 최적화와 Pure-VEX 메모리 오퍼랜드 융합으로 n-body·fannkuch에서 C gcc -O3를 추월하며, --cpu sse2 빌드 시 VEX 명령어 0개를 보장합니다.',
+      en: 'Combines GVN, LICM, SROA, and Pure-VEX FMA3 memory folding to beat C gcc -O3, with audited 0-VEX SSE2 fallback via --cpu sse2.'
+    },
+    docSlug: 'compiler-benchmarks'
+  },
+  {
+    id: 'tcb',
+    code: 'DIE 03',
+    share: '14%',
+    spanClass: 'col-span-6 sm:col-span-2',
+    name: { ko: 'Micro-TCB', en: 'Micro-TCB' },
+    sub: '941 fns · smt=0',
+    badge: '941 FNS · SMT=0',
+    title: {
+      ko: '독립 검증 커널 & 구체 반례 smtWitness',
+      en: 'Independent Verification Kernel & Concrete smtWitness'
+    },
+    desc: {
+      ko: '컴파일러 자기 자신을 포함한 모든 함수의 능력 이펙트, 3-Hop SMT 계약, Tainted/Secret 정보흐름을 Fail-Closed 증명하고 위반 시 구체 반례를 JSON으로 출력합니다.',
+      en: 'Audits capability effects, 3-hop SMT contracts, and Tainted/Secret information flow fail-closed with concrete JSON smtWitness counterexamples.'
+    },
+    docSlug: 'effects-contracts',
+    accentOk: true
+  },
+  {
+    id: 'vm',
+    code: 'DIE 04',
+    share: '15%',
+    spanClass: 'col-span-6 sm:col-span-2',
+    name: { ko: 'Production VM', en: 'Production VM' },
+    sub: '--sandbox · PBT',
+    badge: 'SANDBOX',
+    title: {
+      ko: '세대 격리 힙 + TCO + prop_* PBT 내장 VM',
+      en: 'Generational-Heap Sandbox VM with TCO & prop_* PBT'
+    },
+    desc: {
+      ko: 'UAF(107)·Double-Free(108)·OOB(109)·Leak(111)를 즉시 차단하는 샌드박스 VM, --mock-time 결정론 시계, 다중 파일 b5 증분 테스트 캐시를 제공합니다.',
+      en: 'Isolates untrusted code with generational UAF/DF/OOB/Leak traps, deterministic --mock-time, prop_* shrinking PBT, and b5 incremental caching.'
+    },
+    docSlug: 'vm-interpreter'
+  },
+  {
+    id: 'snn',
+    code: 'DIE 05',
+    share: '10%',
+    spanClass: 'col-span-6 sm:col-span-2',
+    name: { ko: 'SNN · Zero-UI', en: 'SNN & Zero-UI' },
+    sub: '48kHz · 62 std',
+    badge: '< 50 µs',
+    title: {
+      ko: '48kHz Q16.16 오디오 DSP & 네이티브 UI',
+      en: '48kHz Q16.16 Audio DSP & Zero-WebView Native UI'
+    },
+    desc: {
+      ko: '무할당 결정론 SNN, 8종 통일 대수(std.algebra), OpenGL/SW 기반 브라우저 없는 선언형 <dsp-*> UI 엔진을 단일 언어 스택으로 구동합니다.',
+      en: 'Runs zero-alloc deterministic Q16.16 SNNs, 8-system std.algebra, and a native HTML/CSS + <dsp-*> UI stack without WebView.'
+    },
+    docSlug: 'zero-webview-ui'
+  },
+  {
+    id: 'tooling',
+    code: 'DIE 06',
+    share: '8%',
+    spanClass: 'col-span-6',
+    name: {
+      ko: '내장 LSP 3.0 · DAP 디버거 · Ed25519 서명 · b5 증분 캐시',
+      en: 'Built-in LSP 3.0 · DAP Debugger · Ed25519 Signing · b5 Cache'
+    },
+    sub: 'ALL IN 1 EXE',
+    badge: 'LSP + DAP + ED25519',
+    title: {
+      ko: '단일 바이너리에 통합된 전체 개발 도구 체인',
+      en: 'Complete Developer Toolchain Inside One Executable'
+    },
+    desc: {
+      ko: 'snc lsp, snc dap 라이브 디버거, RFC 8032 Ed25519 패키지 서명·검증, FIPS 180-4 SHA-256 해시 검증기를 별도 설치 없이 즉시 실행합니다.',
+      en: 'Ships snc lsp, snc dap live debugger, zero-dep RFC 8032 Ed25519 signing, and FIPS 180-4 SHA-256 verification out of the box.'
+    },
+    docSlug: 'cli-tooling',
+    accentOk: true
+  }
+] as const;
+
+export interface CompilePipelineStage {
+  readonly id: 'source' | 'verify' | 'optimize' | 'emit';
+  readonly stepNo: string;
+  readonly label: LocalizedText;
+  readonly sub: string;
+  readonly detail: LocalizedText;
+  readonly docSlug: string;
+}
+
+export const COMPILE_PIPELINE_STAGES: readonly CompilePipelineStage[] = [
+  {
+    id: 'source',
+    stepNo: '01',
+    label: { ko: '.sn 소스 · 매크로', en: '.sn Source & Macros' },
+    sub: 'OWN-ISLAND · #[derive] · provide · scope',
+    detail: {
+      ko: '5계층 OWN-ISLAND 소유권, RAII provide/scope 블록, 4종 필드 #[derive(Json, Cli, SqlRow)]를 단일 프론트엔드에서 파싱합니다.',
+      en: 'Parses 5-tier OWN-ISLAND ownership, RAII provide/scope blocks, and 4-type #[derive(Json, Cli, SqlRow)] in one frontend.'
+    },
+    docSlug: 'syntax-types'
+  },
+  {
+    id: 'verify',
+    stepNo: '02',
+    label: { ko: '이펙트 · 3-Hop SMT', en: 'Effects & 3-Hop SMT' },
+    sub: 'Micro-TCB · smtWitness · Taint',
+    detail: {
+      ko: '능력 이펙트(pure/io/mem/ffi/gc), 3-Hop SMT 계약·구체 반례 Witness, Tainted/Secret 정보흐름을 컴파일 전에 Fail-Closed 증명합니다.',
+      en: 'Proves capability effects, 3-hop SMT contracts with concrete smtWitness counterexamples, and Tainted/Secret flow fail-closed.'
+    },
+    docSlug: 'effects-contracts'
+  },
+  {
+    id: 'optimize',
+    stepNo: '03',
+    label: { ko: 'SSA-O3 · Pure-VEX', en: 'SSA-O3 & Pure-VEX' },
+    sub: 'GVN · LICM · FMA3 · 0-VEX SSE2',
+    detail: {
+      ko: 'SSA-O3(GVN/LICM/SROA)와 AVX2/FMA3(구형 CPU용 0-VEX SSE2 Dekker 폴백) 및 ARM64 NEON 결정론 Q16.16 DSP 커널을 직접 최적화합니다.',
+      en: 'Runs SSA-O3, AVX2/FMA3 (with audited 0-VEX SSE2 Dekker fallback), and ARM64 NEON deterministic Q16.16 DSP lowering.'
+    },
+    docSlug: 'compiler-benchmarks'
+  },
+  {
+    id: 'emit',
+    stepNo: '04',
+    label: { ko: '8종 타깃 · 프로덕션 VM', en: '8 Targets & Prod VM' },
+    sub: 'PE / ELF / ARM64 / WASM / --vm',
+    detail: {
+      ko: 'LLVM·링커 없이 PE32+/DLL, Static PIE ELF64, ARM64, WASM을 직접 방출하거나 세대 격리 샌드박스 바이트코드 VM(--vm)으로 즉시 실행합니다.',
+      en: 'Directly emits PE32+/DLL, Static PIE ELF64, ARM64, and WASM without LLVM/linker, or runs instantly in the sandboxed VM (--vm).'
+    },
+    docSlug: 'vm-interpreter'
   }
 ] as const;

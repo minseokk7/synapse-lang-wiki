@@ -1,4 +1,5 @@
 import { LEGACY_REDIRECTS, SITE_CONFIG, STORAGE_KEYS } from '../config/site';
+import type { ChassisTheme } from '../config/tokens';
 import { ARTICLES_BY_SLUG, WIKI_ARTICLES } from '../data/articles';
 import { MANUAL_CHAPTERS_BY_SLUG } from '../data/manual';
 import type { ManualChapter } from '../types/manual';
@@ -25,6 +26,34 @@ function readInitialLocale(): Locale {
     // 스토리지 접근이 제한된 환경에서는 기본 언어(한국어)로 폴백
   }
   return 'ko';
+}
+
+function readInitialTheme(): ChassisTheme {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEYS.theme);
+    if (saved === 'braun' || saved === 'espresso') {
+      return saved;
+    }
+  } catch {
+    // 스토리지 접근 제한 환경에서는 기본 Warm Braun 섀시 사용
+  }
+  return 'braun';
+}
+
+function applyThemeToDom(theme: ChassisTheme): void {
+  try {
+    if (theme === 'espresso') {
+      document.documentElement.setAttribute('data-theme', 'espresso');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.content = theme === 'espresso' ? '#15100c' : '#efe9dc';
+    }
+  } catch {
+    // DOM 접근 불가 환경 무시
+  }
 }
 
 function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
@@ -207,6 +236,7 @@ function resolveRouteFromLocation(): ResolvedRoute {
 
 class SiteStore {
   locale = $state<Locale>('ko');
+  theme = $state<ChassisTheme>('braun');
   pageKind = $state<PageKind>('home');
   activeSlug = $state<string>(SITE_CONFIG.defaultSlug);
   activeManualSlug = $state<string | null>(null);
@@ -244,6 +274,8 @@ class SiteStore {
   init(): () => void {
     this.locale = readInitialLocale();
     document.documentElement.lang = this.locale;
+    this.theme = readInitialTheme();
+    applyThemeToDom(this.theme);
 
     const initial = resolveRouteFromLocation();
     this.pageKind = initial.pageKind;
@@ -318,6 +350,20 @@ class SiteStore {
 
   toggleLocale(): void {
     this.setLocale(this.locale === 'ko' ? 'en' : 'ko');
+  }
+
+  setTheme(next: ChassisTheme): void {
+    this.theme = next;
+    applyThemeToDom(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.theme, next);
+    } catch {
+      // 프라이빗 모드 등 저장 불가 환경 무시
+    }
+  }
+
+  toggleTheme(): void {
+    this.setTheme(this.theme === 'braun' ? 'espresso' : 'braun');
   }
 
   navigateHome(): void {
