@@ -146,9 +146,9 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
       ok: true
     },
     {
-      label: { ko: 'n-body (5M steps)', en: 'n-body (5M steps)' },
-      value: '198.9 ms',
-      detail: { ko: 'Pure-VEX+MemFold+FMA3 · C gcc -O3 추월 · 7.5 KB', en: 'Pure-VEX+MemFold+FMA3 · beats C gcc -O3 · 7.5 KB' }
+      label: { ko: 'binary-trees (N=18)', en: 'binary-trees (N=18)' },
+      value: '280.4 ms',
+      detail: { ko: 'OWN-ISLAND · Rust 아레나(329.4 ms) 추월 · 8.0 KB', en: 'OWN-ISLAND · beats Rust Arena (329.4 ms) · 8.0 KB' }
     },
     {
       label: { ko: '표준 모듈 / 빌드 타깃', en: 'Stdlib / Build Targets' },

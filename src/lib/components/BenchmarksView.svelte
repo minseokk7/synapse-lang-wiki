@@ -14,37 +14,37 @@
     {
       target: 'n-body (5M steps)',
       binary: 'PE32+ x86-64 (--release)',
-      size: '7.5 KB',
-      time: '198.9 ms',
-      note: { ko: 'Pure-VEX + AVX 메모리 오퍼랜드 융합 + FMA3 · C gcc -O3(206.4 ms) 추월', en: 'Pure-VEX + AVX mem-operand folding + FMA3 · beats C gcc -O3 (206.4 ms)' }
+      size: '6.5 KB',
+      time: '201.0 ms',
+      note: { ko: 'Pure-VEX + FMA3 메모리 오퍼랜드 융합 · C gcc -O3(206.4 ms) 추월', en: 'Pure-VEX + FMA3 mem-operand folding · beats C gcc -O3 (206.4 ms)' }
     },
     {
       target: 'fannkuch-redux (N=10)',
       binary: 'PE32+ x86-64 (--release)',
       size: '5.5 KB',
       time: '173.9 ms',
-      note: { ko: '빌드 25.6 ms · C gcc -O3(177.7 ms) 및 Go 1.25(174.3 ms) 동시 추월', en: '25.6 ms build · beats both C gcc -O3 (177.7 ms) and Go 1.25 (174.3 ms)' }
+      note: { ko: '빌드 24.0 ms · C gcc -O3(177.7 ms) 및 Go 1.25(174.3 ms) 동시 추월', en: '24.0 ms build · beats both C gcc -O3 (177.7 ms) and Go 1.25 (174.3 ms)' }
     },
     {
       target: 'binary-trees (N=18)',
       binary: 'PE32+ x86-64 (OWN-ISLAND)',
       size: '8.0 KB',
-      time: '298.0 ms',
-      note: { ko: 'Accumulator TCO + Early-Exit Shrink-Wrap · Rust 아레나(329.4 ms) 추월', en: 'Accumulator TCO + Early-Exit Shrink-Wrap · beats Rust Arena (329.4 ms)' }
+      time: '280.4 ms',
+      note: { ko: '직접 범프 포인터 + RBP-less 프레임 + 콜드 침강 · Rust 아레나(329.4 ms) 49 ms 추월', en: 'Direct bump-pointer + RBP-less frame + cold sinking · beats Rust Arena (329.4 ms) by 49 ms' }
     },
     {
       target: 'snc Self-Hosting (Full)',
       binary: 'Windows PE32+ (snc.exe)',
-      size: '2.00 MiB',
-      time: '0.55 s',
-      note: { ko: 'Stage2 == Stage3 비트 동일 고정점 · 자가 빌드 20× 가속 · AOT+VM+LSP+DAP 내장', en: 'Stage2 == Stage3 fixed point · 20× faster self-compile · AOT+VM+LSP+DAP built-in' }
+      size: '1.96 MiB',
+      time: '0.56 s',
+      note: { ko: 'Stage2 == Stage3 비트 동일 고정점 · 자가 빌드 19×+ 가속 · AOT+VM+LSP+DAP 내장', en: 'Stage2 == Stage3 fixed point · 19×+ faster self-compile · AOT+VM+LSP+DAP built-in' }
     },
     {
       target: 'Production VM (--vm)',
       binary: '0-JIT Bytecode VM',
       size: '내장 (0B 추가)',
-      time: '204~218 ms',
-      note: { ko: '4종 커널(2M루프·500K배열·fib25·500K꼬리합) CPython 3.14(318.8 ms) 대비 1.5× 가속', en: '1.5× faster than CPython 3.14 (318.8 ms) with MRU sandbox heap guard' }
+      time: '186.8 ms',
+      note: { ko: '4종 커널(2M루프·500K배열·fib25·500K꼬리합) CPython 3.14(304.8 ms) 대비 1.63× 가속', en: '1.63× faster than CPython 3.14 (304.8 ms) with superinstruction fusion & MRU guard' }
     },
     {
       target: 'SNN 16→16→4 (T=8, 10k)',
