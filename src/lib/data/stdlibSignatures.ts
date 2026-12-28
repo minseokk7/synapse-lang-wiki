@@ -212,10 +212,10 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
   },
   "std.async_rt": {
     "headerNotes": [
+      "Synapse Lang 스택리스(Stackless) Async/Await 협력적 런타임 (std/async_rt.sn)",
       "Future 프레임 표준 레이아웃 (최소 32B):",
       "[0] = state (0..N, -1=완료)",
-      "[1] = result (i64)",
-      "[2] = ready (0=Pending, 1=Ready)"
+      "[1] = result (i64)"
     ],
     "effects": [
       "mem",
@@ -228,7 +228,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "스택리스 Async/Await Future 폴링·조합·협력적 런타임 제어"
+        "doc": "[3] = poll_fn_ptr (`fn(fut: i64) -> i64`, 0이면 즉시 Ready) · [4..] = 캡처된 상태 머신 변수 및 자식 Future 포인터"
       },
       {
         "name": "fut_yield_n",
@@ -245,7 +245,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
           "mem",
           "ffi"
         ],
-        "doc": "스택리스 Async/Await Future 폴링·조합·협력적 런타임 제어"
+        "doc": "fut_poll 표준 API 함수"
       },
       {
         "name": "fut_result",
@@ -253,7 +253,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "스택리스 Async/Await Future 폴링·조합·협력적 런타임 제어"
+        "doc": "fut_result 표준 API 함수"
       },
       {
         "name": "fut_free",
@@ -261,7 +261,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "- join2/select2: 미완료 자식 Future([4], [5]) 재귀 해제 · - async fn(state bit 30 = 0x40000000): 활성 자식 Future([4]) 재귀 해제 · - 소유 원시 버퍼(bit 28 = 0x10000000 -> [4], bit 29 = 0x20000000 -> [5]): 안전 mem_free"
+        "doc": "- async fn(state bit 30 = 0x40000000): 활성 자식 Future([4]) 재귀 해제 · - 소유 원시 버퍼(bit 28 = 0x10000000 -> [4], bit 29 = 0x20000000 -> [5]): 안전 mem_free"
       },
       {
         "name": "block_on",
@@ -278,7 +278,23 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)"
+        "doc": "rt 헤더 (48B): [0]=tasks_arr, [1]=cnt, [2]=cap, [3]=total_polls, [4]=det_mode(0|1), [5]=virtual_ticks"
+      },
+      {
+        "name": "rt_new_deterministic",
+        "signature": "pub fn rt_new_deterministic(cap: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "결정론적 가상-틱 스케줄러: OS 백오프/슬립 없이 라운드당 정확히 1 가상 틱 전진 (재현 가능한 테스트/시뮬레이션용)"
+      },
+      {
+        "name": "rt_virtual_ticks",
+        "signature": "pub fn rt_virtual_ticks(rt: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "rt_virtual_ticks 표준 API 함수"
       },
       {
         "name": "rt_spawn",
@@ -286,7 +302,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "스택리스 Async/Await Future 폴링·조합·협력적 런타임 제어"
+        "doc": "rt_spawn 표준 API 함수"
       },
       {
         "name": "rt_run_all_sum",
@@ -303,7 +319,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "스택리스 Async/Await Future 폴링·조합·협력적 런타임 제어"
+        "doc": "rt_total_polls 표준 API 함수"
       },
       {
         "name": "rt_free",
@@ -311,7 +327,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)"
+        "doc": "rt_free 표준 API 함수"
       },
       {
         "name": "fut_join2",
@@ -335,7 +351,81 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "스택리스 Async/Await Future 폴링·조합·협력적 런타임 제어"
+        "doc": "fut_select2_winner 표준 API 함수"
+      },
+      {
+        "name": "fut_timeout_ticks",
+        "signature": "pub fn fut_timeout_ticks(child: i64, max_ticks: i64, fallback_val: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "max_ticks 이내에 child가 완료되지 않으면 즉시 자식 Future를 취소(0-leak)하고 fallback_val 반환"
+      },
+      {
+        "name": "fut_timeout_ticks_expired",
+        "signature": "pub fn fut_timeout_ticks_expired(f: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "fut_timeout_ticks_expired 표준 API 함수"
+      },
+      {
+        "name": "fut_scope_new",
+        "signature": "pub fn fut_scope_new() -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "Scope 헤더 (40B): [0]=tasks_arr, [1]=cnt, [2]=cap, [3]=polls, [4]=winner_idx"
+      },
+      {
+        "name": "fut_scope_spawn",
+        "signature": "pub fn fut_scope_spawn(sc: i64, fut: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "fut_scope_spawn 표준 API 함수"
+      },
+      {
+        "name": "fut_scope_wait_all",
+        "signature": "pub fn fut_scope_wait_all(sc: i64) -> i64 effects { mem, ffi }",
+        "effects": [
+          "mem",
+          "ffi"
+        ],
+        "doc": "스코프 내 모든 태스크를 결정론적 라운드-로빈으로 완료까지 실행 후 합계 반환 (종료 시 전부 해제)"
+      },
+      {
+        "name": "fut_scope_race",
+        "signature": "pub fn fut_scope_race(sc: i64) -> i64 effects { mem, ffi }",
+        "effects": [
+          "mem",
+          "ffi"
+        ],
+        "doc": "스코프 내 최초 완료 태스크의 결과를 반환하고 나머지 미완료 태스크 전부 즉시 취소(0-leak)"
+      },
+      {
+        "name": "fut_scope_winner",
+        "signature": "pub fn fut_scope_winner(sc: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "fut_scope_winner 표준 API 함수"
+      },
+      {
+        "name": "fut_scope_polls",
+        "signature": "pub fn fut_scope_polls(sc: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "fut_scope_polls 표준 API 함수"
+      },
+      {
+        "name": "fut_scope_free",
+        "signature": "pub fn fut_scope_free(sc: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "fut_scope_free 표준 API 함수"
       }
     ],
     "signatures": [
@@ -346,13 +436,24 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn fut_free(f: i64) -> i64 effects { mem }",
       "pub fn block_on(f: i64) -> i64 effects { mem, ffi }",
       "pub fn rt_new(cap: i64) -> i64 effects { mem }",
+      "pub fn rt_new_deterministic(cap: i64) -> i64 effects { mem }",
+      "pub fn rt_virtual_ticks(rt: i64) -> i64 effects { mem }",
       "pub fn rt_spawn(rt: i64, fut: i64) -> i64 effects { mem }",
       "pub fn rt_run_all_sum(rt: i64) -> i64 effects { mem, ffi }",
       "pub fn rt_total_polls(rt: i64) -> i64 effects { mem }",
       "pub fn rt_free(rt: i64) -> i64 effects { mem }",
       "pub fn fut_join2(fa: i64, fb: i64) -> i64 effects { mem }",
       "pub fn fut_select2(fa: i64, fb: i64) -> i64 effects { mem }",
-      "pub fn fut_select2_winner(f: i64) -> i64 effects { mem }"
+      "pub fn fut_select2_winner(f: i64) -> i64 effects { mem }",
+      "pub fn fut_timeout_ticks(child: i64, max_ticks: i64, fallback_val: i64) -> i64 effects { mem }",
+      "pub fn fut_timeout_ticks_expired(f: i64) -> i64 effects { mem }",
+      "pub fn fut_scope_new() -> i64 effects { mem }",
+      "pub fn fut_scope_spawn(sc: i64, fut: i64) -> i64 effects { mem }",
+      "pub fn fut_scope_wait_all(sc: i64) -> i64 effects { mem, ffi }",
+      "pub fn fut_scope_race(sc: i64) -> i64 effects { mem, ffi }",
+      "pub fn fut_scope_winner(sc: i64) -> i64 effects { mem }",
+      "pub fn fut_scope_polls(sc: i64) -> i64 effects { mem }",
+      "pub fn fut_scope_free(sc: i64) -> i64 effects { mem }"
     ]
   },
   "std.atomic": {
@@ -2379,7 +2480,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
   },
   "std.json": {
     "headerNotes": [
-      "0-Dep 순수.sn JSON 파서(중첩 객체/배열/f64) & 직렬화 빌더",
+      "Synapse Lang 표준 라이브러리 — 0-Dep 순수 .sn JSON 파서(중첩 객체/배열/f64) & 직렬화 빌더 (std/json.sn)",
       "Windows / Linux / macOS / VM 전 플랫폼 100% 호환"
     ],
     "effects": [
@@ -2392,7 +2493,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "제로-할당 JSON 버퍼 스캐너/추출기"
+        "doc": "Synapse Lang 표준 라이브러리 — 0-Dep 순수 .sn JSON 파서(중첩 객체/배열/f64) & 직렬화 빌더 (std/json.sn) · Windows / Linux / macOS / VM 전 플랫폼 100% 호환"
       },
       {
         "name": "json_skip_value",
@@ -2408,7 +2509,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "제로-할당 JSON 버퍼 스캐너/추출기"
+        "doc": "json_find_key_val 표준 API 함수"
       },
       {
         "name": "json_get_i64",
@@ -2416,7 +2517,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "지정된 인덱스/키의 현재 값 조회"
+        "doc": "json_get_i64 표준 API 함수"
       },
       {
         "name": "json_get_f64",
@@ -2432,7 +2533,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "지정된 인덱스/키의 현재 값 조회"
+        "doc": "json_get_bool 표준 API 함수"
       },
       {
         "name": "json_get_str",
@@ -2440,7 +2541,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "조회 결과를 out 버퍼/포인터에 기록하고 성공 여부 반환"
+        "doc": "json_get_str 표준 API 함수"
       },
       {
         "name": "json_get_slice",
@@ -2472,7 +2573,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "경계 안전 JSON 직렬화 빌더 — 출력 버퍼에 토큰/값 추가 후 새 커서 반환"
+        "doc": "json_b_ch 표준 API 함수"
       },
       {
         "name": "json_b_raw",
@@ -2480,7 +2581,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "경계 안전 JSON 직렬화 빌더 — 출력 버퍼에 토큰/값 추가 후 새 커서 반환"
+        "doc": "json_b_raw 표준 API 함수"
       },
       {
         "name": "json_b_str",
@@ -2488,7 +2589,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "경계 안전 JSON 직렬화 빌더 — 출력 버퍼에 토큰/값 추가 후 새 커서 반환"
+        "doc": "json_b_str 표준 API 함수"
       },
       {
         "name": "json_b_i64",
@@ -2496,7 +2597,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "경계 안전 JSON 직렬화 빌더 — 출력 버퍼에 토큰/값 추가 후 새 커서 반환"
+        "doc": "json_b_i64 표준 API 함수"
       },
       {
         "name": "json_b_bool",
@@ -2504,7 +2605,15 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "경계 안전 JSON 직렬화 빌더 — 출력 버퍼에 토큰/값 추가 후 새 커서 반환"
+        "doc": "json_b_bool 표준 API 함수"
+      },
+      {
+        "name": "json_b_f64",
+        "signature": "pub fn json_b_f64(out: i64, pos: i64, cap: i64, val: f64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "IEEE-754 f64 실수 직렬화 (소수점 이하 최대 6자리, 후행 0 자동 절삭)"
       },
       {
         "name": "json_b_key",
@@ -2512,7 +2621,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "effects": [
           "mem"
         ],
-        "doc": "경계 안전 JSON 직렬화 빌더 — 출력 버퍼에 토큰/값 추가 후 새 커서 반환"
+        "doc": "json_b_key 표준 API 함수"
       }
     ],
     "signatures": [
@@ -2531,6 +2640,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn json_b_str(out: i64, pos: i64, cap: i64, cstr: i64) -> i64 effects { mem }",
       "pub fn json_b_i64(out: i64, pos: i64, cap: i64, val: i64) -> i64 effects { mem }",
       "pub fn json_b_bool(out: i64, pos: i64, cap: i64, b: i64) -> i64 effects { mem }",
+      "pub fn json_b_f64(out: i64, pos: i64, cap: i64, val: f64) -> i64 effects { mem }",
       "pub fn json_b_key(out: i64, pos: i64, cap: i64, key_cstr: i64, need_comma: i64) -> i64 effects { mem }"
     ]
   },
@@ -9259,6 +9369,1257 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn dsp_scope_drop(dom: i64, idx: i64, st: i64) -> i64 effects { mem }",
       "pub fn dsp_scope_measure(dom: i64, idx: i64, avail_w: i64, out_wh: i64) -> i64 effects { mem }",
       "pub fn dsp_scope_paint(dom: i64, idx: i64, scene: i64, rect: i64) -> i64 effects { mem }"
+    ]
+  },
+  "std.provide": {
+    "headerNotes": [
+      "Synapse Lang 0-Dep 이펙트·서비스 모킹 및 결정론적 테스트 핸들러 (std/provide.sn)",
+      "- AOT 네이티브(x64/ARM64/WASM) 및 프로덕션 VM(--vm / --sandbox) 100% 동일 동작",
+      "- 전역 가변 상태 0% · 스레드 안전 · 중첩 상속(prov_derive) · RAII 자동 해제(누수 0B)",
+      "- 제공 핸들러: MemFs(인메모리 가상 FS), MockClock(가상 클럭), HttpLoopback(0-소켓 HTTP), Custom(0..3)"
+    ],
+    "effects": [
+      "mem",
+      "ffi",
+      "pure",
+      "fs_read",
+      "fs_write",
+      "io"
+    ],
+    "functions": [
+      {
+        "name": "memfs_new",
+        "signature": "pub fn memfs_new() -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "레이아웃 (40B = 5*8B): [0]=cap, [1]=cnt, [2]=paths_arr, [3]=datas_arr, [4]=lens_arr"
+      },
+      {
+        "name": "memfs_free",
+        "signature": "pub fn memfs_free(fs: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "memfs_free 표준 API 함수"
+      },
+      {
+        "name": "memfs_write",
+        "signature": "pub fn memfs_write(fs: i64, path: i64, buf: i64, len: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "memfs_write 표준 API 함수"
+      },
+      {
+        "name": "memfs_write_cstr",
+        "signature": "pub fn memfs_write_cstr(fs: i64, path: i64, text: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "memfs_write_cstr 표준 API 함수"
+      },
+      {
+        "name": "memfs_read",
+        "signature": "pub fn memfs_read(fs: i64, path: i64, out_buf: i64, max_len: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "memfs_read 표준 API 함수"
+      },
+      {
+        "name": "memfs_exists",
+        "signature": "pub fn memfs_exists(fs: i64, path: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "memfs_exists 표준 API 함수"
+      },
+      {
+        "name": "memfs_delete",
+        "signature": "pub fn memfs_delete(fs: i64, path: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "memfs_delete 표준 API 함수"
+      },
+      {
+        "name": "memfs_count",
+        "signature": "pub fn memfs_count(fs: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "memfs_count 표준 API 함수"
+      },
+      {
+        "name": "clock_mock_new",
+        "signature": "pub fn clock_mock_new(init_ms: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "레이아웃 (16B = 2*8B): [0]=now_ms, [1]=auto_step_ms"
+      },
+      {
+        "name": "clock_mock_free",
+        "signature": "pub fn clock_mock_free(clk: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "clock_mock_free 표준 API 함수"
+      },
+      {
+        "name": "clock_mock_set",
+        "signature": "pub fn clock_mock_set(clk: i64, ms: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "clock_mock_set 표준 API 함수"
+      },
+      {
+        "name": "clock_mock_advance",
+        "signature": "pub fn clock_mock_advance(clk: i64, delta_ms: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "clock_mock_advance 표준 API 함수"
+      },
+      {
+        "name": "clock_mock_set_auto_step",
+        "signature": "pub fn clock_mock_set_auto_step(clk: i64, step_ms: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "clock_mock_set_auto_step 표준 API 함수"
+      },
+      {
+        "name": "clock_mock_now",
+        "signature": "pub fn clock_mock_now(clk: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "clock_mock_now 표준 API 함수"
+      },
+      {
+        "name": "loopback_new",
+        "signature": "pub fn loopback_new() -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "레이아웃 (32B = 4*8B): [0]=cap, [1]=cnt, [2]=paths_arr, [3]=handlers_arr · 핸들러 시그니처: fn(path: i64, out_buf: i64, out_cap: i64) -> i64 (응답 바이트 수, <0이면 오류)"
+      },
+      {
+        "name": "loopback_free",
+        "signature": "pub fn loopback_free(lb: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "loopback_free 표준 API 함수"
+      },
+      {
+        "name": "loopback_register",
+        "signature": "pub fn loopback_register(lb: i64, path: i64, handler_fn: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "loopback_register 표준 API 함수"
+      },
+      {
+        "name": "loopback_call",
+        "signature": "pub fn loopback_call(lb: i64, path: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }",
+        "effects": [
+          "mem",
+          "ffi"
+        ],
+        "doc": "loopback_call 표준 API 함수"
+      },
+      {
+        "name": "prov_live",
+        "signature": "pub fn prov_live() -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "5: fs_calls 6: clock_calls 7: http_calls · 8..11: custom_slot[0..3]"
+      },
+      {
+        "name": "prov_new",
+        "signature": "pub fn prov_new() -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_new 표준 API 함수"
+      },
+      {
+        "name": "prov_derive",
+        "signature": "pub fn prov_derive(parent: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "부모 Provider의 핸들러를 상속(비소유)하여 특정 서비스만 오버라이드하는 중첩 컨텍스트 생성"
+      },
+      {
+        "name": "prov_set_memfs",
+        "signature": "pub fn prov_set_memfs(p: i64, fs: i64, owned: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_set_memfs 표준 API 함수"
+      },
+      {
+        "name": "prov_set_clock",
+        "signature": "pub fn prov_set_clock(p: i64, clk: i64, owned: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_set_clock 표준 API 함수"
+      },
+      {
+        "name": "prov_set_http",
+        "signature": "pub fn prov_set_http(p: i64, lb: i64, owned: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_set_http 표준 API 함수"
+      },
+      {
+        "name": "prov_set_custom",
+        "signature": "pub fn prov_set_custom(p: i64, slot: i64, handler: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_set_custom 표준 API 함수"
+      },
+      {
+        "name": "prov_get_memfs",
+        "signature": "pub fn prov_get_memfs(p: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_get_memfs 표준 API 함수"
+      },
+      {
+        "name": "prov_get_clock",
+        "signature": "pub fn prov_get_clock(p: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_get_clock 표준 API 함수"
+      },
+      {
+        "name": "prov_get_http",
+        "signature": "pub fn prov_get_http(p: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_get_http 표준 API 함수"
+      },
+      {
+        "name": "prov_get_custom",
+        "signature": "pub fn prov_get_custom(p: i64, slot: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_get_custom 표준 API 함수"
+      },
+      {
+        "name": "prov_drop",
+        "signature": "pub fn prov_drop(p: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_drop 표준 API 함수"
+      },
+      {
+        "name": "svc_fs_read",
+        "signature": "pub fn svc_fs_read(p: i64, path: i64, out_buf: i64, max_len: i64) -> i64 effects { fs_read, mem }",
+        "effects": [
+          "fs_read",
+          "mem"
+        ],
+        "doc": "svc_fs_read 표준 API 함수"
+      },
+      {
+        "name": "svc_fs_write",
+        "signature": "pub fn svc_fs_write(p: i64, path: i64, buf: i64, len: i64) -> i64 effects { fs_write, mem }",
+        "effects": [
+          "fs_write",
+          "mem"
+        ],
+        "doc": "svc_fs_write 표준 API 함수"
+      },
+      {
+        "name": "svc_fs_exists",
+        "signature": "pub fn svc_fs_exists(p: i64, path: i64) -> i64 effects { fs_read, mem }",
+        "effects": [
+          "fs_read",
+          "mem"
+        ],
+        "doc": "svc_fs_exists 표준 API 함수"
+      },
+      {
+        "name": "svc_time_ms",
+        "signature": "pub fn svc_time_ms(p: i64) -> i64 effects { io, mem }",
+        "effects": [
+          "io",
+          "mem"
+        ],
+        "doc": "svc_time_ms 표준 API 함수"
+      },
+      {
+        "name": "svc_http_get",
+        "signature": "pub fn svc_http_get(p: i64, path: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }",
+        "effects": [
+          "mem",
+          "ffi"
+        ],
+        "doc": "svc_http_get 표준 API 함수"
+      },
+      {
+        "name": "prov_stats_fs_calls",
+        "signature": "pub fn prov_stats_fs_calls(p: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_stats_fs_calls 표준 API 함수"
+      },
+      {
+        "name": "prov_stats_clock_calls",
+        "signature": "pub fn prov_stats_clock_calls(p: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_stats_clock_calls 표준 API 함수"
+      },
+      {
+        "name": "prov_stats_http_calls",
+        "signature": "pub fn prov_stats_http_calls(p: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_stats_http_calls 표준 API 함수"
+      }
+    ],
+    "signatures": [
+      "pub fn memfs_new() -> i64 effects { mem }",
+      "pub fn memfs_free(fs: i64) -> i64 effects { mem }",
+      "pub fn memfs_write(fs: i64, path: i64, buf: i64, len: i64) -> i64 effects { mem }",
+      "pub fn memfs_write_cstr(fs: i64, path: i64, text: i64) -> i64 effects { mem }",
+      "pub fn memfs_read(fs: i64, path: i64, out_buf: i64, max_len: i64) -> i64 effects { mem }",
+      "pub fn memfs_exists(fs: i64, path: i64) -> i64 effects { mem }",
+      "pub fn memfs_delete(fs: i64, path: i64) -> i64 effects { mem }",
+      "pub fn memfs_count(fs: i64) -> i64 effects { mem }",
+      "pub fn clock_mock_new(init_ms: i64) -> i64 effects { mem }",
+      "pub fn clock_mock_free(clk: i64) -> i64 effects { mem }",
+      "pub fn clock_mock_set(clk: i64, ms: i64) -> i64 effects { mem }",
+      "pub fn clock_mock_advance(clk: i64, delta_ms: i64) -> i64 effects { mem }",
+      "pub fn clock_mock_set_auto_step(clk: i64, step_ms: i64) -> i64 effects { mem }",
+      "pub fn clock_mock_now(clk: i64) -> i64 effects { mem }",
+      "pub fn loopback_new() -> i64 effects { mem }",
+      "pub fn loopback_free(lb: i64) -> i64 effects { mem }",
+      "pub fn loopback_register(lb: i64, path: i64, handler_fn: i64) -> i64 effects { mem }",
+      "pub fn loopback_call(lb: i64, path: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }",
+      "pub fn prov_live() -> i64 effects { pure }",
+      "pub fn prov_new() -> i64 effects { mem }",
+      "pub fn prov_derive(parent: i64) -> i64 effects { mem }",
+      "pub fn prov_set_memfs(p: i64, fs: i64, owned: i64) -> i64 effects { mem }",
+      "pub fn prov_set_clock(p: i64, clk: i64, owned: i64) -> i64 effects { mem }",
+      "pub fn prov_set_http(p: i64, lb: i64, owned: i64) -> i64 effects { mem }",
+      "pub fn prov_set_custom(p: i64, slot: i64, handler: i64) -> i64 effects { mem }",
+      "pub fn prov_get_memfs(p: i64) -> i64 effects { mem }",
+      "pub fn prov_get_clock(p: i64) -> i64 effects { mem }",
+      "pub fn prov_get_http(p: i64) -> i64 effects { mem }",
+      "pub fn prov_get_custom(p: i64, slot: i64) -> i64 effects { mem }",
+      "pub fn prov_drop(p: i64) -> i64 effects { mem }",
+      "pub fn svc_fs_read(p: i64, path: i64, out_buf: i64, max_len: i64) -> i64 effects { fs_read, mem }",
+      "pub fn svc_fs_write(p: i64, path: i64, buf: i64, len: i64) -> i64 effects { fs_write, mem }",
+      "pub fn svc_fs_exists(p: i64, path: i64) -> i64 effects { fs_read, mem }",
+      "pub fn svc_time_ms(p: i64) -> i64 effects { io, mem }",
+      "pub fn svc_http_get(p: i64, path: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }",
+      "pub fn prov_stats_fs_calls(p: i64) -> i64 effects { mem }",
+      "pub fn prov_stats_clock_calls(p: i64) -> i64 effects { mem }",
+      "pub fn prov_stats_http_calls(p: i64) -> i64 effects { mem }"
+    ]
+  },
+  "std.prop": {
+    "headerNotes": [
+      "Synapse Lang 0-Dep 자동 축소(Shrinking) Property-Based Testing & CEGAR 경계 힌트 (std/prop.sn)",
+      "- SplitMix64 결정론적 PropTape (AOT 네이티브 및 Production VM --vm 100% 동일 시퀀스)",
+      "- 이진 + 경계 자동 축소(Shrinking): 실패 입력을 최소 반례로 자동 축소 (예: 535 -> 1)",
+      "- CEGAR(Counterexample-Guided) 경계 쌍(near_pass, min_fail) 자동 추출 및 --replay 재현 명령 출력"
+    ],
+    "effects": [
+      "mem",
+      "io",
+      "ffi"
+    ],
+    "functions": [
+      {
+        "name": "prop_tape_new",
+        "signature": "pub fn prop_tape_new(seed: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "3: override_idx 4: override_val 5: first_val · 6: first_lo 7: first_hi 8: init_seed"
+      },
+      {
+        "name": "prop_tape_free",
+        "signature": "pub fn prop_tape_free(t: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prop_tape_free 표준 API 함수"
+      },
+      {
+        "name": "prop_tape_reset",
+        "signature": "pub fn prop_tape_reset(t: i64, seed: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prop_tape_reset 표준 API 함수"
+      },
+      {
+        "name": "prop_tape_set_override",
+        "signature": "pub fn prop_tape_set_override(t: i64, idx: i64, val: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prop_tape_set_override 표준 API 함수"
+      },
+      {
+        "name": "prop_next_u64",
+        "signature": "pub fn prop_next_u64(t: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prop_next_u64 표준 API 함수"
+      },
+      {
+        "name": "prop_i64",
+        "signature": "pub fn prop_i64(t: i64, lo: i64, hi: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "[lo, hi] 범위의 결정론적 정수 생성 (첫 번째 추출값 자동 기록 -> 실패 시 이진 축소 지원!)"
+      },
+      {
+        "name": "prop_u64",
+        "signature": "pub fn prop_u64(t: i64, max_val: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prop_u64 표준 API 함수"
+      },
+      {
+        "name": "prop_bool",
+        "signature": "pub fn prop_bool(t: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prop_bool 표준 API 함수"
+      },
+      {
+        "name": "prop_print_cegar_report",
+        "signature": "pub fn prop_print_cegar_report(name: i64, seed: i64, raw_fail: i64, min_fail: i64, near_pass: i64, has_pass: i64) -> i64 effects { io, mem }",
+        "effects": [
+          "io",
+          "mem"
+        ],
+        "doc": "prop_print_cegar_report 표준 API 함수"
+      },
+      {
+        "name": "prop_check_i64",
+        "signature": "pub fn prop_check_i64(pred_fn: i64, seed: i64, cases_in: i64, lo: i64, hi: i64, out_res5: i64) -> i64 effects { mem, ffi }",
+        "effects": [
+          "mem",
+          "ffi"
+        ],
+        "doc": "pred_fn: fn(x: i64) -> i64 (0=통과, 0이 아니면 실패) · out_res5 (40B): [0]=failed(0|1), [1]=raw_fail, [2]=min_fail, [3]=near_pass, [4]=has_pass"
+      },
+      {
+        "name": "prop_run_tape_fn",
+        "signature": "pub fn prop_run_tape_fn(prop_fn: i64, name: i64, seed_base: i64, cases_in: i64) -> i64 effects { io, mem, ffi }",
+        "effects": [
+          "io",
+          "mem",
+          "ffi"
+        ],
+        "doc": "prop_run_tape_fn 표준 API 함수"
+      }
+    ],
+    "signatures": [
+      "pub fn prop_tape_new(seed: i64) -> i64 effects { mem }",
+      "pub fn prop_tape_free(t: i64) -> i64 effects { mem }",
+      "pub fn prop_tape_reset(t: i64, seed: i64) -> i64 effects { mem }",
+      "pub fn prop_tape_set_override(t: i64, idx: i64, val: i64) -> i64 effects { mem }",
+      "pub fn prop_next_u64(t: i64) -> i64 effects { mem }",
+      "pub fn prop_i64(t: i64, lo: i64, hi: i64) -> i64 effects { mem }",
+      "pub fn prop_u64(t: i64, max_val: i64) -> i64 effects { mem }",
+      "pub fn prop_bool(t: i64) -> i64 effects { mem }",
+      "pub fn prop_print_cegar_report(name: i64, seed: i64, raw_fail: i64, min_fail: i64, near_pass: i64, has_pass: i64) -> i64 effects { io, mem }",
+      "pub fn prop_check_i64(pred_fn: i64, seed: i64, cases_in: i64, lo: i64, hi: i64, out_res5: i64) -> i64 effects { mem, ffi }",
+      "pub fn prop_run_tape_fn(prop_fn: i64, name: i64, seed_base: i64, cases_in: i64) -> i64 effects { io, mem, ffi }"
+    ]
+  },
+  "std.snn_mx": {
+    "headerNotes": [
+      "Synapse Lang 0-Dep OCP MX 16-뉴런 블록 양자화 + 2-Bit 8-State 광역 위상 코드북 + Top-1 Spiking MoE + O(1) ALIF (std/snn_mx.sn)",
+      "- 16개 8-State 가중치([-7,-5,-3,-1,+1,+3,+5,+7]) + 블록 공유 지수(shift_exp: i8) + decay_shift를 단 1개 64비트 워드(8B)에 패킹!",
+      "- Zero-MAC: 곱셈기 없이 비트 시프트와 조건부 가산만으로 ALIF 막전위 업데이트",
+      "- O(1) Zero-KV Memory: 시퀀스 길이 T가 무한히 증가해도 동적 할당 0회, 메모리 증가 0바이트"
+    ],
+    "effects": [
+      "pure",
+      "mem"
+    ],
+    "functions": [
+      {
+        "name": "mx_block_size",
+        "signature": "pub fn mx_block_size() -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "- O(1) Zero-KV Memory: 시퀀스 길이 T가 무한히 증가해도 동적 할당 0회, 메모리 증가 0바이트 · - Top-1 Spiking MoE: 선택된 단 1명의 전문가만 활성화하고 나머지 전문가는 연산 완전 스킵"
+      },
+      {
+        "name": "mx_state8_to_weight",
+        "signature": "pub fn mx_state8_to_weight(idx: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "bank == 0 (inner): code2 0..3 -> [-3, -1, +1, +3] · bank == 1 (outer): code2 0..3 -> [-7, -5, +5, +7]"
+      },
+      {
+        "name": "mx_weight_to_state8",
+        "signature": "pub fn mx_weight_to_state8(w: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mx_weight_to_state8 표준 API 함수"
+      },
+      {
+        "name": "mx_code2_decode",
+        "signature": "pub fn mx_code2_decode(code2: i64, bank: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mx_code2_decode 표준 API 함수"
+      },
+      {
+        "name": "mx_pack4_u8",
+        "signature": "pub fn mx_pack4_u8(c0: i64, c1: i64, c2: i64, c3: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "4개 2-bit 코드를 1바이트에 초고밀도 패킹 (4 weights / byte)"
+      },
+      {
+        "name": "mx_unpack4_u8",
+        "signature": "pub fn mx_unpack4_u8(packed: i64, lane: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mx_unpack4_u8 표준 API 함수"
+      },
+      {
+        "name": "mx_block_pack",
+        "signature": "pub fn mx_block_pack(weights16: i64, shift_exp: i64, decay_shift: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "[48..55] : biased shift_exp (raw - 128 in [-8..+8]) · [56..63] : decay_shift (0..15)"
+      },
+      {
+        "name": "mx_block_unpack_weight",
+        "signature": "pub fn mx_block_unpack_weight(blk: i64, lane: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mx_block_unpack_weight 표준 API 함수"
+      },
+      {
+        "name": "mx_block_shift_exp",
+        "signature": "pub fn mx_block_shift_exp(blk: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mx_block_shift_exp 표준 API 함수"
+      },
+      {
+        "name": "mx_block_decay_shift",
+        "signature": "pub fn mx_block_decay_shift(blk: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mx_block_decay_shift 표준 API 함수"
+      },
+      {
+        "name": "mx_shift_scale",
+        "signature": "pub fn mx_shift_scale(val: i64, shift_exp: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "부호 안전 산술 시프트 스케일링 (Zero-MAC: 곱셈기 0회!)"
+      },
+      {
+        "name": "mx_block_dot_spikes",
+        "signature": "pub fn mx_block_dot_spikes(blk: i64, spike_mask16: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "Zero-MAC 스파이크 내적: 입력 스파이크 비트마스크에서 1인 뉴런만 시프트 가산"
+      },
+      {
+        "name": "mx_alif_new",
+        "signature": "pub fn mx_alif_new(base_thresh: i64, decay_shift: i64, adapt_inc: i64, adapt_decay: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "[0]=v_arr(128B) [1]=a_arr(128B) [2]=base_thresh [3]=decay_shift · [4]=adapt_inc [5]=adapt_decay [6]=steps_done [7]=total_spikes"
+      },
+      {
+        "name": "mx_alif_step_block",
+        "signature": "pub fn mx_alif_step_block(layer: i64, blk: i64, in_spike_mask16: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "mx_alif_step_block 표준 API 함수"
+      },
+      {
+        "name": "mx_alif_steps",
+        "signature": "pub fn mx_alif_steps(layer: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "mx_alif_steps 표준 API 함수"
+      },
+      {
+        "name": "mx_alif_total_spikes",
+        "signature": "pub fn mx_alif_total_spikes(layer: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "mx_alif_total_spikes 표준 API 함수"
+      },
+      {
+        "name": "mx_alif_mem_bytes",
+        "signature": "pub fn mx_alif_mem_bytes(layer: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mx_alif_mem_bytes 표준 API 함수"
+      },
+      {
+        "name": "mx_alif_free",
+        "signature": "pub fn mx_alif_free(layer: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "mx_alif_free 표준 API 함수"
+      },
+      {
+        "name": "mx_moe_new",
+        "signature": "pub fn mx_moe_new(n_experts: i64, base_thresh: i64, decay_shift: i64, adapt_inc: i64, adapt_decay: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "레이아웃 (56B): [0]=n_exp, [1]=gate_blks(128B), [2]=exp_blks(128B), [3]=alif_layers(128B), · [4]=total_steps, [5]=skipped_experts, [6]=last_expert"
+      },
+      {
+        "name": "mx_moe_set_expert",
+        "signature": "pub fn mx_moe_set_expert(moe: i64, eid: i64, gate_blk: i64, expert_blk: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "mx_moe_set_expert 표준 API 함수"
+      },
+      {
+        "name": "mx_moe_route_top1",
+        "signature": "pub fn mx_moe_route_top1(moe: i64, in_spike_mask16: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "mx_moe_route_top1 표준 API 함수"
+      },
+      {
+        "name": "mx_moe_step",
+        "signature": "pub fn mx_moe_step(moe: i64, in_spike_mask16: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "mx_moe_step 표준 API 함수"
+      },
+      {
+        "name": "mx_moe_last_expert",
+        "signature": "pub fn mx_moe_last_expert(moe: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "mx_moe_last_expert 표준 API 함수"
+      },
+      {
+        "name": "mx_moe_skipped_experts",
+        "signature": "pub fn mx_moe_skipped_experts(moe: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "mx_moe_skipped_experts 표준 API 함수"
+      },
+      {
+        "name": "mx_moe_free",
+        "signature": "pub fn mx_moe_free(moe: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "mx_moe_free 표준 API 함수"
+      }
+    ],
+    "signatures": [
+      "pub fn mx_block_size() -> i64 effects { pure }",
+      "pub fn mx_state8_to_weight(idx: i64) -> i64 effects { pure }",
+      "pub fn mx_weight_to_state8(w: i64) -> i64 effects { pure }",
+      "pub fn mx_code2_decode(code2: i64, bank: i64) -> i64 effects { pure }",
+      "pub fn mx_pack4_u8(c0: i64, c1: i64, c2: i64, c3: i64) -> i64 effects { pure }",
+      "pub fn mx_unpack4_u8(packed: i64, lane: i64) -> i64 effects { pure }",
+      "pub fn mx_block_pack(weights16: i64, shift_exp: i64, decay_shift: i64) -> i64 effects { mem }",
+      "pub fn mx_block_unpack_weight(blk: i64, lane: i64) -> i64 effects { pure }",
+      "pub fn mx_block_shift_exp(blk: i64) -> i64 effects { pure }",
+      "pub fn mx_block_decay_shift(blk: i64) -> i64 effects { pure }",
+      "pub fn mx_shift_scale(val: i64, shift_exp: i64) -> i64 effects { pure }",
+      "pub fn mx_block_dot_spikes(blk: i64, spike_mask16: i64) -> i64 effects { pure }",
+      "pub fn mx_alif_new(base_thresh: i64, decay_shift: i64, adapt_inc: i64, adapt_decay: i64) -> i64 effects { mem }",
+      "pub fn mx_alif_step_block(layer: i64, blk: i64, in_spike_mask16: i64) -> i64 effects { mem }",
+      "pub fn mx_alif_steps(layer: i64) -> i64 effects { mem }",
+      "pub fn mx_alif_total_spikes(layer: i64) -> i64 effects { mem }",
+      "pub fn mx_alif_mem_bytes(layer: i64) -> i64 effects { pure }",
+      "pub fn mx_alif_free(layer: i64) -> i64 effects { mem }",
+      "pub fn mx_moe_new(n_experts: i64, base_thresh: i64, decay_shift: i64, adapt_inc: i64, adapt_decay: i64) -> i64 effects { mem }",
+      "pub fn mx_moe_set_expert(moe: i64, eid: i64, gate_blk: i64, expert_blk: i64) -> i64 effects { mem }",
+      "pub fn mx_moe_route_top1(moe: i64, in_spike_mask16: i64) -> i64 effects { mem }",
+      "pub fn mx_moe_step(moe: i64, in_spike_mask16: i64) -> i64 effects { mem }",
+      "pub fn mx_moe_last_expert(moe: i64) -> i64 effects { mem }",
+      "pub fn mx_moe_skipped_experts(moe: i64) -> i64 effects { mem }",
+      "pub fn mx_moe_free(moe: i64) -> i64 effects { mem }"
+    ]
+  },
+  "std.algebra": {
+    "headerNotes": [
+      "Synapse Lang 0-Dep 통일 대수 스펙트럼 엔진 (std/algebra.sn)",
+      "- 1) 사영 동차 유리수 ProjRat [N : D] (0-alloc 64-bit 패킹, 0-나눗셈 무한대 [1:0] 크래시 0%)",
+      "- 2) 복소 고정소수점 회전 CxQ16 (0-alloc 64-bit Q16.16 패킹, 무오차 90° 회전)",
+      "- 3) 모듈러 환 Z_n (가감승, 고속 거듭제곱, 확장 유클리드 역원)"
+    ],
+    "effects": [
+      "pure",
+      "mem"
+    ],
+    "functions": [
+      {
+        "name": "cx_q16_one",
+        "signature": "pub fn cx_q16_one() -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "cx_q16_one 표준 API 함수"
+      },
+      {
+        "name": "cx_q16_cos45",
+        "signature": "pub fn cx_q16_cos45() -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "cx_q16_cos45 표준 API 함수"
+      },
+      {
+        "name": "trop_inf",
+        "signature": "pub fn trop_inf() -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "trop_inf 표준 API 함수"
+      },
+      {
+        "name": "alg_gcd",
+        "signature": "pub fn alg_gcd(a_in: i64, b_in: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "alg_gcd 표준 API 함수"
+      },
+      {
+        "name": "proj_inf",
+        "signature": "pub fn proj_inf() -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "[1 : 0] = 사영 무한대(Infinity, 1/0 == -1/0) · [N : D] = D > 0, gcd(|N|, D) == 1"
+      },
+      {
+        "name": "proj_indet",
+        "signature": "pub fn proj_indet() -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_indet 표준 API 함수"
+      },
+      {
+        "name": "proj_zero",
+        "signature": "pub fn proj_zero() -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_zero 표준 API 함수"
+      },
+      {
+        "name": "proj_new",
+        "signature": "pub fn proj_new(n_in: i64, d_in: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_new 표준 API 함수"
+      },
+      {
+        "name": "proj_num",
+        "signature": "pub fn proj_num(r: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_num 표준 API 함수"
+      },
+      {
+        "name": "proj_den",
+        "signature": "pub fn proj_den(r: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_den 표준 API 함수"
+      },
+      {
+        "name": "proj_is_inf",
+        "signature": "pub fn proj_is_inf(r: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_is_inf 표준 API 함수"
+      },
+      {
+        "name": "proj_is_indet",
+        "signature": "pub fn proj_is_indet(r: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_is_indet 표준 API 함수"
+      },
+      {
+        "name": "proj_add",
+        "signature": "pub fn proj_add(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_add 표준 API 함수"
+      },
+      {
+        "name": "proj_sub",
+        "signature": "pub fn proj_sub(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_sub 표준 API 함수"
+      },
+      {
+        "name": "proj_mul",
+        "signature": "pub fn proj_mul(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_mul 표준 API 함수"
+      },
+      {
+        "name": "proj_div",
+        "signature": "pub fn proj_div(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "0으로 나누어도 절대 트랩되지 않음: [n:d] / [0:1] == [n:0] -> proj_inf()!"
+      },
+      {
+        "name": "proj_inv",
+        "signature": "pub fn proj_inv(a: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_inv 표준 API 함수"
+      },
+      {
+        "name": "proj_eq",
+        "signature": "pub fn proj_eq(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "proj_eq 표준 API 함수"
+      },
+      {
+        "name": "cx_new",
+        "signature": "pub fn cx_new(re_q16: i64, im_q16: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "cx_new 표준 API 함수"
+      },
+      {
+        "name": "cx_re",
+        "signature": "pub fn cx_re(z: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "cx_re 표준 API 함수"
+      },
+      {
+        "name": "cx_im",
+        "signature": "pub fn cx_im(z: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "cx_im 표준 API 함수"
+      },
+      {
+        "name": "cx_add",
+        "signature": "pub fn cx_add(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "cx_add 표준 API 함수"
+      },
+      {
+        "name": "cx_sub",
+        "signature": "pub fn cx_sub(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "cx_sub 표준 API 함수"
+      },
+      {
+        "name": "cx_mul",
+        "signature": "pub fn cx_mul(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "cx_mul 표준 API 함수"
+      },
+      {
+        "name": "cx_conj",
+        "signature": "pub fn cx_conj(z: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "cx_conj 표준 API 함수"
+      },
+      {
+        "name": "cx_norm2_q16",
+        "signature": "pub fn cx_norm2_q16(z: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "cx_norm2_q16 표준 API 함수"
+      },
+      {
+        "name": "cx_rot90",
+        "signature": "pub fn cx_rot90(z: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "정확한 90도 반시계 회전 (z * i = (-im, re), 반올림 오차 0!)"
+      },
+      {
+        "name": "cx_rot45",
+        "signature": "pub fn cx_rot45(z: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "45도 반시계 회전"
+      },
+      {
+        "name": "mod_norm",
+        "signature": "pub fn mod_norm(a: i64, m: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mod_norm 표준 API 함수"
+      },
+      {
+        "name": "mod_add",
+        "signature": "pub fn mod_add(a: i64, b: i64, m: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mod_add 표준 API 함수"
+      },
+      {
+        "name": "mod_sub",
+        "signature": "pub fn mod_sub(a: i64, b: i64, m: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mod_sub 표준 API 함수"
+      },
+      {
+        "name": "mod_mul",
+        "signature": "pub fn mod_mul(a: i64, b: i64, m: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mod_mul 표준 API 함수"
+      },
+      {
+        "name": "mod_pow",
+        "signature": "pub fn mod_pow(base: i64, exp: i64, m: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "mod_pow 표준 API 함수"
+      },
+      {
+        "name": "mod_inv",
+        "signature": "pub fn mod_inv(a: i64, m: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "확장 유클리드 역원 (gcd(a, m) != 1이면 -1 반환)"
+      },
+      {
+        "name": "trop_add",
+        "signature": "pub fn trop_add(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "trop_add 표준 API 함수"
+      },
+      {
+        "name": "trop_mul",
+        "signature": "pub fn trop_mul(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "trop_mul 표준 API 함수"
+      },
+      {
+        "name": "trop_mat_mul",
+        "signature": "pub fn trop_mat_mul(a: i64, b: i64, out: i64, n: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "N x N 트로피컬 행렬곱: out[i*n + j] = min_k (a[i*n + k] + b[k*n + j])"
+      },
+      {
+        "name": "trop_shortest_paths",
+        "signature": "pub fn trop_shortest_paths(adj: i64, dist_out: i64, n: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "모든 쌍 최단 경로 (트로피컬 폐포 / Floyd-Warshall)"
+      },
+      {
+        "name": "alg_tzcnt",
+        "signature": "pub fn alg_tzcnt(x_in: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "alg_tzcnt 표준 API 함수"
+      },
+      {
+        "name": "padic_val_2",
+        "signature": "pub fn padic_val_2(x: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "padic_val_2 표준 API 함수"
+      },
+      {
+        "name": "padic_dist_2_exp",
+        "signature": "pub fn padic_dist_2_exp(x: i64, y: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "2-진 초거리 지수: v_2(x ^ y) (클수록 가까움, 동일 시 64; 실제 초거리 = 2^(-exp))"
+      },
+      {
+        "name": "padic_val_p",
+        "signature": "pub fn padic_val_p(x_in: i64, p: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "임의 소수 p에 대한 p-진 부치 v_p(x) (0이면 64)"
+      },
+      {
+        "name": "padic_ultrametric_holds",
+        "signature": "pub fn padic_ultrametric_holds(x: i64, y: i64, z: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "초거리 강삼각부등식 검증: v_2(x^z) >= min(v_2(x^y), v_2(y^z))"
+      }
+    ],
+    "signatures": [
+      "pub fn cx_q16_one() -> i64 effects { pure }",
+      "pub fn cx_q16_cos45() -> i64 effects { pure }",
+      "pub fn trop_inf() -> i64 effects { pure }",
+      "pub fn alg_gcd(a_in: i64, b_in: i64) -> i64 effects { pure }",
+      "pub fn proj_inf() -> i64 effects { pure }",
+      "pub fn proj_indet() -> i64 effects { pure }",
+      "pub fn proj_zero() -> i64 effects { pure }",
+      "pub fn proj_new(n_in: i64, d_in: i64) -> i64 effects { pure }",
+      "pub fn proj_num(r: i64) -> i64 effects { pure }",
+      "pub fn proj_den(r: i64) -> i64 effects { pure }",
+      "pub fn proj_is_inf(r: i64) -> i64 effects { pure }",
+      "pub fn proj_is_indet(r: i64) -> i64 effects { pure }",
+      "pub fn proj_add(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn proj_sub(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn proj_mul(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn proj_div(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn proj_inv(a: i64) -> i64 effects { pure }",
+      "pub fn proj_eq(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn cx_new(re_q16: i64, im_q16: i64) -> i64 effects { pure }",
+      "pub fn cx_re(z: i64) -> i64 effects { pure }",
+      "pub fn cx_im(z: i64) -> i64 effects { pure }",
+      "pub fn cx_add(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn cx_sub(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn cx_mul(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn cx_conj(z: i64) -> i64 effects { pure }",
+      "pub fn cx_norm2_q16(z: i64) -> i64 effects { pure }",
+      "pub fn cx_rot90(z: i64) -> i64 effects { pure }",
+      "pub fn cx_rot45(z: i64) -> i64 effects { pure }",
+      "pub fn mod_norm(a: i64, m: i64) -> i64 effects { pure }",
+      "pub fn mod_add(a: i64, b: i64, m: i64) -> i64 effects { pure }",
+      "pub fn mod_sub(a: i64, b: i64, m: i64) -> i64 effects { pure }",
+      "pub fn mod_mul(a: i64, b: i64, m: i64) -> i64 effects { pure }",
+      "pub fn mod_pow(base: i64, exp: i64, m: i64) -> i64 effects { pure }",
+      "pub fn mod_inv(a: i64, m: i64) -> i64 effects { pure }",
+      "pub fn trop_add(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn trop_mul(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn trop_mat_mul(a: i64, b: i64, out: i64, n: i64) -> i64 effects { mem }",
+      "pub fn trop_shortest_paths(adj: i64, dist_out: i64, n: i64) -> i64 effects { mem }",
+      "pub fn alg_tzcnt(x_in: i64) -> i64 effects { pure }",
+      "pub fn padic_val_2(x: i64) -> i64 effects { pure }",
+      "pub fn padic_dist_2_exp(x: i64, y: i64) -> i64 effects { pure }",
+      "pub fn padic_val_p(x_in: i64, p: i64) -> i64 effects { pure }",
+      "pub fn padic_ultrametric_holds(x: i64, y: i64, z: i64) -> i64 effects { pure }"
+    ]
+  },
+  "std.snn_stream": {
+    "headerNotes": [
+      "Synapse Lang 0-Dep 실시간 시계열 스파이크 이상 탐지 + 로컬 STDP 드리프트 적응 + 인과 규칙 영속화 (std/snn_stream.sn)",
+      "- 시간축 Rate / Latency 스파이크 인코더",
+      "- Zero-MAC ALIF + 로컬 STDP 자율 드리프트 적응 (< 10 us/샘플, 스텝당 동적 할당 0회!)",
+      "- FNV-64 무결성 검증 포함 Causal Rule 바이너리 영속화 & 즉각 복원"
+    ],
+    "effects": [
+      "pure",
+      "mem",
+      "fs_write",
+      "fs_read"
+    ],
+    "functions": [
+      {
+        "name": "stream_encode_rate",
+        "signature": "pub fn stream_encode_rate(val: i64, min_v: i64, max_v: i64, window_bits: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "Rate Encoding: [min_v, max_v] 구간 값을 균일 분산된 window_bits(1..60) 스파이크 비트열로 변환"
+      },
+      {
+        "name": "stream_encode_latency",
+        "signature": "pub fn stream_encode_latency(val: i64, min_v: i64, max_v: i64, max_lat: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "Latency Encoding (Time-To-First-Spike): 큰 자극일수록 빠른 지연(0=즉시, max_lat=무발화/최대지연)"
+      },
+      {
+        "name": "snn_stream_new",
+        "signature": "pub fn snn_stream_new(init_baseline: i64, init_dev: i64, warmup_samples: i64, sigma_mult: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "[4]=stdp_w_q8 [5]=drift_shift [6]=decay_shift [7]=warmup_left · [8]=samples_seen [9]=anomalies [10]=last_err_q8 [11]=sigma_mult"
+      },
+      {
+        "name": "snn_stream_step",
+        "signature": "pub fn snn_stream_step(det: i64, sample: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "1 샘플 실시간 스텝 (0 dynamic allocs, Zero-MAC 시프트 연산 중심): · 반환값: 0=정상(또는 워밍업/드리프트 적응), 1=이상 스파이크 발화!"
+      },
+      {
+        "name": "snn_stream_baseline",
+        "signature": "pub fn snn_stream_baseline(det: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "snn_stream_baseline 표준 API 함수"
+      },
+      {
+        "name": "snn_stream_anomalies",
+        "signature": "pub fn snn_stream_anomalies(det: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "snn_stream_anomalies 표준 API 함수"
+      },
+      {
+        "name": "snn_stream_samples",
+        "signature": "pub fn snn_stream_samples(det: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "snn_stream_samples 표준 API 함수"
+      },
+      {
+        "name": "snn_stream_stdp_weight",
+        "signature": "pub fn snn_stream_stdp_weight(det: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "snn_stream_stdp_weight 표준 API 함수"
+      },
+      {
+        "name": "snn_stream_free",
+        "signature": "pub fn snn_stream_free(det: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "snn_stream_free 표준 API 함수"
+      },
+      {
+        "name": "causal_store_save",
+        "signature": "pub fn causal_store_save(det: i64, path: i64) -> i64 effects { fs_write, mem }",
+        "effects": [
+          "fs_write",
+          "mem"
+        ],
+        "doc": "감지기 전체 상태(기준선, 편차, ALIF 막전위, 적응 임계치, STDP 가중치, 통계)를 FNV-64 체크섬과 함께 저장"
+      },
+      {
+        "name": "causal_store_load",
+        "signature": "pub fn causal_store_load(path: i64) -> i64 effects { fs_read, mem }",
+        "effects": [
+          "fs_read",
+          "mem"
+        ],
+        "doc": "저장된 인과 규칙 파일 검증 후 비트-정확 즉각 복원 (손상/변조 시 0 반환)"
+      }
+    ],
+    "signatures": [
+      "pub fn stream_encode_rate(val: i64, min_v: i64, max_v: i64, window_bits: i64) -> i64 effects { pure }",
+      "pub fn stream_encode_latency(val: i64, min_v: i64, max_v: i64, max_lat: i64) -> i64 effects { pure }",
+      "pub fn snn_stream_new(init_baseline: i64, init_dev: i64, warmup_samples: i64, sigma_mult: i64) -> i64 effects { mem }",
+      "pub fn snn_stream_step(det: i64, sample: i64) -> i64 effects { mem }",
+      "pub fn snn_stream_baseline(det: i64) -> i64 effects { mem }",
+      "pub fn snn_stream_anomalies(det: i64) -> i64 effects { mem }",
+      "pub fn snn_stream_samples(det: i64) -> i64 effects { mem }",
+      "pub fn snn_stream_stdp_weight(det: i64) -> i64 effects { mem }",
+      "pub fn snn_stream_free(det: i64) -> i64 effects { mem }",
+      "pub fn causal_store_save(det: i64, path: i64) -> i64 effects { fs_write, mem }",
+      "pub fn causal_store_load(path: i64) -> i64 effects { fs_read, mem }"
     ]
   }
 };

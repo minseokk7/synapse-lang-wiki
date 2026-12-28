@@ -691,5 +691,130 @@ snc pkg verify-pk dist\\my_pkg.tar --pub keys\\release.ed25519.pub`
         ]
       }
     ]
+  },
+  {
+    slug: 'snn-mx-algebra-stream',
+    category: 'domains',
+    badge: { ko: 'SNN MX · 통일 대수 · 스트림 이상 탐지', en: 'SNN MX, Algebra & Stream Anomaly' },
+    title: {
+      ko: 'Zero-MAC OCP MX SNN · 통일 대수 스펙트럼 · 실시간 STDP 스트림 이상 탐지',
+      en: 'Zero-MAC OCP MX SNN, Unified Algebra Spectrum & Real-Time STDP Stream Anomaly'
+    },
+    summary: {
+      ko: '순수 0-Dep 표준 라이브러리로 제공되는 OCP MX 16-뉴런 1-Word 양자화·Top-1 Spiking MoE(`std.snn_mx`), 0-나눗셈 안전 사영 유리수·트로피컬 반환·p-진 초거리(`std.algebra`), 16 ns/샘플 자율 드리프트 이상 탐지 및 인과 규칙 영속화(`std.snn_stream`)를 안내합니다.',
+      en: 'Guide to Synapse Lang’s pure zero-dependency engines: OCP MX 16-neuron 1-word quantization & Top-1 Spiking MoE (`std.snn_mx`), zero-safe projective rationals, tropical semiring & p-adic ultrametrics (`std.algebra`), and 16 ns/sample drift-adaptive anomaly detection with FNV-64 causal persistence (`std.snn_stream`).'
+    },
+    keywords: [
+      'snn_mx',
+      'ocp mx',
+      'codebook',
+      '8-state',
+      'zero-mac',
+      'alif',
+      'kv-cache',
+      'moe',
+      'algebra',
+      'projective',
+      'tropical',
+      'padic',
+      'ultrametric',
+      'snn_stream',
+      'stdp',
+      'anomaly',
+      'causal',
+      '대수',
+      '이상 탐지'
+    ],
+    sections: [
+      {
+        id: 'ocp-mx-spiking-moe',
+        title: { ko: 'OCP MX 1-Word 블록 양자화 · `O(1)` Zero-KV ALIF · Top-1 Spiking MoE (`std.snn_mx`)', en: 'OCP MX 1-Word Block Quantization, `O(1)` Zero-KV ALIF & Top-1 Spiking MoE (`std.snn_mx`)' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`std.snn_mx`는 16개 뉴런의 8-State 광역 위상 가중치(`[-7, -5, -3, -1, +1, +3, +5, +7]`)와 블록 공유 지수(`shift_exp`), 누설 시프트(`decay_shift`) 전체를 **단 1개의 64비트 워드(8B)**에 패킹합니다. 곱셈기 없이 비트 시프트와 조건부 가산(Zero-MAC)만으로 동작하며, `mx_alif_step_block`은 시퀀스 길이가 10,000 스텝 이상 늘어나도 메모리 점유가 고정 `320 B`(`0 B` KV-Cache)를 유지합니다. `mx_moe_step`은 게이트 스코어 상위 1개 전문가만 실행해 나머지 전문가 연산을 완전히 건너뜁니다.',
+              en: '`std.snn_mx` packs 16 eight-state weights (`[-7..-1,+1..+7]`), a shared block exponent (`shift_exp`), and `decay_shift` into a **single 64-bit word (8 bytes)**. Running entirely via shifts and conditional adds (Zero-MAC), `mx_alif_step_block` keeps a constant `320 B` footprint (0 B KV-Cache) regardless of sequence length, while `mx_moe_step` executes only the winning Top-1 expert.'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'snn_mx_demo.sn',
+            code: `use std.snn_mx;
+
+pub fn run_mx_alif() -> i64 effects { mem } {
+  let w16 = mem_alloc(128);
+  let mut k = 0;
+  while k < 16 { mem_set_i64(w16, k, mx_state8_to_weight(k % 8)); k = k + 1; }
+  let blk = mx_block_pack(w16, 1, 2); // 16가중치 + shift_exp=1 + decay=2 -> 8바이트 1워드!
+  mem_free(w16);
+
+  let layer = mx_alif_new(16, 2, 4, 3);
+  let out_mask = mx_alif_step_block(layer, blk, 65535);
+  let fixed_mem = mx_alif_mem_bytes(layer); // 320B 불변 (O(1) Zero-KV)
+  mx_alif_free(layer);
+  return out_mask + fixed_mem;
+}`
+          }
+        ]
+      },
+      {
+        id: 'unified-algebra-spectrum',
+        title: { ko: '통일 대수 스펙트럼 (`std.algebra`): 사영 유리수 · `CxQ16` · `Z_n` · 트로피컬 · `p`-진', en: 'Unified Algebra Spectrum (`std.algebra`): Projective, `CxQ16`, `Z_n`, Tropical & `p`-Adic' },
+        blocks: [
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '대수 구조', en: 'Algebraic Structure' } },
+              { label: { ko: '핵심 API (`use std.algebra;`)', en: 'Core API (`use std.algebra;`)' } },
+              { label: { ko: '특성', en: 'Guarantees' } }
+            ],
+            rows: [
+              ['사영 동차 유리수 `ProjRat`', '`proj_new(n, d)`, `proj_add/sub/mul/div/inv`, `proj_is_inf`, `proj_is_indet`', { ko: '0-alloc 64비트 `[N:D]` 패킹 · 0-나눗셈 시 트랩 없이 사영 무한대 `[1:0]` 반환(`proj_inv([1:0]) == [0:1]`)', en: '0-alloc 64-bit `[N:D]` value; division by zero yields projective infinity `[1:0]` with zero traps' }],
+              ['복소 고정소수점 `CxQ16`', '`cx_new`, `cx_add/sub/mul/conj`, `cx_rot90`, `cx_rot45`, `cx_norm2_q16`', { ko: 'Q16.16 64비트 1워드 패킹 · 반올림 오차 없는 무손실 90° 회전', en: 'Q16.16 single-word complex arithmetic with exact 90° rotation' }],
+              ['모듈러 환 `Z_n`', '`mod_norm`, `mod_add/sub/mul`, `mod_pow`, `mod_inv`', { ko: '음수 안전 정규화, 고속 이진 거듭제곱, 확장 유클리드 역원', en: 'Signed-safe modular ops, binary exponentiation & extended Euclidean inverse' }],
+              ['트로피컬 Min-Plus 반환', '`trop_inf`, `trop_add`(min), `trop_mul`(+), `trop_mat_mul`, `trop_shortest_paths`', { ko: '오버플로우 안전 무한대 기반 최단 경로 행렬곱 및 모든 쌍 최단 경로', en: 'Overflow-safe `(min, +)` semiring matrix multiplication and all-pairs shortest paths' }],
+              ['`p`-진 초거리 공간', '`alg_tzcnt`, `padic_val_2`, `padic_dist_2_exp`, `padic_val_p`, `padic_ultrametric_holds`', { ko: '`v_2(x ^ y)` 계층 초거리 및 강삼각부등식 검증', en: '2-adic `tzcnt(x ^ y)` & general prime `p`-adic valuation with ultrametric check' }]
+            ]
+          }
+        ]
+      },
+      {
+        id: 'realtime-stdp-stream',
+        title: { ko: '실시간 STDP 드리프트 이상 탐지 & 인과 규칙 영속화 (`std.snn_stream`)', en: 'Real-Time STDP Drift Anomaly Detection & Causal Persistence (`std.snn_stream`)' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`std.snn_stream`은 시간축 스파이크 인코더(`stream_encode_rate`, `stream_encode_latency`)와 스텝당 동적 할당 0회인 Zero-MAC ALIF + 로컬 STDP 이상 탐지기(`snn_stream_step`)를 제공합니다. AOT `--release` 실측 **100만 샘플당 16 ms(`16 ns`/샘플)** 속도로 동작하며, 완만한 기준선 드리프트에는 스스로 추적 적응하면서 급격한 이상 스파이크만 즉각 발화합니다. 학습된 기준선·STDP 가중치·막전위는 `causal_store_save` / `causal_store_load`로 FNV-64 무결성 검증과 함께 120B 바이너리 프레임으로 저장하고 즉각 복원할 수 있습니다.',
+              en: '`std.snn_stream` combines temporal spike encoders (`stream_encode_rate`, `stream_encode_latency`) with a zero-allocation-per-step ALIF + local STDP anomaly detector (`snn_stream_step`, benchmarked at **16 ms per 1M samples / 16 ns per sample** under AOT `--release`). It tracks slow baseline drift autonomously while firing immediately on sharp spikes, and persists/restores state bit-identically via `causal_store_save`/`causal_store_load` with FNV-64 integrity checks.'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'stream_anomaly_demo.sn',
+            code: `use std.snn_stream;
+
+pub fn monitor_sensor() -> i64 effects { fs_read, fs_write, mem } {
+  let det = snn_stream_new(100, 2, 16, 4);
+  let mut i = 0;
+  while i < 32 { snn_stream_step(det, 100 + (i % 3) - 1); i = i + 1; }
+
+  let alert = snn_stream_step(det, 185); // 급격한 이상 스파이크 -> 1 발화!
+  causal_store_save(det, "sensor_rule.sncr");
+  snn_stream_free(det);
+
+  let restored = causal_store_load("sensor_rule.sncr");
+  let base = snn_stream_baseline(restored);
+  snn_stream_free(restored);
+  fs_remove("sensor_rule.sncr");
+  return alert * 1000 + base;
+}`
+          }
+        ]
+      }
+    ]
   }
 ];

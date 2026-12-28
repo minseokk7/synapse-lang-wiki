@@ -119,8 +119,24 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/json.sn',
     category: 'core',
     targets: 'All',
-    summary: { ko: '중첩 객체/배열/f64/제어문자 이스케이프 완전 지원 JSON 파서·직렬화기', en: 'Nested object/array/f64 JSON parser & serializer with control-char escaping' },
-    apis: ['json_parse', 'json_get', 'json_b_new', 'json_b_i64', 'json_b_str']
+    summary: { ko: '중첩 객체/배열/f64/제어문자 이스케이프 완전 지원 JSON 파서·직렬화기 (`json_b_f64` 포함)', en: 'Nested object/array/f64 JSON parser & serializer with control-char escaping (`json_b_f64` included)' },
+    apis: ['json_get_i64', 'json_get_f64', 'json_get_str', 'json_b_i64', 'json_b_f64', 'json_b_str']
+  },
+  {
+    name: 'std.prop',
+    file: 'std/prop.sn',
+    category: 'core',
+    targets: 'All (AOT / VM)',
+    summary: { ko: 'SplitMix64 결정론 Property-Based Testing, 이진/경계 자동 축소(Shrinking) 및 CEGAR 경계 힌트 엔진', en: 'Deterministic SplitMix64 Property-Based Testing with automatic shrinking and CEGAR boundary hints' },
+    apis: ['prop_tape_new', 'prop_i64', 'prop_check_i64', 'prop_run_tape_fn', 'prop_print_cegar_report']
+  },
+  {
+    name: 'std.algebra',
+    file: 'std/algebra.sn',
+    category: 'core',
+    targets: 'All (0-Alloc)',
+    summary: { ko: '0-나눗셈 안전 사영 동차 유리수(`[N:D]`), `CxQ16` 복소 회전, 모듈러 환(`Z_n`), 트로피컬 Min-Plus 반환, `p`-진 초거리 엔진', en: 'Zero-safe projective rationals (`[N:D]`), `CxQ16` rotation, modular ring `Z_n`, tropical Min-Plus semiring, and p-adic ultrametric' },
+    apis: ['proj_new', 'proj_div', 'cx_rot90', 'mod_inv', 'trop_shortest_paths', 'padic_dist_2_exp']
   },
   {
     name: 'std.path',
@@ -194,9 +210,9 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     name: 'std.async_rt',
     file: 'std/async_rt.sn',
     category: 'os_async',
-    targets: 'Win / POSIX',
-    summary: { ko: '협력적 태스크 런타임, 아이들 백오프 및 취소 안전 `fut_free`', en: 'Cooperative async task runtime with idle backoff and cancellation-safe `fut_free`' },
-    apis: ['rt_new', 'rt_spawn', 'rt_block_on', 'fut_free']
+    targets: 'Win / POSIX / VM',
+    summary: { ko: '협력적 태스크 런타임, 결정론적 가상-틱 스케줄러, 취소-안전 `fut_timeout_ticks` 및 구조적 동시성 `fut_scope_*`', en: 'Cooperative async runtime with deterministic virtual-tick scheduler, `fut_timeout_ticks`, and structured `fut_scope_*`' },
+    apis: ['rt_new_deterministic', 'fut_timeout_ticks', 'fut_scope_new', 'fut_scope_wait_all', 'fut_scope_race', 'fut_free']
   },
   {
     name: 'std.async_io',
@@ -344,6 +360,22 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     summary: { ko: '48kHz/128샘플 실시간 무할당 16채널 오디오 특징 추출기(8밴드 필터뱅크/Flux/ZCR/Crest) & 스마트 노이즈 게이트', en: '48kHz/128-sample zero-alloc 16-ch audio feature extractor (8-band filterbank/Flux/ZCR/Crest) & smart gate' },
     apis: ['snn_dsp_fe_new', 'snn_dsp_fe_process', 'snn_dsp_detector_step', 'snn_dsp_f32_to_q16']
   },
+  {
+    name: 'std.snn_mx',
+    file: 'std/snn_mx.sn',
+    category: 'snn_dsp',
+    targets: 'All (Zero-MAC)',
+    summary: { ko: 'OCP MX 16-뉴런 1-Word 블록 양자화, 2-Bit 8-State 광역 위상 코드북, `O(1)` Zero-KV ALIF 및 Top-1 Spiking MoE 라우터', en: 'OCP MX 16-neuron 1-word block quantization, 2-bit 8-state phase codebook, `O(1)` Zero-KV ALIF & Top-1 Spiking MoE' },
+    apis: ['mx_block_pack', 'mx_block_dot_spikes', 'mx_alif_step_block', 'mx_moe_new', 'mx_moe_step']
+  },
+  {
+    name: 'std.snn_stream',
+    file: 'std/snn_stream.sn',
+    category: 'snn_dsp',
+    targets: 'All (Zero-Alloc Step)',
+    summary: { ko: 'Rate/Latency 스파이크 인코더, 로컬 STDP 자율 드리프트 이상 탐지(16 ns/샘플) 및 FNV-64 인과 규칙 영속화', en: 'Rate/Latency spike encoders, local STDP drift-adaptive anomaly detection (16 ns/sample), and FNV-64 causal rule persistence' },
+    apis: ['stream_encode_rate', 'stream_encode_latency', 'snn_stream_step', 'causal_store_save', 'causal_store_load']
+  },
 
   // Zero-WebView Native UI Engine (12 modules)
   {
@@ -459,6 +491,14 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     targets: 'All',
     summary: { ko: '샌드박스/기능 권한 정책 검증 및 감사 헬퍼', en: 'Sandbox and capability policy verification helpers' },
     apis: ['policy_check', 'policy_deny_all']
+  },
+  {
+    name: 'std.provide',
+    file: 'std/provide.sn',
+    category: 'security_ffi',
+    targets: 'All (AOT / VM)',
+    summary: { ko: 'RAII `provide` 이펙트/서비스 모킹 환경(`MemFs`, `MockClock`, `HttpLoopback`, 중첩 오버라이드, 조기 리턴 누수 0)', en: 'RAII `provide` effect/service mocking (`MemFs`, `MockClock`, `HttpLoopback`, nested overrides, 0-leak unwind)' },
+    apis: ['prov_new', 'prov_derive', 'memfs_put', 'mock_clock_advance', 'svc_fs_read', 'svc_http_get']
   },
   {
     name: 'std.ffi',

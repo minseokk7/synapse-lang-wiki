@@ -712,5 +712,193 @@ snc trace out\\app.snc.dbg 0x14A0`
         ]
       }
     ]
+  },
+  {
+    slug: 'provide-pbt-concurrency-derive',
+    category: 'language',
+    badge: { ko: '테스트 · 검증 · 동시성 · 파생 매크로', en: 'Testing, PBT, Concurrency & Derives' },
+    title: {
+      ko: '`provide` 모킹 · CEGAR 자동 축소 PBT · 구조적 동시성 · `#[derive(Json, Cli, SqlRow)]`',
+      en: '`provide` Mocking, CEGAR Shrinking PBT, Structured Concurrency & `#[derive(Json, Cli, SqlRow)]`'
+    },
+    summary: {
+      ko: '전역 상태 없이 OS/파일/시계/HTTP 의존성을 교체하는 RAII `provide` 문법, 반례 자동 축소와 CEGAR 경계 힌트를 출력하는 `std.prop`·`b5:` 인과 테스트 캐시·SMT Witness, 결정론적 구조적 동시성(`race`/`timeout`/`fut_scope_*`), 선언적 `#[derive(Json, Cli, SqlRow)]`를 총정리합니다.',
+      en: 'Complete guide to RAII `provide` service mocking, auto-shrinking CEGAR Property-Based Testing (`std.prop`, `b5:` incremental cache, SMT counterexample witnesses), structured concurrency (`race`, `timeout`, `fut_scope_*`, deterministic ticks), and declarative `#[derive(Json, Cli, SqlRow)]`.'
+    },
+    keywords: [
+      'provide',
+      'mock',
+      'memfs',
+      'mockclock',
+      'httploopback',
+      'pbt',
+      'prop',
+      'shrinking',
+      'cegar',
+      'smt witness',
+      'b5',
+      'incremental',
+      'race',
+      'timeout',
+      'fut_scope',
+      'deterministic',
+      'derive',
+      'json',
+      'cli',
+      'sqlrow',
+      '모킹',
+      '속성 테스트',
+      '동시성'
+    ],
+    sections: [
+      {
+        id: 'provide-raii-mocking',
+        title: { ko: 'RAII `provide` 이펙트/서비스 모킹 (`std.provide`)', en: 'RAII `provide` Effect & Service Mocking (`std.provide`)' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`provide` 블록은 전역 가변 상태 없이 파일시스템(`MemFs`), 시간(`MockClock`), HTTP(`HttpLoopback`), 사용자 슬롯(`Custom`)을 지역 스코프 단위로 주입하고 블록 종료 또는 조기 `return` 시 RAII로 자동 해제합니다. `provide inner from parent { ... }` 형태로 부모 환경을 상속하며 필요한 서비스만 부분 오버라이드할 수 있으며, AOT 네이티브와 `--vm --sandbox --leak-fail` 양쪽에서 누수 0바이트를 보장합니다.',
+              en: 'A `provide` block injects scoped services (`MemFs`, `MockClock`, `HttpLoopback`, `Custom`) with zero global mutable state and unwinds automatically on block exit or early `return`. Use `provide inner from parent { ... }` for nested partial overrides across both native AOT and `--vm --sandbox --leak-fail`.'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'provide_mock_demo.sn',
+            code: `use std.provide;
+
+pub fn check_service() -> i64 effects { io, fs_read, fs_write, mem, ffi } {
+  let fs = memfs_new();
+  memfs_put(fs, "/cfg.txt", "ready");
+
+  provide env { MemFs(fs), MockClockAt(1700000000000) } {
+    let t0 = svc_time_ms(env);
+    provide inner from env { MockClockAt(1700000005000) } {
+      let dt = svc_time_ms(inner) - t0; // 5000ms 결정론적 경과
+      if svc_fs_exists(inner, "/cfg.txt") != 0 {
+        return dt; // 조기 return 시 inner·env 자동 해제 (누수 0B)
+      }
+    }
+  }
+  return 0;
+}`
+          }
+        ]
+      },
+      {
+        id: 'cegar-pbt-and-smt-witness',
+        title: { ko: 'CEGAR 자동 축소 PBT (`std.prop`) · `b5:` 인과 캐시 · SMT 구체 반례 Witness', en: 'CEGAR Shrinking PBT (`std.prop`), `b5:` Cache & SMT Concrete Witness' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`snc test`는 `fn test_<name>()`뿐 아니라 `fn prop_<name>(tape: i64) -> i32` 함수를 자동 스캔해 SplitMix64 결정론 테이프로 속성 테스트를 실행합니다. 실패가 발견되면 이진/경계 자동 축소(Shrinking)로 최소 반례와 직전 통과 경계(`cegar_hint: boundary(pass=..., fail=...)`) 및 재현 플래그(`--replay <seed>`)를 출력합니다. 또한 `--incremental` 옵션은 전이적 `use` 그래프와 빌드 플래그의 SHA-256 지문(`b5:`)이 일치하면 0ms `CACHED PASS`로 스킵하며, `snc verify --strict`는 계약 위반 시 구체 반례를 `smt_witness` 줄로 보고합니다.',
+              en: '`snc test` auto-discovers `fn prop_<name>(tape: i64) -> i32` alongside `test_*`, running deterministic SplitMix64 property tests with automatic shrinking, CEGAR pass/fail boundary hints, and `--replay <seed>`. Passing `--incremental` skips unchanged transitive dependency trees in 0 ms via a `b5:` SHA-256 fingerprint, and `snc verify --strict` reports concrete `smt_witness` counterexamples on contract violations.'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'powershell',
+            filename: 'CEGAR PBT, b5 Cache & SMT Witness CLI',
+            code: `# 1) test_* + prop_* 자동 스캔 (시드 및 케이스 수 지정)
+snc test tests\\prop_shrink_test.sn --seed 42 --cases 200
+
+# 2) 실패 시 자동 축소 + CEGAR 경계 힌트 출력 예시:
+# [snc prop] FAIL prop_buggy_page | seed=0 | shrunk: 547 -> 1 | cegar_hint: boundary(pass=0, fail=1) | replay: --replay 0
+snc test tests\\prop_shrink_test.sn --replay 0
+
+# 3) b5: 전이적 내용 지문 기반 증분 테스트 캐시 (변경 없으면 0ms CACHED PASS)
+snc test tests\\prop_shrink_test.sn --incremental
+
+# 4) SMT 계약 검증 구체 반례 Witness 출력
+# [snc verify] smt_witness: kind=requires line=5 counterexample=3 bound=10
+snc verify src\\app.sn --strict`
+          }
+        ]
+      },
+      {
+        id: 'structured-concurrency-sugar',
+        title: { ko: '구조적 동시성 (`rt_new_deterministic` · `fut_scope_*` · `race` · `timeout`)', en: 'Structured Concurrency (`rt_new_deterministic`, `fut_scope_*`, `race`, `timeout`)' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`std.async_rt`는 OS 슬립 없이 가상 틱 단위로 100% 재현 가능한 `rt_new_deterministic(cap)`, 제한 틱 초과 시 자식을 즉시 취소·해제하는 `fut_timeout_ticks(child, max_ticks, fallback)`, 최대 64개 태스크의 생명주기를 스코프에 묶어 누수 0을 보장하는 `fut_scope_*` API를 제공합니다. 언어 문법 차원에서는 `race { a, b, ... }`와 `timeout(ticks, fallback) { expr }` 설탕 구문을 지원합니다.',
+              en: '`std.async_rt` adds `rt_new_deterministic(cap)` for reproducible virtual-tick execution, `fut_timeout_ticks(child, max_ticks, fallback)` with 0-leak cancellation, and `fut_scope_*` structured task scopes (up to 64 tasks). Language syntax supports `race { a, b, ... }` and `timeout(ticks, fallback) { expr }` directly.'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'structured_concurrency_demo.sn',
+            code: `use std.async_rt;
+
+async fn fetch_part(delay_ticks: i64, val: i64) -> i64 effects { mem, ffi } {
+  let x = fut_yield_n(delay_ticks, val).await;
+  return x + 10;
+}
+
+pub fn run_concurrent() -> i64 effects { mem, ffi } {
+  // 1) 다중 경합: 가장 빠른 태스크가 이기고 나머지는 즉시 취소(누수 0B)
+  let fastest = race { fetch_part(12, 100), fetch_part(1, 42), fetch_part(8, 200) };
+
+  // 2) 제한 틱 초과 시 fallback(-1) 반환 및 자식 Future 자동 해제
+  let guarded = timeout(3, -1) { fetch_part(20, 999) };
+
+  // 3) 구조적 Scope: 최대 64태스크 일괄 실행 또는 race + 스코프 종료 시 0-leak 보장
+  let sc = fut_scope_new();
+  fut_scope_spawn(sc, fetch_part(1, 10));
+  fut_scope_spawn(sc, fetch_part(2, 20));
+  let sum = fut_scope_wait_all(sc);
+  fut_scope_free(sc);
+  return fastest + guarded + sum;
+}`
+          }
+        ]
+      },
+      {
+        id: 'declarative-derive-macros',
+        title: { ko: '선언적 `#[derive(Json, Cli, SqlRow)]` 자동 코드 생성', en: 'Declarative `#[derive(Json, Cli, SqlRow)]` Code Generation' },
+        blocks: [
+          {
+            kind: 'table',
+            columns: [
+              { label: { ko: '파생 속성', en: 'Derive Trait' } },
+              { label: { ko: '자동 생성 함수', en: 'Generated Functions' } },
+              { label: { ko: '특징', en: 'Details' } }
+            ],
+            rows: [
+              ['`Json`', '`S_to_json(src, out, cap) -> len` · `S_from_json(buf, len) -> S`', { ko: '`std.json`의 `json_b_i64` / `json_b_f64` / `json_get_*` 연동, 0-복사 버퍼 직렬화', en: 'Integrates with `std.json` (`json_b_i64`/`json_b_f64`/`json_get_*`) with caller-owned buffers' }],
+              ['`Cli`', '`S_from_cli() -> S` · `S_from_cli_str(cmd, len) -> S`', { ko: '외부 의존성 없이 `--field val` 및 `--field=val`(정수/음수/실수) 자동 파싱', en: 'Zero-dep parser supporting `--field val` and `--field=val` for integers and `f64`' }],
+              ['`SqlRow`', '`S_sql_columns() -> str` · `S_to_row(src, row) -> n` · `S_from_row(row) -> S`', { ko: '컬럼 CSV 문자열 및 IEEE-754 무손실 행 버퍼 왕복 변환(`mem_set_f64`/`mem_get_f64`)', en: 'Column list CSV plus lossless IEEE-754 row buffer marshaling' }]
+            ]
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'derive_demo.sn',
+            code: `use std.json;
+
+#[derive(Clone, PartialEq, Default, Json, Cli, SqlRow)]
+pub struct ServerCfg {
+  port: i64,
+  workers: i64,
+  rate: f64
+}
+
+pub fn roundtrip_cfg() -> i64 effects { mem } {
+  let cfg = ServerCfg_from_cli_str("--port 8080 --workers=16 --rate 2.5", 35);
+  let buf = mem_alloc(256);
+  let len = ServerCfg_to_json(cfg, buf, 256);
+  let back = ServerCfg_from_json(buf, len);
+  let ok = ServerCfg_eq(cfg, back);
+  mem_free(buf); mem_free(back); mem_free(cfg);
+  return ok; // 1
+}`
+          }
+        ]
+      }
+    ]
   }
 ];
