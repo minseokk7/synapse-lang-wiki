@@ -9629,6 +9629,14 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "doc": "prov_drop 표준 API 함수"
       },
       {
+        "name": "prov_set_strict_sandbox",
+        "signature": "pub fn prov_set_strict_sandbox(p: i64, on: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "prov_set_strict_sandbox 표준 API 함수"
+      },
+      {
         "name": "svc_fs_read",
         "signature": "pub fn svc_fs_read(p: i64, path: i64, out_buf: i64, max_len: i64) -> i64 effects { fs_read, mem }",
         "effects": [
@@ -9729,6 +9737,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn prov_get_http(p: i64) -> i64 effects { mem }",
       "pub fn prov_get_custom(p: i64, slot: i64) -> i64 effects { mem }",
       "pub fn prov_drop(p: i64) -> i64 effects { mem }",
+      "pub fn prov_set_strict_sandbox(p: i64, on: i64) -> i64 effects { mem }",
       "pub fn svc_fs_read(p: i64, path: i64, out_buf: i64, max_len: i64) -> i64 effects { fs_read, mem }",
       "pub fn svc_fs_write(p: i64, path: i64, buf: i64, len: i64) -> i64 effects { fs_write, mem }",
       "pub fn svc_fs_exists(p: i64, path: i64) -> i64 effects { fs_read, mem }",
