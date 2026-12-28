@@ -14,23 +14,37 @@
     {
       target: 'n-body (5M steps)',
       binary: 'PE32+ x86-64 (--release)',
-      size: '6.5 KB',
-      time: '211.9 ms',
-      note: { ko: 'Pure-VEX + 하드웨어 FMA3 단일 반올림 · 외부 런타임 0B', en: 'Pure-VEX + hardware FMA3 · 0B external runtime' }
+      size: '7.5 KB',
+      time: '198.9 ms',
+      note: { ko: 'Pure-VEX + AVX 메모리 오퍼랜드 융합 + FMA3 · C gcc -O3(206.4 ms) 추월', en: 'Pure-VEX + AVX mem-operand folding + FMA3 · beats C gcc -O3 (206.4 ms)' }
     },
     {
-      target: 'snc Self-Hosting (885 fns)',
+      target: 'fannkuch-redux (N=10)',
+      binary: 'PE32+ x86-64 (--release)',
+      size: '5.5 KB',
+      time: '173.9 ms',
+      note: { ko: '빌드 25.6 ms · C gcc -O3(177.7 ms) 및 Go 1.25(174.3 ms) 동시 추월', en: '25.6 ms build · beats both C gcc -O3 (177.7 ms) and Go 1.25 (174.3 ms)' }
+    },
+    {
+      target: 'binary-trees (N=18)',
+      binary: 'PE32+ x86-64 (OWN-ISLAND)',
+      size: '8.0 KB',
+      time: '298.0 ms',
+      note: { ko: 'Accumulator TCO + Early-Exit Shrink-Wrap · Rust 아레나(329.4 ms) 추월', en: 'Accumulator TCO + Early-Exit Shrink-Wrap · beats Rust Arena (329.4 ms)' }
+    },
+    {
+      target: 'snc Self-Hosting (Full)',
       binary: 'Windows PE32+ (snc.exe)',
-      size: '2.05 MB',
-      time: '~7.3 s',
-      note: { ko: 'Stage2 == Stage3 비트 동일 고정점 · AOT+VM+LSP+DAP 내장', en: 'Stage2 == Stage3 fixed point · AOT+VM+LSP+DAP built-in' }
+      size: '2.00 MiB',
+      time: '0.55 s',
+      note: { ko: 'Stage2 == Stage3 비트 동일 고정점 · 자가 빌드 20× 가속 · AOT+VM+LSP+DAP 내장', en: 'Stage2 == Stage3 fixed point · 20× faster self-compile · AOT+VM+LSP+DAP built-in' }
     },
     {
-      target: 'snc Linux Cross-Build',
-      binary: 'Linux Static PIE ELF64',
-      size: '2.05 MB',
-      time: '~7.2 s',
-      note: { ko: 'Windows ↔ Linux 교차 고정점(cmp 비트 일치) · libc 0%', en: 'Cross-OS bit-identical fixed point · 0% libc' }
+      target: 'Production VM (--vm)',
+      binary: '0-JIT Bytecode VM',
+      size: '내장 (0B 추가)',
+      time: '204~218 ms',
+      note: { ko: '4종 커널(2M루프·500K배열·fib25·500K꼬리합) CPython 3.14(318.8 ms) 대비 1.5× 가속', en: '1.5× faster than CPython 3.14 (318.8 ms) with MRU sandbox heap guard' }
     },
     {
       target: 'SNN 16→16→4 (T=8, 10k)',

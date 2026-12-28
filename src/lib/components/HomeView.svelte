@@ -147,8 +147,8 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
     },
     {
       label: { ko: 'n-body (5M steps)', en: 'n-body (5M steps)' },
-      value: '211.9 ms',
-      detail: { ko: 'Pure-VEX+FMA3 · 출력 바이너리 6.5 KB', en: 'Pure-VEX+FMA3 · 6.5 KB native binary' }
+      value: '198.9 ms',
+      detail: { ko: 'Pure-VEX+MemFold+FMA3 · C gcc -O3 추월 · 7.5 KB', en: 'Pure-VEX+MemFold+FMA3 · beats C gcc -O3 · 7.5 KB' }
     },
     {
       label: { ko: '표준 모듈 / 빌드 타깃', en: 'Stdlib / Build Targets' },

@@ -51,10 +51,10 @@ export const GETTING_STARTED_ARTICLES: readonly WikiArticle[] = [
               },
               {
                 label: { ko: 'n-body 가속 & 크기', en: 'n-body Speedup & Size' },
-                value: '211.9 ms',
+                value: '198.9 ms',
                 detail: {
-                  ko: 'Pure-VEX+FMA3 2.00× 가속 · 출력 실행 파일 6.5 KB',
-                  en: '2.00× Pure-VEX+FMA3 speedup · 6.5 KB native binary'
+                  ko: 'Pure-VEX+MemFold+FMA3 · C gcc -O3 추월 · 7.5 KB',
+                  en: 'Pure-VEX+MemFold+FMA3 · beats C gcc -O3 · 7.5 KB'
                 },
                 accent: 'violet'
               }
