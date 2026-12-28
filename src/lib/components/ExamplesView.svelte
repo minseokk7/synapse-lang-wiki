@@ -41,7 +41,7 @@
             class={[
               'dsp-btn rounded-md border px-3 py-1.5 font-mono text-xs',
               activeCategory === cat.id
-                ? 'border-[var(--accent)] bg-[var(--accent)] font-semibold text-white'
+                ? 'border-[var(--accent-btn)] bg-[var(--accent-btn)] font-semibold text-white'
                 : 'border-white/10 bg-[var(--bg-panel)] text-white/65 hover:border-white/20 hover:text-white'
             ]}
             onclick={() => {

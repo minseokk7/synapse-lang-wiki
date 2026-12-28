@@ -48,7 +48,7 @@
           class={[
             'dsp-btn rounded-md border px-2.5 py-1 text-xs font-medium',
             item.id === activeSuiteId
-              ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+              ? 'border-[var(--accent-btn)] bg-[var(--accent-btn)] text-white'
               : 'border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.07] hover:text-white/90'
           ]}
           onclick={() => {
@@ -146,7 +146,7 @@
             >
               {entry.language}
             </div>
-            <div class="tabular truncate font-mono text-[11px] text-white/45">
+            <div class="tabular truncate font-mono text-[11px] text-[var(--muted)]">
               {entry.runtime}
             </div>
           </div>

@@ -47,7 +47,7 @@
           class={[
             'dsp-btn rounded-md border px-2.5 py-1 text-xs font-medium',
             stage === st.id
-              ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+              ? 'border-[var(--accent-btn)] bg-[var(--accent-btn)] text-white'
               : 'border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.07] hover:text-white/90'
           ]}
           onclick={() => {

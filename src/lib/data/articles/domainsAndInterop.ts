@@ -761,7 +761,7 @@ pub fn run_mx_alif() -> i64 effects { mem } {
       },
       {
         id: 'unified-algebra-spectrum',
-        title: { ko: '통일 대수 스펙트럼 (`std.algebra`): 사영 유리수 · `CxQ16` · `Z_n` · 트로피컬 · `p`-진', en: 'Unified Algebra Spectrum (`std.algebra`): Projective, `CxQ16`, `Z_n`, Tropical & `p`-Adic' },
+        title: { ko: '통일 대수 스펙트럼 8종 (`std.algebra`): 사영 · `CxQ16` · `Z_n` · 트로피컬 · `p`-진 · `DualQ16` · `IvQ16` · `GF(2^8)`', en: 'Complete 8-System Algebra Spectrum (`std.algebra`): Projective, `CxQ16`, `Z_n`, Tropical, `p`-Adic, `DualQ16`, `IvQ16` & `GF(2^8)`' },
         blocks: [
           {
             kind: 'table',
@@ -775,7 +775,10 @@ pub fn run_mx_alif() -> i64 effects { mem } {
               ['복소 고정소수점 `CxQ16`', '`cx_new`, `cx_add/sub/mul/conj`, `cx_rot90`, `cx_rot45`, `cx_norm2_q16`', { ko: 'Q16.16 64비트 1워드 패킹 · 반올림 오차 없는 무손실 90° 회전', en: 'Q16.16 single-word complex arithmetic with exact 90° rotation' }],
               ['모듈러 환 `Z_n`', '`mod_norm`, `mod_add/sub/mul`, `mod_pow`, `mod_inv`', { ko: '음수 안전 정규화, 고속 이진 거듭제곱, 확장 유클리드 역원', en: 'Signed-safe modular ops, binary exponentiation & extended Euclidean inverse' }],
               ['트로피컬 Min-Plus 반환', '`trop_inf`, `trop_add`(min), `trop_mul`(+), `trop_mat_mul`, `trop_shortest_paths`', { ko: '오버플로우 안전 무한대 기반 최단 경로 행렬곱 및 모든 쌍 최단 경로', en: 'Overflow-safe `(min, +)` semiring matrix multiplication and all-pairs shortest paths' }],
-              ['`p`-진 초거리 공간', '`alg_tzcnt`, `padic_val_2`, `padic_dist_2_exp`, `padic_val_p`, `padic_ultrametric_holds`', { ko: '`v_2(x ^ y)` 계층 초거리 및 강삼각부등식 검증', en: '2-adic `tzcnt(x ^ y)` & general prime `p`-adic valuation with ultrametric check' }]
+              ['`p`-진 초거리 공간', '`alg_tzcnt`, `padic_val_2`, `padic_dist_2_exp`, `padic_val_p`, `padic_ultrametric_holds`', { ko: '`v_2(x ^ y)` 계층 초거리 및 강삼각부등식 검증', en: '2-adic `tzcnt(x ^ y)` & general prime `p`-adic valuation with ultrametric check' }],
+              ['이원수 자동미분 `DualQ16`', '`dual_new`, `dual_var`, `dual_add/sub/mul/div`, `dual_val`, `dual_der`', { ko: '전진 모드(Forward-Mode) 자동미분 `a + bε` (64비트 1워드 Q16.16 패킹, `ε² = 0`)', en: 'Forward-mode automatic differentiation `a + bε` packed in one 64-bit Q16.16 word' }],
+              ['구간 연산 `IvQ16`', '`iv_new`, `iv_add/sub/mul`, `iv_lo`, `iv_hi`, `iv_contains`, `iv_width`', { ko: '보수적 하한·상한 `[lo, hi]` 전파로 부동소수점 오차 경계 정적·동적 보증', en: 'Conservative `[lo, hi]` interval propagation for verified numeric error bounds' }],
+              ['유한체 `GF(2^8)`', '`gf256_add`, `gf256_mul`, `gf256_pow`, `gf256_inv`, `gf256_div`', { ko: 'AES / Reed-Solomon 표준 기약다항식(`0x11B`) 기반 상수시간 갈루아 체 연산', en: 'Constant-time Galois field arithmetic over the AES/Reed-Solomon polynomial (`0x11B`)' }]
             ]
           }
         ]
@@ -787,8 +790,8 @@ pub fn run_mx_alif() -> i64 effects { mem } {
           {
             kind: 'paragraph',
             text: {
-              ko: '`std.snn_stream`은 시간축 스파이크 인코더(`stream_encode_rate`, `stream_encode_latency`)와 스텝당 동적 할당 0회인 Zero-MAC ALIF + 로컬 STDP 이상 탐지기(`snn_stream_step`)를 제공합니다. AOT `--release` 실측 **100만 샘플당 16 ms(`16 ns`/샘플)** 속도로 동작하며, 완만한 기준선 드리프트에는 스스로 추적 적응하면서 급격한 이상 스파이크만 즉각 발화합니다. 학습된 기준선·STDP 가중치·막전위는 `causal_store_save` / `causal_store_load`로 FNV-64 무결성 검증과 함께 120B 바이너리 프레임으로 저장하고 즉각 복원할 수 있습니다.',
-              en: '`std.snn_stream` combines temporal spike encoders (`stream_encode_rate`, `stream_encode_latency`) with a zero-allocation-per-step ALIF + local STDP anomaly detector (`snn_stream_step`, benchmarked at **16 ms per 1M samples / 16 ns per sample** under AOT `--release`). It tracks slow baseline drift autonomously while firing immediately on sharp spikes, and persists/restores state bit-identically via `causal_store_save`/`causal_store_load` with FNV-64 integrity checks.'
+              ko: '`std.snn_stream`은 시간축 스파이크 인코더(`stream_encode_rate`, `stream_encode_latency`)와 스텝당 동적 할당 0회인 Zero-MAC ALIF + 로컬 STDP 이상 탐지기(`snn_stream_step`)를 제공합니다. AOT `--release` 실측 **100만 샘플당 16 ms(`16 ns`/샘플)** 속도로 동작하며, 완만한 기준선 드리프트에는 스스로 추적 적응하면서 급격한 이상 스파이크만 즉각 발화합니다. 학습된 기준선·STDP 가중치·막전위는 `causal_store_save`/`causal_store_load`(120B FNV-64 바이너리) 또는 사람이 읽고 Git으로 버전 관리할 수 있는 `causal_store_export_text`/`causal_store_save_text`로 저장·복원할 수 있습니다.',
+              en: '`std.snn_stream` combines temporal spike encoders (`stream_encode_rate`, `stream_encode_latency`) with a zero-allocation-per-step ALIF + local STDP anomaly detector (`snn_stream_step`, benchmarked at **16 ms per 1M samples / 16 ns per sample** under AOT `--release`). It tracks slow baseline drift autonomously while firing immediately on sharp spikes, and persists state via binary FNV-64 (`causal_store_save`/`load`) or human-readable text (`causal_store_export_text`/`causal_store_save_text`).'
             }
           },
           {

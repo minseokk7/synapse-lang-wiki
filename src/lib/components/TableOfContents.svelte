@@ -85,7 +85,7 @@
     class="hidden w-[220px] shrink-0 xl:block"
     aria-label={t(UI_LABELS.onThisPage, wikiStore.locale)}
   >
-    <div class="sticky top-[52px] max-h-[calc(100svh-52px)] overflow-y-auto py-8 pl-4 pr-3">
+    <div class="sticky top-[var(--header-h)] max-h-[calc(100svh-var(--header-h))] overflow-y-auto py-8 pl-4 pr-3">
       <div class="gestalt-sublabel mb-3 pl-3">
         {t(UI_LABELS.onThisPage, wikiStore.locale)}
       </div>

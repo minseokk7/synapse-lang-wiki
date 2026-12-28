@@ -758,8 +758,8 @@ snc trace out\\app.snc.dbg 0x14A0`
           {
             kind: 'paragraph',
             text: {
-              ko: '`provide` 블록은 전역 가변 상태 없이 파일시스템(`MemFs`), 시간(`MockClock`), HTTP(`HttpLoopback`), 사용자 슬롯(`Custom`)을 지역 스코프 단위로 주입하고 블록 종료 또는 조기 `return` 시 RAII로 자동 해제합니다. `provide inner from parent { ... }` 형태로 부모 환경을 상속하며 필요한 서비스만 부분 오버라이드할 수 있으며, AOT 네이티브와 `--vm --sandbox --leak-fail` 양쪽에서 누수 0바이트를 보장합니다.',
-              en: 'A `provide` block injects scoped services (`MemFs`, `MockClock`, `HttpLoopback`, `Custom`) with zero global mutable state and unwinds automatically on block exit or early `return`. Use `provide inner from parent { ... }` for nested partial overrides across both native AOT and `--vm --sandbox --leak-fail`.'
+              ko: '`provide` 블록은 전역 가변 상태 없이 파일시스템(`MemFs`), 시간(`MockClock`), HTTP(`HttpLoopback` · `loopback_register_method` · `svc_http_post` · `prov_set_http_live_hook`), 사용자 슬롯(`Custom`)을 지역 스코프 단위로 주입하고 블록 종료 또는 조기 `return` 시 RAII로 자동 해제합니다. `provide inner from parent { ... }` 형태로 부모 환경을 상속하며 필요한 서비스만 부분 오버라이드할 수 있고, CLI `--mock-time <ms>`로 VM/AOT 시계까지 결정론적으로 고정할 수 있습니다.',
+              en: 'A `provide` block injects scoped services (`MemFs`, `MockClock`, `HttpLoopback` with `loopback_register_method`/`svc_http_post`/`prov_set_http_live_hook`, `Custom`) with zero global mutable state and unwinds automatically on block exit or early `return`. Combine `provide inner from parent { ... }` with `--mock-time <ms>` for deterministic time across both AOT and `--vm --sandbox --leak-fail`.'
             }
           },
           {
@@ -793,8 +793,8 @@ pub fn check_service() -> i64 effects { io, fs_read, fs_write, mem, ffi } {
           {
             kind: 'paragraph',
             text: {
-              ko: '`snc test`는 `fn test_<name>()`뿐 아니라 `fn prop_<name>(tape: i64) -> i32` 함수를 자동 스캔해 SplitMix64 결정론 테이프로 속성 테스트를 실행합니다. 실패가 발견되면 이진/경계 자동 축소(Shrinking)로 최소 반례와 직전 통과 경계(`cegar_hint: boundary(pass=..., fail=...)`) 및 재현 플래그(`--replay <seed>`)를 출력합니다. 또한 `--incremental` 옵션은 전이적 `use` 그래프와 빌드 플래그의 SHA-256 지문(`b5:`)이 일치하면 0ms `CACHED PASS`로 스킵하며, `snc verify --strict`는 계약 위반 시 구체 반례를 `smt_witness` 줄로 보고합니다.',
-              en: '`snc test` auto-discovers `fn prop_<name>(tape: i64) -> i32` alongside `test_*`, running deterministic SplitMix64 property tests with automatic shrinking, CEGAR pass/fail boundary hints, and `--replay <seed>`. Passing `--incremental` skips unchanged transitive dependency trees in 0 ms via a `b5:` SHA-256 fingerprint, and `snc verify --strict` reports concrete `smt_witness` counterexamples on contract violations.'
+              ko: '`snc test`는 AOT와 `--vm` 모두에서 `fn test_<name>()`뿐 아니라 `fn prop_<name>(tape: i64) -> i32` 함수를 자동 스캔해 SplitMix64 결정론 테이프(`prop_i64`, `prop_bytes`)로 속성 테스트를 실행합니다. 실패가 발견되면 이진/경계 자동 축소(Shrinking)로 최소 반례와 구조화 경계 힌트(`prop_cegar_hint`, `cegar_hint: boundary(pass=..., fail=...)`) 및 재현 플래그(`--replay <seed>`)를 출력합니다. `--incremental` 옵션은 테스트 파일별 `.snc_cache/test_b5_<hash>.cache`에 전이적 `use` 그래프와 빌드 플래그 지문(`b5:`)을 저장해 다중 테스트 실행에서도 0ms `CACHED PASS`로 스킵하며, `snc verify --strict --emit-verdict <path>`는 구체 반례를 JSON `smtWitness` 필드로 함께 기록합니다.',
+              en: '`snc test` (both AOT and `--vm`) auto-discovers `fn prop_<name>(tape: i64) -> i32` alongside `test_*`, running deterministic SplitMix64 (`prop_i64`, `prop_bytes`) tests with automatic shrinking, structured CEGAR hints (`prop_cegar_hint`), and `--replay <seed>`. Passing `--incremental` caches per-file `b5:` SHA-256 fingerprints under `.snc_cache/test_b5_<hash>.cache` for 0 ms multi-file cache hits, and `snc verify --strict --emit-verdict <path>` emits concrete counterexamples in the JSON `smtWitness` field.'
             }
           },
           {
@@ -819,13 +819,13 @@ snc verify src\\app.sn --strict`
       },
       {
         id: 'structured-concurrency-sugar',
-        title: { ko: '구조적 동시성 (`rt_new_deterministic` · `fut_scope_*` · `race` · `timeout`)', en: 'Structured Concurrency (`rt_new_deterministic`, `fut_scope_*`, `race`, `timeout`)' },
+        title: { ko: '구조적 동시성 (`rt_tick` · `scope sc { ... }` · `race` · `timeout`)', en: 'Structured Concurrency (`rt_tick`, `scope sc { ... }`, `race`, `timeout`)' },
         blocks: [
           {
             kind: 'paragraph',
             text: {
-              ko: '`std.async_rt`는 OS 슬립 없이 가상 틱 단위로 100% 재현 가능한 `rt_new_deterministic(cap)`, 제한 틱 초과 시 자식을 즉시 취소·해제하는 `fut_timeout_ticks(child, max_ticks, fallback)`, 최대 64개 태스크의 생명주기를 스코프에 묶어 누수 0을 보장하는 `fut_scope_*` API를 제공합니다. 언어 문법 차원에서는 `race { a, b, ... }`와 `timeout(ticks, fallback) { expr }` 설탕 구문을 지원합니다.',
-              en: '`std.async_rt` adds `rt_new_deterministic(cap)` for reproducible virtual-tick execution, `fut_timeout_ticks(child, max_ticks, fallback)` with 0-leak cancellation, and `fut_scope_*` structured task scopes (up to 64 tasks). Language syntax supports `race { a, b, ... }` and `timeout(ticks, fallback) { expr }` directly.'
+              ko: '`std.async_rt`는 OS 슬립 없이 가상 틱 단위로 100% 재현 가능한 `rt_new_deterministic(cap)`·`rt_tick(rt)`, 제한 틱 초과 시 자식을 즉시 취소·해제하는 `fut_timeout_ticks(child, max_ticks, fallback)`, 최대 64개 태스크를 묶는 `fut_scope_*` API를 제공합니다. 언어 문법 차원에서는 `async fn` 내부 논블로킹 `.await`로 전개되는 `race { a, b, ... }`·`timeout(ticks, fallback) { expr }`와 조기 `return` 시에도 `fut_scope_free(sc)`를 자동 보장하는 RAII `scope sc { ... }` 블록을 지원합니다.',
+              en: '`std.async_rt` provides `rt_new_deterministic(cap)` & `rt_tick(rt)` for reproducible single-tick stepping, `fut_timeout_ticks(child, max_ticks, fallback)` with 0-leak cancellation, and `fut_scope_*` task scopes (up to 64 tasks). Language syntax supports non-blocking `.await` expansion for `race { a, b, ... }` and `timeout(ticks, fallback) { expr }` inside `async fn`, plus RAII `scope sc { ... }` blocks that guarantee `fut_scope_free(sc)` even on early `return`.'
             }
           },
           {
@@ -846,12 +846,13 @@ pub fn run_concurrent() -> i64 effects { mem, ffi } {
   // 2) 제한 틱 초과 시 fallback(-1) 반환 및 자식 Future 자동 해제
   let guarded = timeout(3, -1) { fetch_part(20, 999) };
 
-  // 3) 구조적 Scope: 최대 64태스크 일괄 실행 또는 race + 스코프 종료 시 0-leak 보장
-  let sc = fut_scope_new();
-  fut_scope_spawn(sc, fetch_part(1, 10));
-  fut_scope_spawn(sc, fetch_part(2, 20));
-  let sum = fut_scope_wait_all(sc);
-  fut_scope_free(sc);
+  // 3) RAII 구조적 Scope: 블록 종료/조기 return 시 fut_scope_free(sc) 자동 호출 (누수 0B)
+  let mut sum = 0;
+  scope sc {
+    fut_scope_spawn(sc, fetch_part(1, 10));
+    fut_scope_spawn(sc, fetch_part(2, 20));
+    sum = fut_scope_wait_all(sc);
+  }
   return fastest + guarded + sum;
 }`
           }
@@ -869,9 +870,9 @@ pub fn run_concurrent() -> i64 effects { mem, ffi } {
               { label: { ko: '특징', en: 'Details' } }
             ],
             rows: [
-              ['`Json`', '`S_to_json(src, out, cap) -> len` · `S_from_json(buf, len) -> S`', { ko: '`std.json`의 `json_b_i64` / `json_b_f64` / `json_get_*` 연동, 0-복사 버퍼 직렬화', en: 'Integrates with `std.json` (`json_b_i64`/`json_b_f64`/`json_get_*`) with caller-owned buffers' }],
-              ['`Cli`', '`S_from_cli() -> S` · `S_from_cli_str(cmd, len) -> S`', { ko: '외부 의존성 없이 `--field val` 및 `--field=val`(정수/음수/실수) 자동 파싱', en: 'Zero-dep parser supporting `--field val` and `--field=val` for integers and `f64`' }],
-              ['`SqlRow`', '`S_sql_columns() -> str` · `S_to_row(src, row) -> n` · `S_from_row(row) -> S`', { ko: '컬럼 CSV 문자열 및 IEEE-754 무손실 행 버퍼 왕복 변환(`mem_set_f64`/`mem_get_f64`)', en: 'Column list CSV plus lossless IEEE-754 row buffer marshaling' }]
+              ['`Json`', '`S_to_json(src, out, cap) -> len` · `S_from_json(buf, len) -> S`', { ko: '`i64`/`f64`/`bool`/`str` 4종 필드 완전 지원 · `std.json` 연동 0-복사 버퍼 직렬화', en: 'Supports `i64`/`f64`/`bool`/`str` fields with caller-owned `std.json` buffer serialization' }],
+              ['`Cli`', '`S_from_cli() -> S` · `S_from_cli_str(cmd, len) -> S`', { ko: '외부 의존성 없이 `--field val` 및 `--field=val`(정수/실수/`bool`/`str`) 자동 파싱', en: 'Zero-dep parser supporting `--field val` and `--field=val` for `i64`, `f64`, `bool`, and `str`' }],
+              ['`SqlRow`', '`S_sql_columns() -> str` · `S_to_row(src, row) -> n` · `S_from_row(row) -> S`', { ko: '컬럼 CSV 문자열 및 `i64`/`f64`/`bool`/`str` 무손실 행 버퍼 왕복 변환', en: 'Column CSV plus lossless `i64`/`f64`/`bool`/`str` row buffer marshaling' }]
             ]
           },
           {

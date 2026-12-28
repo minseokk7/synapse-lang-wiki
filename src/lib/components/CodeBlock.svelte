@@ -78,7 +78,7 @@
   </div>
 
   <div class="overflow-x-auto px-4 py-4">
-    <pre class="m-0 text-[0.875rem] leading-[1.72] text-[#f0f0f6]"><code>{@html highlighted}</code></pre>
+    <pre class="m-0 text-[0.875rem] leading-[1.72] text-[var(--ink-code)]"><code>{@html highlighted}</code></pre>
   </div>
 
   {#if caption}

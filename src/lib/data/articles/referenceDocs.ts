@@ -86,7 +86,8 @@ export const REFERENCE_DOCS_ARTICLES: readonly WikiArticle[] = [
               ['`--subsystem <gui|console>` · `--icon <.ico>`', '`console`', { ko: 'Windows GUI 서브시스템(콘솔 창 숨김) 및 PE `.rsrc` 아이콘 임베딩', en: 'Windows GUI subsystem (hide console window) and PE `.rsrc` icon embedding' }],
               ['`--hardened` · `--fuel <N>`', '비활성', { ko: '모든 루프에 결정론 연료 카운터 주입 (소진 시 즉시 `ud2` 트랩)', en: 'Inject deterministic loop fuel counters (traps with `ud2` on exhaustion)' }],
               ['`--emit-wit`', '비활성', { ko: '`--target wasm` 시 WIT 인터페이스 정의 및 JS 로더 글루 동시 생성', en: 'Emit WIT definitions and JS glue alongside `--target wasm`' }],
-              ['`--strict` · `--forbid-unsafe` · `--emit-verdict <p>`', '비활성', { ko: '`snc verify` 엄격 SMT 증명(Fail-Closed), unsafe/FFI 차단, 감사 판정 JSON 출력', en: 'Fail-closed SMT proofs, unsafe/FFI prohibition, and audit verdict JSON' }]
+              ['`--strict` · `--forbid-unsafe` · `--emit-verdict <p>`', '비활성', { ko: '`snc verify` 엄격 SMT 증명(Fail-Closed), unsafe/FFI 차단, `smtWitness` 포함 감사 판정 JSON 출력', en: 'Fail-closed SMT proofs, unsafe/FFI prohibition, and audit verdict JSON with `smtWitness`' }],
+              ['`--seed` · `--cases` · `--replay` · `--mock-time <ms>`', '자동', { ko: 'AOT/VM `snc test`의 `prop_*` 결정론 시드·케이스·재현 및 결정론 시계 고정 브리지', en: 'Deterministic `prop_*` seed/cases/replay for AOT & VM `snc test` plus deterministic `--mock-time` clock bridge' }]
             ]
           },
           {
@@ -146,14 +147,14 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
   {
     slug: 'stdlib-catalog',
     category: 'reference',
-    badge: { ko: '표준 라이브러리 · 58모듈 · 920 API', en: 'Standard Library · 58 Modules · 920 APIs' },
+    badge: { ko: '표준 라이브러리 · 62모듈 · 1,088 API', en: 'Standard Library · 62 Modules · 1,088 APIs' },
     title: {
-      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 57종 + dsp_ui)',
-      en: 'Standard Library Full API Catalog (57 std/* Modules + dsp_ui)'
+      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 61종 + dsp_ui)',
+      en: 'Standard Library Full API Catalog (61 std/* Modules + dsp_ui)'
     },
     summary: {
-      ko: '실제 `std/*.sn` 57개 모듈과 `packages/synapse-dsp-ui`에서 추출한 **920개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 `effects`**를 실시간 검색·펼쳐보기·딥링크(`#std.vec`)로 탐색하세요.',
-      en: 'Browse and search **920 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required `effects`** extracted directly from all 57 `std/*.sn` modules and `packages/synapse-dsp-ui`.'
+      ko: '실제 `std/*.sn` 61개 모듈과 `packages/synapse-dsp-ui`에서 추출한 **1,088개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 `effects`**를 실시간 검색·펼쳐보기·딥링크(`#std.vec`)로 탐색하세요.',
+      en: 'Browse and search **1,088 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required `effects`** extracted directly from all 61 `std/*.sn` modules and `packages/synapse-dsp-ui`.'
     },
     keywords: [
       'std',
@@ -176,7 +177,7 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
     sections: [
       {
         id: 'interactive-stdlib',
-        title: { ko: '전체 57개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 57-Module + dsp_ui Signature Explorer' },
+        title: { ko: '전체 61개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 61-Module + dsp_ui Signature Explorer' },
         blocks: [
           {
             kind: 'stdCatalog'

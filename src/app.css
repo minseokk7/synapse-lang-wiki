@@ -11,9 +11,13 @@
   color-scheme: dark;
   /* Vesper DSP Canvas & Figure-Ground Hierarchy */
   --bg: #0e0e10;
+  --bg-footer: #0b0b0d;
   --bg-rail: #111114;
   --bg-panel: #141417;
+  --bg-panel-hover: #19191d;
+  --bg-gutter: #0c0c0f;
   --bg-code: #0a0a0c;
+  --bg-console: #070709;
   --surface-fg: rgba(255, 255, 255, 0.04);
   --surface-hover: rgba(255, 255, 255, 0.07);
   --surface-aux: rgba(255, 255, 255, 0.02);
@@ -23,12 +27,15 @@
 
   /* Typography Contrast Hierarchy (WCAG AA/AAA for Korean Hangul legibility) */
   --ink: #f4f4f7;
+  --ink-code: #f2f2f8;
   --ink-body: #e4e4ec;
   --ink-secondary: #d4d4de;
   --muted: #a6a6b4;
 
-  /* Vesper DSP Semantic Accents (Strict 3-color discipline) */
+  /* Vesper DSP Semantic Accents (Strict 3-color discipline + WCAG AA >= 4.5:1 button contrast) */
   --accent: #ff5a00;
+  --accent-btn: #c74400;
+  --accent-btn-hover: #b23c00;
   --accent-text: #ff7a33;
   --accent-tint: rgba(255, 90, 0, 0.12);
   --accent-border: rgba(255, 90, 0, 0.38);
@@ -37,7 +44,7 @@
   --err: #ff3b30;
   --err-tint: rgba(255, 59, 48, 0.1);
 
-  --header-h: 52px;
+  --header-h: 56px;
   --font-sans: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR',
     'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'D2Coding', 'Pretendard Variable',
@@ -342,6 +349,102 @@ dialog::backdrop {
   word-break: break-word;
 }
 
+/* Home (/) Promo Motion Primitives — Vesper DSP Precision (Strictly scoped to Home) */
+.hero-dsp-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.25) 75%, transparent);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.9),
+    rgba(0, 0, 0, 0.25) 75%,
+    transparent
+  );
+}
+
+.hero-spike-pulse {
+  stroke-dasharray: 220 980;
+  stroke-dashoffset: 1200;
+  animation: dsp-spike-travel 5.6s linear infinite;
+}
+
+@keyframes dsp-spike-travel {
+  0% {
+    stroke-dashoffset: 1200;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.hero-terminal-reveal {
+  animation: dsp-terminal-line 140ms ease-out both;
+}
+
+@keyframes dsp-terminal-line {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kpi-signal-bar {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kpi-signal-bar[data-active='true'] {
+  transform: scaleX(1);
+}
+
+.race-bar-fill {
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.race-bar-fill[data-racing='true'] {
+  transform: scaleX(1);
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.18, 0.89, 0.32, 1);
+}
+
+.pillar-card-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 220ms ease-out,
+    transform 220ms ease-out,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.pillar-card-reveal[data-visible='true'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.pipeline-signal-dot {
+  animation: dsp-pipeline-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes dsp-pipeline-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateX(-2px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(2px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -349,5 +452,12 @@ dialog::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .kpi-signal-bar,
+  .race-bar-fill,
+  .pillar-card-reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

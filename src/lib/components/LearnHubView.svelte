@@ -118,7 +118,7 @@
       <div class="flex flex-wrap items-center gap-2.5">
         <button
           type="button"
-          class="dsp-btn inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+          class="dsp-btn inline-flex items-center gap-2 rounded-md bg-[var(--accent-btn)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-btn-hover)]"
           onclick={() => wikiStore.navigateLearn(resumeChapter.slug)}
         >
           <span>
@@ -159,7 +159,7 @@
         </div>
         <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
           <div
-            class="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+            class="h-full rounded-full bg-[var(--accent)] transition-all duration-150"
             style={`width: ${progressPct}%`}
           ></div>
         </div>
@@ -193,7 +193,7 @@
             {:else}
               <button
                 type="button"
-                class="text-white/45 hover:text-white/85"
+                class="text-[var(--muted)] hover:text-white/90"
                 onclick={() => {
                   confirmReset = true;
                 }}
@@ -216,7 +216,7 @@
       {#each TRACKS as tr (tr.id)}
         <button
           type="button"
-          class="dsp-btn group flex flex-col justify-between rounded-lg border border-white/10 bg-[var(--bg-panel)] p-4 text-left hover:border-[var(--accent-border)] hover:bg-[#19191d]"
+          class="dsp-btn group flex flex-col justify-between rounded-lg border border-white/10 bg-[var(--bg-panel)] p-4 text-left hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]"
           onclick={() => wikiStore.navigateLearn(tr.startSlug)}
         >
           <div>
@@ -261,7 +261,7 @@
           {#each group.rows as row (row.ch.slug)}
             <a
               href={`/learn/${row.ch.slug}`}
-              class="group flex flex-col justify-between bg-[var(--bg-panel)] p-4 no-underline transition-colors duration-150 hover:bg-[#19191d]"
+              class="group flex flex-col justify-between bg-[var(--bg-panel)] p-4 no-underline transition-colors duration-150 hover:bg-[var(--bg-panel-hover)]"
               onclick={(e) => {
                 e.preventDefault();
                 wikiStore.navigateLearn(row.ch.slug);

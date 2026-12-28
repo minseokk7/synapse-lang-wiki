@@ -171,7 +171,7 @@
                   {hit.subtitle}
                 </div>
               </div>
-              <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-white/45">
+              <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
                 {hit.badge}
               </span>
             </button>
@@ -181,7 +181,7 @@
     {/if}
   </div>
 
-  <div class="flex items-center justify-between border-t border-white/10 bg-white/[0.02] px-4 py-2 text-[11px] text-white/45">
+  <div class="flex items-center justify-between border-t border-white/10 bg-white/[0.02] px-4 py-2 text-[11px] text-[var(--muted)]">
     <span>{t(UI_LABELS.searchHint, wikiStore.locale)}</span>
     <span class="tabular font-mono">{results.length}</span>
   </div>

@@ -134,7 +134,7 @@
             <span>{t(section.title, wikiStore.locale)}</span>
             <a
               href={`#${section.id}`}
-              class="font-mono text-sm font-normal text-white/35 no-underline opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus:opacity-100"
+              class="font-mono text-sm font-normal text-white/55 no-underline opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus:opacity-100"
               aria-label={t(section.title, wikiStore.locale)}
               onclick={(e) => {
                 e.preventDefault();
@@ -265,7 +265,7 @@
                 }}
               >
                 <span>{t(doc.title, wikiStore.locale)}</span>
-                <span class="font-mono text-[10px] text-white/40">↗</span>
+                <span class="font-mono text-[10px] text-white/55">↗</span>
               </a>
             {/each}
           </div>
@@ -281,7 +281,7 @@
           'dsp-btn rounded-md border px-4 py-2 text-xs font-semibold',
           completed
             ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-            : 'border-[var(--accent)] bg-[var(--accent)] text-white'
+            : 'border-[var(--accent-btn)] bg-[var(--accent-btn)] text-white hover:bg-[var(--accent-btn-hover)]'
         ]}
         onclick={() => {
           manualStore.markCompleted(chapter.slug);
@@ -322,7 +322,7 @@
       {#if adjacent.prev}
         <a
           href={`/learn/${adjacent.prev.slug}`}
-          class="dsp-btn group flex flex-col gap-1 bg-[var(--bg-panel)] px-4 py-3 no-underline hover:bg-[#19191d]"
+          class="dsp-btn group flex flex-col gap-1 bg-[var(--bg-panel)] px-4 py-3 no-underline hover:bg-[var(--bg-panel-hover)]"
           onclick={(e) => {
             e.preventDefault();
             wikiStore.navigateLearn(adjacent.prev!.slug);
@@ -340,7 +340,7 @@
       {#if adjacent.next}
         <a
           href={`/learn/${adjacent.next.slug}`}
-          class="dsp-btn group flex flex-col items-end gap-1 bg-[var(--bg-panel)] px-4 py-3 text-right no-underline hover:bg-[#19191d]"
+          class="dsp-btn group flex flex-col items-end gap-1 bg-[var(--bg-panel)] px-4 py-3 text-right no-underline hover:bg-[var(--bg-panel-hover)]"
           onclick={(e) => {
             e.preventDefault();
             wikiStore.navigateLearn(adjacent.next!.slug);

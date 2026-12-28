@@ -76,7 +76,7 @@
 
 <a
   href="#main-content"
-  class="sr-only focus:not-sr-only focus:fixed focus:top-2.5 focus:left-2.5 focus:z-50 focus:rounded-md focus:bg-[var(--accent)] focus:px-3 py-1.5 focus:text-xs focus:font-semibold focus:text-white"
+  class="sr-only focus:not-sr-only focus:fixed focus:top-2.5 focus:left-2.5 focus:z-50 focus:rounded-md focus:bg-[var(--accent-btn)] focus:px-3 py-1.5 focus:text-xs focus:font-semibold focus:text-white"
 >
   {t(UI_LABELS.skipToContent, wikiStore.locale)}
 </a>

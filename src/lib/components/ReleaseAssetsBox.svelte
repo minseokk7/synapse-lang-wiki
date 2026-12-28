@@ -69,7 +69,7 @@
     <div class="space-y-1.5 border-t border-white/[0.06] bg-[var(--bg-code)] px-4 py-3 font-mono text-[11px] text-white/70">
       {#each RELEASE_ASSETS as asset (asset.file)}
         <div class="overflow-x-auto whitespace-nowrap">
-          <span class="text-white/45">{asset.file.padEnd(18, ' ')}</span>
+          <span class="text-[var(--muted)]">{asset.file.padEnd(18, ' ')}</span>
           <span class="tabular">{asset.sha256}</span>
         </div>
       {/each}

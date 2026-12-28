@@ -4,7 +4,7 @@
 </script>
 
 <header
-  class="sticky top-0 z-30 h-[56px] border-b border-white/10 bg-[#0e0e10]/90 backdrop-blur-md"
+  class="sticky top-0 z-30 h-[var(--header-h)] border-b border-white/10 bg-[var(--bg)]/90 backdrop-blur-md"
   aria-label={t(UI_LABELS.brandSubtitle, wikiStore.locale)}
 >
   <div class="mx-auto flex h-full max-w-[1380px] items-center justify-between gap-4 px-4 lg:px-6">
@@ -108,8 +108,8 @@
           class={[
             'dsp-btn h-full rounded-[4px] px-2 font-mono text-[11px] font-semibold',
             wikiStore.locale === 'ko'
-              ? 'bg-[var(--accent)] text-white'
-              : 'text-white/50 hover:text-white/85'
+              ? 'bg-[var(--accent-btn)] text-white'
+              : 'text-white/55 hover:text-white/85'
           ]}
           aria-pressed={wikiStore.locale === 'ko'}
           onclick={() => wikiStore.setLocale('ko')}
@@ -121,8 +121,8 @@
           class={[
             'dsp-btn h-full rounded-[4px] px-2 font-mono text-[11px] font-semibold',
             wikiStore.locale === 'en'
-              ? 'bg-[var(--accent)] text-white'
-              : 'text-white/50 hover:text-white/85'
+              ? 'bg-[var(--accent-btn)] text-white'
+              : 'text-white/55 hover:text-white/85'
           ]}
           aria-pressed={wikiStore.locale === 'en'}
           onclick={() => wikiStore.setLocale('en')}
@@ -138,7 +138,7 @@
         class="dsp-btn hidden h-8 items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2.5 text-xs font-medium text-white/75 no-underline hover:border-white/20 hover:bg-white/[0.07] hover:text-white lg:inline-flex"
       >
         <span>GitHub</span>
-        <span class="text-[10px] text-white/40" aria-hidden="true">↗</span>
+        <span class="text-[10px] text-white/55" aria-hidden="true">↗</span>
       </a>
     </div>
   </div>

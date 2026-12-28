@@ -297,6 +297,15 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "doc": "rt_virtual_ticks 표준 API 함수"
       },
       {
+        "name": "rt_tick",
+        "signature": "pub fn rt_tick(rt: i64) -> i64 effects { mem, ffi }",
+        "effects": [
+          "mem",
+          "ffi"
+        ],
+        "doc": "결정론적 스케줄러 1 가상 틱(1 라운드) 수동 전진: 미완료 잔여 태스크 수 반환"
+      },
+      {
         "name": "rt_spawn",
         "signature": "pub fn rt_spawn(rt: i64, fut: i64) -> i64 effects { mem }",
         "effects": [
@@ -438,6 +447,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn rt_new(cap: i64) -> i64 effects { mem }",
       "pub fn rt_new_deterministic(cap: i64) -> i64 effects { mem }",
       "pub fn rt_virtual_ticks(rt: i64) -> i64 effects { mem }",
+      "pub fn rt_tick(rt: i64) -> i64 effects { mem, ffi }",
       "pub fn rt_spawn(rt: i64, fut: i64) -> i64 effects { mem }",
       "pub fn rt_run_all_sum(rt: i64) -> i64 effects { mem, ffi }",
       "pub fn rt_total_polls(rt: i64) -> i64 effects { mem }",
@@ -9524,6 +9534,14 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "doc": "loopback_register 표준 API 함수"
       },
       {
+        "name": "loopback_register_method",
+        "signature": "pub fn loopback_register_method(lb: i64, method: i64, path: i64, handler_fn: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "loopback_register_method 표준 API 함수"
+      },
+      {
         "name": "loopback_call",
         "signature": "pub fn loopback_call(lb: i64, path: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }",
         "effects": [
@@ -9673,6 +9691,14 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "doc": "svc_time_ms 표준 API 함수"
       },
       {
+        "name": "prov_set_http_live_hook",
+        "signature": "pub fn prov_set_http_live_hook(p: i64, live_fn: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "Live HTTP 폴백 훅 주입 (Custom 슬롯 3에 fn(path, out_buf, out_cap)->i64 등록, 순환 의존 0)"
+      },
+      {
         "name": "svc_http_get",
         "signature": "pub fn svc_http_get(p: i64, path: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }",
         "effects": [
@@ -9680,6 +9706,15 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
           "ffi"
         ],
         "doc": "svc_http_get 표준 API 함수"
+      },
+      {
+        "name": "svc_http_post",
+        "signature": "pub fn svc_http_post(p: i64, path: i64, body: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }",
+        "effects": [
+          "mem",
+          "ffi"
+        ],
+        "doc": "POST 요청 루프백 (핸들러 시그니처: fn(body: i64, out_buf: i64, out_cap: i64) -> i64)"
       },
       {
         "name": "prov_stats_fs_calls",
@@ -9724,6 +9759,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn loopback_new() -> i64 effects { mem }",
       "pub fn loopback_free(lb: i64) -> i64 effects { mem }",
       "pub fn loopback_register(lb: i64, path: i64, handler_fn: i64) -> i64 effects { mem }",
+      "pub fn loopback_register_method(lb: i64, method: i64, path: i64, handler_fn: i64) -> i64 effects { mem }",
       "pub fn loopback_call(lb: i64, path: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }",
       "pub fn prov_live() -> i64 effects { pure }",
       "pub fn prov_new() -> i64 effects { mem }",
@@ -9742,7 +9778,9 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn svc_fs_write(p: i64, path: i64, buf: i64, len: i64) -> i64 effects { fs_write, mem }",
       "pub fn svc_fs_exists(p: i64, path: i64) -> i64 effects { fs_read, mem }",
       "pub fn svc_time_ms(p: i64) -> i64 effects { io, mem }",
+      "pub fn prov_set_http_live_hook(p: i64, live_fn: i64) -> i64 effects { mem }",
       "pub fn svc_http_get(p: i64, path: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }",
+      "pub fn svc_http_post(p: i64, path: i64, body: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }",
       "pub fn prov_stats_fs_calls(p: i64) -> i64 effects { mem }",
       "pub fn prov_stats_clock_calls(p: i64) -> i64 effects { mem }",
       "pub fn prov_stats_http_calls(p: i64) -> i64 effects { mem }"
@@ -9826,6 +9864,22 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "doc": "prop_bool 표준 API 함수"
       },
       {
+        "name": "prop_bytes",
+        "signature": "pub fn prop_bytes(t: i64, out_buf: i64, min_len: i64, max_len: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "결정론적 바이트 시퀀스 생성기: [min_len, max_len] 길이의 랜덤 바이트를 out_buf에 채우고 실제 길이 반환"
+      },
+      {
+        "name": "prop_cegar_hint",
+        "signature": "pub fn prop_cegar_hint(near_pass: i64, min_fail: i64, has_pass: i64, out_buf: i64, cap: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "CEGAR 경계 쌍(near_pass, min_fail)으로부터 `requires` 후보 제약 문자열을 out_buf에 생성하고 길이 반환"
+      },
+      {
         "name": "prop_print_cegar_report",
         "signature": "pub fn prop_print_cegar_report(name: i64, seed: i64, raw_fail: i64, min_fail: i64, near_pass: i64, has_pass: i64) -> i64 effects { io, mem }",
         "effects": [
@@ -9863,6 +9917,8 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn prop_i64(t: i64, lo: i64, hi: i64) -> i64 effects { mem }",
       "pub fn prop_u64(t: i64, max_val: i64) -> i64 effects { mem }",
       "pub fn prop_bool(t: i64) -> i64 effects { mem }",
+      "pub fn prop_bytes(t: i64, out_buf: i64, min_len: i64, max_len: i64) -> i64 effects { mem }",
+      "pub fn prop_cegar_hint(near_pass: i64, min_fail: i64, has_pass: i64, out_buf: i64, cap: i64) -> i64 effects { mem }",
       "pub fn prop_print_cegar_report(name: i64, seed: i64, raw_fail: i64, min_fail: i64, near_pass: i64, has_pass: i64) -> i64 effects { io, mem }",
       "pub fn prop_check_i64(pred_fn: i64, seed: i64, cases_in: i64, lo: i64, hi: i64, out_res5: i64) -> i64 effects { mem, ffi }",
       "pub fn prop_run_tape_fn(prop_fn: i64, name: i64, seed_base: i64, cases_in: i64) -> i64 effects { io, mem, ffi }"
@@ -10464,6 +10520,158 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
           "pure"
         ],
         "doc": "초거리 강삼각부등식 검증: v_2(x^z) >= min(v_2(x^y), v_2(y^z))"
+      },
+      {
+        "name": "dual_new",
+        "signature": "pub fn dual_new(val_q16: i64, deriv_q16: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "dual_new 표준 API 함수"
+      },
+      {
+        "name": "dual_val",
+        "signature": "pub fn dual_val(d: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "dual_val 표준 API 함수"
+      },
+      {
+        "name": "dual_deriv",
+        "signature": "pub fn dual_deriv(d: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "dual_deriv 표준 API 함수"
+      },
+      {
+        "name": "dual_add",
+        "signature": "pub fn dual_add(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "dual_add 표준 API 함수"
+      },
+      {
+        "name": "dual_sub",
+        "signature": "pub fn dual_sub(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "dual_sub 표준 API 함수"
+      },
+      {
+        "name": "dual_mul",
+        "signature": "pub fn dual_mul(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "(u + u'e)(v + v'e) = uv + (u'v + uv')e"
+      },
+      {
+        "name": "dual_div",
+        "signature": "pub fn dual_div(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "(u + u'e)/(v + v'e) = (u/v) + ((u'v - uv') / v^2)e (v==0 안전 폴백 0)"
+      },
+      {
+        "name": "iv_new",
+        "signature": "pub fn iv_new(lo_q16: i64, hi_q16: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "iv_new 표준 API 함수"
+      },
+      {
+        "name": "iv_lo",
+        "signature": "pub fn iv_lo(iv: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "iv_lo 표준 API 함수"
+      },
+      {
+        "name": "iv_hi",
+        "signature": "pub fn iv_hi(iv: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "iv_hi 표준 API 함수"
+      },
+      {
+        "name": "iv_add",
+        "signature": "pub fn iv_add(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "iv_add 표준 API 함수"
+      },
+      {
+        "name": "iv_sub",
+        "signature": "pub fn iv_sub(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "iv_sub 표준 API 함수"
+      },
+      {
+        "name": "iv_mul",
+        "signature": "pub fn iv_mul(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "iv_mul 표준 API 함수"
+      },
+      {
+        "name": "iv_contains",
+        "signature": "pub fn iv_contains(iv: i64, x_q16: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "iv_contains 표준 API 함수"
+      },
+      {
+        "name": "iv_width",
+        "signature": "pub fn iv_width(iv: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "iv_width 표준 API 함수"
+      },
+      {
+        "name": "gf256_add",
+        "signature": "pub fn gf256_add(a: i64, b: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "gf256_add 표준 API 함수"
+      },
+      {
+        "name": "gf256_mul",
+        "signature": "pub fn gf256_mul(a_in: i64, b_in: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "gf256_mul 표준 API 함수"
+      },
+      {
+        "name": "gf256_pow",
+        "signature": "pub fn gf256_pow(base: i64, exp: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "gf256_pow 표준 API 함수"
+      },
+      {
+        "name": "gf256_inv",
+        "signature": "pub fn gf256_inv(a: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "페르마 소정리: GF(2^8)에서 a^(-1) = a^254 (a==0이면 0 반환)"
       }
     ],
     "signatures": [
@@ -10509,7 +10717,26 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn padic_val_2(x: i64) -> i64 effects { pure }",
       "pub fn padic_dist_2_exp(x: i64, y: i64) -> i64 effects { pure }",
       "pub fn padic_val_p(x_in: i64, p: i64) -> i64 effects { pure }",
-      "pub fn padic_ultrametric_holds(x: i64, y: i64, z: i64) -> i64 effects { pure }"
+      "pub fn padic_ultrametric_holds(x: i64, y: i64, z: i64) -> i64 effects { pure }",
+      "pub fn dual_new(val_q16: i64, deriv_q16: i64) -> i64 effects { pure }",
+      "pub fn dual_val(d: i64) -> i64 effects { pure }",
+      "pub fn dual_deriv(d: i64) -> i64 effects { pure }",
+      "pub fn dual_add(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn dual_sub(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn dual_mul(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn dual_div(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn iv_new(lo_q16: i64, hi_q16: i64) -> i64 effects { pure }",
+      "pub fn iv_lo(iv: i64) -> i64 effects { pure }",
+      "pub fn iv_hi(iv: i64) -> i64 effects { pure }",
+      "pub fn iv_add(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn iv_sub(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn iv_mul(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn iv_contains(iv: i64, x_q16: i64) -> i64 effects { pure }",
+      "pub fn iv_width(iv: i64) -> i64 effects { pure }",
+      "pub fn gf256_add(a: i64, b: i64) -> i64 effects { pure }",
+      "pub fn gf256_mul(a_in: i64, b_in: i64) -> i64 effects { pure }",
+      "pub fn gf256_pow(base: i64, exp: i64) -> i64 effects { pure }",
+      "pub fn gf256_inv(a: i64) -> i64 effects { pure }"
     ]
   },
   "std.snn_stream": {
@@ -10615,6 +10842,23 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
           "mem"
         ],
         "doc": "저장된 인과 규칙 파일 검증 후 비트-정확 즉각 복원 (손상/변조 시 0 반환)"
+      },
+      {
+        "name": "causal_store_export_text",
+        "signature": "pub fn causal_store_export_text(det: i64, out_buf: i64, cap: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "사람이 감사·리뷰 가능한 Markdown/텍스트 인과 규칙 카드 직렬화 (경계 안전)"
+      },
+      {
+        "name": "causal_store_save_text",
+        "signature": "pub fn causal_store_save_text(det: i64, path: i64) -> i64 effects { fs_write, mem }",
+        "effects": [
+          "fs_write",
+          "mem"
+        ],
+        "doc": "causal_store_save_text 표준 API 함수"
       }
     ],
     "signatures": [
@@ -10628,7 +10872,9 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn snn_stream_stdp_weight(det: i64) -> i64 effects { mem }",
       "pub fn snn_stream_free(det: i64) -> i64 effects { mem }",
       "pub fn causal_store_save(det: i64, path: i64) -> i64 effects { fs_write, mem }",
-      "pub fn causal_store_load(path: i64) -> i64 effects { fs_read, mem }"
+      "pub fn causal_store_load(path: i64) -> i64 effects { fs_read, mem }",
+      "pub fn causal_store_export_text(det: i64, out_buf: i64, cap: i64) -> i64 effects { mem }",
+      "pub fn causal_store_save_text(det: i64, path: i64) -> i64 effects { fs_write, mem }"
     ]
   }
 };

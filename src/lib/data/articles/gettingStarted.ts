@@ -33,7 +33,7 @@ export const GETTING_STARTED_ARTICLES: readonly WikiArticle[] = [
               },
               {
                 label: { ko: 'Micro-TCB 자가 감사', en: 'Micro-TCB Self-Audit' },
-                value: '885 fns',
+                value: '941 fns',
                 detail: {
                   ko: '--strict --forbid-unsafe · unsafe 0건 · SMT 0건',
                   en: '--strict --forbid-unsafe · 0 unsafe · 0 SMT violations'
@@ -444,7 +444,7 @@ synapse-dsp-ui = "packages/synapse-dsp-ui/src"`
               {
                 lead: { ko: '컴파일러 루트(`std/`) 폴백', en: 'Compiler Root (`std/`) Fallback' },
                 text: {
-                  ko: '`use std.<mod>;`는 실행 중인 `snc` 바이너리 인접 `std/` 폴더에서 표준 라이브러리 57종을 자동 로드합니다.',
+                  ko: '`use std.<mod>;`는 실행 중인 `snc` 바이너리 인접 `std/` 폴더에서 표준 라이브러리 61종을 자동 로드합니다.',
                   en: '`use std.<mod>;` falls back to the `std/` directory installed alongside the `snc` binary.'
                 }
               }

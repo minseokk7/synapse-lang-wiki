@@ -105,8 +105,8 @@ export const COMPILER_AND_DEPLOY_ARTICLES: readonly WikiArticle[] = [
           {
             kind: 'paragraph',
             text: {
-              ko: 'Synapse 컴파일러(`885 fns`)는 자기 자신을 3단계로 연속 빌드하여 `SHA256(Stage2) == SHA256(Stage3)` 비트 동일 고정점을 매 CI 실행마다 검증합니다. Windows에서 크로스 컴파일한 Linux ELF64 바이너리와 Linux 실기에서 빌드한 Stage2 바이너리 역시 1바이트 차이 없이 일치합니다.',
-              en: 'The Synapse compiler (`885 fns`) bootstraps itself across 3 stages on every CI run, proving `SHA256(Stage2) == SHA256(Stage3)`. Cross-compiled Windows-to-Linux ELF64 outputs are also bit-identical to native Linux Stage2 builds.'
+              ko: 'Synapse 컴파일러(`941 fns`)는 자기 자신을 3단계로 연속 빌드하여 `SHA256(Stage2) == SHA256(Stage3)` 비트 동일 고정점을 매 CI 실행마다 검증합니다. Windows에서 크로스 컴파일한 Linux ELF64 바이너리와 Linux 실기에서 빌드한 Stage2 바이너리 역시 1바이트 차이 없이 일치합니다.',
+              en: 'The Synapse compiler (`941 fns`) bootstraps itself across 3 stages on every CI run, proving `SHA256(Stage2) == SHA256(Stage3)`. Cross-compiled Windows-to-Linux ELF64 outputs are also bit-identical to native Linux Stage2 builds.'
             }
           },
           {

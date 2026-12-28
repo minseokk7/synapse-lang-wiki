@@ -29,7 +29,7 @@
   class="hidden w-[268px] shrink-0 border-r border-white/10 lg:block"
   aria-label={wikiStore.locale === 'ko' ? '학습 매뉴얼 목차' : 'Learning Manual Table of Contents'}
 >
-  <div class="sticky top-[56px] max-h-[calc(100svh-56px)] overflow-y-auto px-3 py-5">
+  <div class="sticky top-[var(--header-h)] max-h-[calc(100svh-var(--header-h))] overflow-y-auto px-3 py-5">
     <!-- Manual Home & Progress Strip -->
     <div class="mb-4 rounded-lg border border-white/10 bg-[var(--bg-panel)] p-3">
       <a
@@ -45,7 +45,7 @@
       </a>
       <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
         <div
-          class="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+          class="h-full rounded-full bg-[var(--accent)] transition-all duration-150"
           style={`width: ${progressPct}%`}
         ></div>
       </div>
@@ -82,7 +82,7 @@
                   {#if row.done}
                     <span class="shrink-0 font-mono text-[10px] text-emerald-400" title="Completed">✓</span>
                   {:else}
-                    <span class="tabular shrink-0 font-mono text-[10px] text-white/30">
+                    <span class="tabular shrink-0 font-mono text-[10px] text-[var(--muted)]">
                       {String(row.ch.number).padStart(2, '0')}
                     </span>
                   {/if}

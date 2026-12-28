@@ -192,7 +192,7 @@
           <button
             type="button"
             disabled={running}
-            class="dsp-btn rounded bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            class="dsp-btn rounded bg-[var(--accent-btn)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-btn-hover)] disabled:opacity-50"
             onclick={() => void runLab('run')}
           >
             {running
@@ -239,7 +239,7 @@
         aria-label={t(lab.title, wikiStore.locale)}
         onkeydown={handleEditorKeydown}
         rows={Math.min(20, Math.max(9, code.split('\n').length + 1))}
-        class="w-full resize-y rounded-md border border-white/12 bg-[var(--bg-code)] p-3.5 font-mono text-[0.875rem] leading-[1.7] text-[#f2f2f8] outline-none focus:border-[var(--accent)]"
+        class="w-full resize-y rounded-md border border-white/12 bg-[var(--bg-code)] p-3.5 font-mono text-[0.875rem] leading-[1.7] text-[var(--ink-code)] outline-none focus:border-[var(--accent)]"
       ></textarea>
 
       <!-- Hint & Solution Bar -->
@@ -336,7 +336,7 @@
 
       {#if lab.localCommand}
         <div class="rounded-md border border-white/10 bg-[var(--bg-code)] px-3 py-2 font-mono text-[11px] text-white/80">
-          <span class="text-white/40">$ </span>{lab.localCommand}
+          <span class="text-white/55">$ </span>{lab.localCommand}
           {#if lab.expectedOutputContains.length > 0}
             <div class="mt-1 text-[10px] text-emerald-300/80">
               {wikiStore.locale === 'ko' ? '기대 출력:' : 'Expected output:'} {lab.expectedOutputContains.join(' | ')}
@@ -395,7 +395,7 @@
             'dsp-btn rounded border px-3 py-1.5 text-xs font-semibold',
             alreadyPassed
               ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-              : 'border-[var(--accent)] bg-[var(--accent)] text-white'
+              : 'border-[var(--accent-btn)] bg-[var(--accent-btn)] text-white hover:bg-[var(--accent-btn-hover)]'
           ]}
           onclick={() => manualStore.markLabPassed(lab.id)}
         >

@@ -3,7 +3,7 @@
   import { wikiStore } from '../stores/wiki.svelte';
 </script>
 
-<footer class="border-t border-white/10 bg-[#0b0b0d]">
+<footer class="border-t border-white/10 bg-[var(--bg-footer)]">
   <div class="mx-auto max-w-[1160px] px-5 py-12 sm:px-8">
     <div class="grid grid-cols-2 gap-8 md:grid-cols-4">
       <div class="col-span-2 space-y-3 md:col-span-1">
@@ -139,7 +139,7 @@
                 wikiStore.navigate('stdlib-catalog');
               }}
             >
-              {wikiStore.locale === 'ko' ? '표준 라이브러리 (55모듈)' : 'Standard Library (55)'}
+              {wikiStore.locale === 'ko' ? '표준 라이브러리 (62모듈)' : 'Standard Library (62)'}
             </a>
           </li>
           <li>
@@ -226,7 +226,7 @@
       </div>
     </div>
 
-    <div class="mt-10 border-t border-white/[0.08] pt-5 text-[11px] leading-relaxed text-white/45">
+    <div class="mt-10 border-t border-white/[0.08] pt-5 text-[11px] leading-relaxed text-[var(--muted)]">
       <p class="m-0">{t(UI_LABELS.footerNotice, wikiStore.locale)}</p>
     </div>
   </div>

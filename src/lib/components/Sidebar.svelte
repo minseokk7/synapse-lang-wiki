@@ -127,7 +127,7 @@
               }}
             >
               <span>{t(UI_LABELS.siteHome, wikiStore.locale)}</span>
-              <span class="font-mono text-[10px] text-white/35">/</span>
+              <span class="font-mono text-[10px] text-[var(--muted)]">/</span>
             </a>
           </li>
           {#each TOP_NAV_ITEMS as hub (hub.id)}
@@ -146,7 +146,7 @@
                 }}
               >
                 <span>{t(hub.label, wikiStore.locale)}</span>
-                <span class="font-mono text-[10px] text-white/35">{hub.path}</span>
+                <span class="font-mono text-[10px] text-[var(--muted)]">{hub.path}</span>
               </a>
             </li>
           {/each}
@@ -195,7 +195,7 @@
           class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-white/55 no-underline transition-colors duration-150 hover:bg-white/[0.04] hover:text-white/90"
         >
           <span>{t(UI_LABELS.npmLink, wikiStore.locale)}</span>
-          <span class="text-[10px] text-white/40" aria-hidden="true">↗</span>
+          <span class="text-[10px] text-white/55" aria-hidden="true">↗</span>
         </a>
         <a
           href={SITE_CONFIG.links.releases}
@@ -204,7 +204,7 @@
           class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-white/55 no-underline transition-colors duration-150 hover:bg-white/[0.04] hover:text-white/90"
         >
           <span>{t(UI_LABELS.releasesLink, wikiStore.locale)}</span>
-          <span class="text-[10px] text-white/40" aria-hidden="true">↗</span>
+          <span class="text-[10px] text-white/55" aria-hidden="true">↗</span>
         </a>
         <a
           href={SITE_CONFIG.links.synapseKit}
@@ -213,7 +213,7 @@
           class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-white/55 no-underline transition-colors duration-150 hover:bg-white/[0.04] hover:text-white/90"
         >
           <span>{t(UI_LABELS.ecosystemLink, wikiStore.locale)}</span>
-          <span class="text-[10px] text-white/40" aria-hidden="true">↗</span>
+          <span class="text-[10px] text-white/55" aria-hidden="true">↗</span>
         </a>
       </div>
     </div>
@@ -226,7 +226,7 @@
     class="hidden w-[256px] shrink-0 border-r border-white/[0.08] bg-[var(--bg-rail)] lg:block"
     aria-label={t(UI_LABELS.brandSubtitle, wikiStore.locale)}
   >
-    <nav class="sticky top-[56px] max-h-[calc(100svh-56px)] overflow-y-auto px-3 py-5">
+    <nav class="sticky top-[var(--header-h)] max-h-[calc(100svh-var(--header-h))] overflow-y-auto px-3 py-5">
       {@render docsTree(false)}
     </nav>
   </aside>

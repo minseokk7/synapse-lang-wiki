@@ -193,7 +193,7 @@
           class={[
             'dsp-btn rounded-md border px-2.5 py-1 text-xs font-medium',
             selectedCategory === cat.id
-              ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+              ? 'border-[var(--accent-btn)] bg-[var(--accent-btn)] text-white'
               : 'border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.07] hover:text-white/90'
           ]}
           onclick={() => {
@@ -249,7 +249,7 @@
     {#each visibleCards as row (row.mod.name)}
       <article
         id={`std-mod-${row.mod.name}`}
-        class="flex flex-col justify-between bg-[var(--bg-panel)] p-3.5 transition-colors duration-150 hover:bg-[#19191d]"
+        class="flex flex-col justify-between bg-[var(--bg-panel)] p-3.5 transition-colors duration-150 hover:bg-[var(--bg-panel-hover)]"
       >
         <div>
           <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -265,13 +265,13 @@
               <button
                 type="button"
                 title={wikiStore.locale === 'ko' ? '모듈 딥링크 복사' : 'Copy module link'}
-                class="rounded px-1 font-mono text-[10px] text-white/35 hover:bg-white/[0.06] hover:text-white/80"
+                class="rounded px-1 font-mono text-[10px] text-white/55 hover:bg-white/[0.06] hover:text-white/90"
                 onclick={() => copyModuleAnchor(row.mod.name)}
               >
                 {copiedKey === `link:${row.mod.name}` ? '✓' : '#'}
               </button>
             </div>
-            <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-white/45">
+            <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
               {row.mod.targets}
             </span>
           </div>
@@ -354,7 +354,7 @@
                       ]}
                     >
                       <div class="flex items-start justify-between gap-2">
-                        <code class="break-all font-mono text-xs leading-relaxed text-[#f2f2f8]">
+                        <code class="break-all font-mono text-xs leading-relaxed text-[var(--ink-code)]">
                           {fn.signature}
                         </code>
                         <button

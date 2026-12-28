@@ -123,7 +123,7 @@
         <div class="tabular flex flex-col gap-0.5 font-mono text-[11px] text-white/55 md:text-right">
           <span class="text-white/80">{item.effect}</span>
           <span>{t(item.overhead, wikiStore.locale)}</span>
-          <span class="text-white/45">{t(item.cycles, wikiStore.locale)}</span>
+          <span class="text-[var(--muted)]">{t(item.cycles, wikiStore.locale)}</span>
         </div>
       </div>
     {/each}

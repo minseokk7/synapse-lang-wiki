@@ -59,7 +59,7 @@
             <span>{t(section.title, wikiStore.locale)}</span>
             <a
               href={`#${section.id}`}
-              class="font-mono text-sm font-normal text-white/35 no-underline opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus:opacity-100"
+              class="font-mono text-sm font-normal text-white/55 no-underline opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus:opacity-100"
               aria-label={t(section.title, wikiStore.locale)}
               onclick={(e) => {
                 e.preventDefault();
@@ -216,7 +216,7 @@
       {#if adjacent.prev}
         <a
           href={`/docs/${adjacent.prev.slug}`}
-          class="dsp-btn group flex flex-col gap-1 bg-[var(--bg-panel)] px-4 py-3 no-underline hover:bg-[#19191d]"
+          class="dsp-btn group flex flex-col gap-1 bg-[var(--bg-panel)] px-4 py-3 no-underline hover:bg-[var(--bg-panel-hover)]"
           onclick={(e) => {
             e.preventDefault();
             if (adjacent.prev) wikiStore.navigate(adjacent.prev.slug);
@@ -234,7 +234,7 @@
       {#if adjacent.next}
         <a
           href={`/docs/${adjacent.next.slug}`}
-          class="dsp-btn group flex flex-col items-end gap-1 bg-[var(--bg-panel)] px-4 py-3 text-right no-underline hover:bg-[#19191d]"
+          class="dsp-btn group flex flex-col items-end gap-1 bg-[var(--bg-panel)] px-4 py-3 text-right no-underline hover:bg-[var(--bg-panel-hover)]"
           onclick={(e) => {
             e.preventDefault();
             if (adjacent.next) wikiStore.navigate(adjacent.next.slug);
@@ -250,7 +250,7 @@
       {/if}
     </nav>
 
-    <footer class="mt-8 border-t border-white/[0.06] pt-4 pb-6 text-[11px] leading-relaxed text-white/45">
+    <footer class="mt-8 border-t border-white/[0.06] pt-4 pb-6 text-[11px] leading-relaxed text-[var(--muted)]">
       <p class="m-0">{t(UI_LABELS.footerNotice, wikiStore.locale)}</p>
     </footer>
   </article>

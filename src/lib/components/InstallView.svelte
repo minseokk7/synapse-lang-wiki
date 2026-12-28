@@ -74,7 +74,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            class="dsp-btn inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 font-mono text-[11px] font-semibold text-white hover:bg-[#e55100]"
+            class="dsp-btn inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--accent-btn)] px-3 font-mono text-[11px] font-semibold text-white hover:bg-[var(--accent-btn-hover)]"
             onclick={() => wikiStore.navigatePath('/playground')}
           >
             <span>{wikiStore.locale === 'ko' ? 'WASM 플레이그라운드 →' : 'WASM Playground →'}</span>
@@ -110,7 +110,7 @@
             }}
           >
             <span class="font-mono text-xs font-semibold">{tab.label}</span>
-            <span class="mt-1 text-[11px] text-white/45">{tab.sub}</span>
+            <span class="mt-1 text-[11px] text-[var(--muted)]">{tab.sub}</span>
           </button>
         {/each}
       </div>
@@ -210,7 +210,7 @@ snc hash .\\snc.exe`}
             href={SITE_CONFIG.links.vscodeMarketplace}
             target="_blank"
             rel="noopener noreferrer"
-            class="dsp-btn inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white no-underline hover:bg-[#e55100]"
+            class="dsp-btn inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-btn)] px-3.5 py-2 text-xs font-semibold text-white no-underline hover:bg-[var(--accent-btn-hover)]"
           >
             VS Code Marketplace ↗
           </a>

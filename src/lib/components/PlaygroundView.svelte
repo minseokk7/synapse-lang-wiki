@@ -456,7 +456,7 @@
           <button
             type="button"
             disabled={running}
-            class="dsp-btn inline-flex h-9 items-center gap-2 rounded-md bg-[var(--accent)] px-4 text-xs font-semibold text-white hover:bg-[#e55100] disabled:cursor-not-allowed disabled:opacity-60"
+            class="dsp-btn inline-flex h-9 items-center gap-2 rounded-md bg-[var(--accent-btn)] px-4 text-xs font-semibold text-white hover:bg-[var(--accent-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             onclick={() => void runCode('run')}
           >
             <span>
@@ -554,7 +554,7 @@
           <button
             type="button"
             disabled={running}
-            class="dsp-btn inline-flex h-8 items-center rounded-md bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[#e55100] disabled:cursor-not-allowed disabled:opacity-60"
+            class="dsp-btn inline-flex h-8 items-center rounded-md bg-[var(--accent-btn)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             onclick={() => void runCode('run')}
           >
             {wikiStore.locale === 'ko' ? '▶ 확인 후 실행' : '▶ Confirm & Run'}
@@ -592,7 +592,7 @@
           <div
             bind:this={gutterEl}
             aria-hidden="true"
-            class="tabular w-11 shrink-0 overflow-hidden border-r border-white/[0.07] bg-[#0c0c0f] py-3.5 pr-2.5 pl-1 text-right font-mono text-[0.875rem] leading-[1.7] text-white/38 select-none"
+            class="tabular w-11 shrink-0 overflow-hidden border-r border-white/[0.07] bg-[var(--bg-gutter)] py-3.5 pr-2.5 pl-1 text-right font-mono text-[0.875rem] leading-[1.7] text-white/50 select-none"
           >
             {#each lineNumbers as num (num)}
               <div>{num}</div>
@@ -609,11 +609,11 @@
             autocomplete="off"
             wrap="off"
             aria-label={wikiStore.locale === 'ko' ? 'Synapse Lang 코드 편집기' : 'Synapse Lang code editor'}
-            class="h-full min-w-0 flex-1 resize-none overflow-auto border-0 bg-transparent px-3.5 py-3.5 font-mono text-[0.875rem] leading-[1.7] text-[#f2f2f8] caret-[var(--accent)] focus:outline-none"
+            class="h-full min-w-0 flex-1 resize-none overflow-auto border-0 bg-transparent px-3.5 py-3.5 font-mono text-[0.875rem] leading-[1.7] text-[var(--ink-code)] caret-[var(--accent)] focus:outline-none"
           ></textarea>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[#111114] px-3.5 py-2 font-mono text-[11px] text-white/45">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[var(--bg-rail)] px-3.5 py-2 font-mono text-[11px] text-[var(--muted)]">
           <span>
             {wikiStore.locale === 'ko'
               ? 'Tab: 2칸 들여쓰기 · Ctrl+Enter: 실행 · Ctrl+Shift+Enter: 검증만'
@@ -855,7 +855,7 @@ synapse-dsp-ui = "packages/synapse-dsp-ui/src"</pre>
                       : 'VERIFICATION SUMMARY'
                     : 'STDOUT'}
                 </span>
-                <span class="tabular font-mono text-[10px] text-white/40">
+                <span class="tabular font-mono text-[10px] text-[var(--muted)]">
                   {result.fnCount} fns · {result.stats.engine}
                 </span>
               </div>
@@ -863,9 +863,9 @@ synapse-dsp-ui = "packages/synapse-dsp-ui/src"</pre>
               {#if result.mode === 'verify' && result.ok}
                 <pre class="m-0 overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-[var(--ok)]/30 bg-[var(--ok-tint)] p-3 font-mono text-xs leading-relaxed text-[var(--ok)]">[snc verify] PASSED · {result.fnCount} functions audited · diagnostics=0{forbidUnsafe ? ' · unsafe=0' : ''}</pre>
               {:else if result.stdout.length > 0}
-                <pre class="m-0 overflow-x-auto rounded-md border border-white/10 bg-[#070709] p-3 font-mono text-[0.8rem] leading-[1.65] text-white/92">{result.stdout}</pre>
+                <pre class="m-0 overflow-x-auto rounded-md border border-white/10 bg-[var(--bg-console)] p-3 font-mono text-[0.8rem] leading-[1.65] text-white/92">{result.stdout}</pre>
               {:else if result.ok}
-                <div class="rounded-md border border-white/10 bg-[#070709] p-3 font-mono text-xs text-white/45">
+                <div class="rounded-md border border-white/10 bg-[var(--bg-console)] p-3 font-mono text-xs text-[var(--muted)]">
                   {wikiStore.locale === 'ko'
                     ? '(표준 출력 없음 — 정상 종료 exit=0)'
                     : '(no stdout — exited cleanly with code 0)'}
@@ -883,11 +883,11 @@ synapse-dsp-ui = "packages/synapse-dsp-ui/src"</pre>
                 </p>
               </div>
             {:else if engineState === 'ready'}
-              <div class="rounded-md border border-white/10 bg-[#070709] p-4 font-mono text-xs text-white/55">
+              <div class="rounded-md border border-white/10 bg-[var(--bg-console)] p-4 font-mono text-xs text-white/60">
                 {t(PLAYGROUND_SHARED_NOTICE.consoleReady, wikiStore.locale)}
               </div>
             {:else}
-              <div class="rounded-md border border-white/10 bg-[#070709] p-4 font-mono text-xs text-white/50">
+              <div class="rounded-md border border-white/10 bg-[var(--bg-console)] p-4 font-mono text-xs text-[var(--muted)]">
                 {wikiStore.locale === 'ko'
                   ? 'WebAssembly 샌드박스 초기화 중…'
                   : 'Initializing WebAssembly sandbox…'}

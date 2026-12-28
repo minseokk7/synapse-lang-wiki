@@ -127,16 +127,16 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/prop.sn',
     category: 'core',
     targets: 'All (AOT / VM)',
-    summary: { ko: 'SplitMix64 결정론 Property-Based Testing, 이진/경계 자동 축소(Shrinking) 및 CEGAR 경계 힌트 엔진', en: 'Deterministic SplitMix64 Property-Based Testing with automatic shrinking and CEGAR boundary hints' },
-    apis: ['prop_tape_new', 'prop_i64', 'prop_check_i64', 'prop_run_tape_fn', 'prop_print_cegar_report']
+    summary: { ko: 'SplitMix64 결정론 Property-Based Testing (`prop_i64`/`prop_bytes`), 이진/경계 자동 축소(Shrinking) 및 구조화 CEGAR 힌트(`prop_cegar_hint`) 엔진', en: 'Deterministic SplitMix64 Property-Based Testing (`prop_i64`/`prop_bytes`) with automatic shrinking and structured CEGAR hints (`prop_cegar_hint`)' },
+    apis: ['prop_tape_new', 'prop_i64', 'prop_bytes', 'prop_check_i64', 'prop_cegar_hint', 'prop_run_tape_fn']
   },
   {
     name: 'std.algebra',
     file: 'std/algebra.sn',
     category: 'core',
     targets: 'All (0-Alloc)',
-    summary: { ko: '0-나눗셈 안전 사영 동차 유리수(`[N:D]`), `CxQ16` 복소 회전, 모듈러 환(`Z_n`), 트로피컬 Min-Plus 반환, `p`-진 초거리 엔진', en: 'Zero-safe projective rationals (`[N:D]`), `CxQ16` rotation, modular ring `Z_n`, tropical Min-Plus semiring, and p-adic ultrametric' },
-    apis: ['proj_new', 'proj_div', 'cx_rot90', 'mod_inv', 'trop_shortest_paths', 'padic_dist_2_exp']
+    summary: { ko: '8종 통일 대수 스펙트럼: 사영 유리수(`[N:D]`), `CxQ16`, 모듈러 환(`Z_n`), 트로피컬 Min-Plus, `p`-진 초거리, `DualQ16` 자동미분, `IvQ16` 구간 연산, `GF(2^8)` 갈루아 체', en: 'Complete 8-system algebra spectrum: projective rationals (`[N:D]`), `CxQ16`, modular ring `Z_n`, tropical Min-Plus, p-adic ultrametric, `DualQ16` autodiff, `IvQ16` intervals, and `GF(2^8)`' },
+    apis: ['proj_div', 'cx_rot90', 'mod_inv', 'trop_shortest_paths', 'dual_mul', 'iv_mul', 'gf256_inv']
   },
   {
     name: 'std.path',
@@ -211,8 +211,8 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/async_rt.sn',
     category: 'os_async',
     targets: 'Win / POSIX / VM',
-    summary: { ko: '협력적 태스크 런타임, 결정론적 가상-틱 스케줄러, 취소-안전 `fut_timeout_ticks` 및 구조적 동시성 `fut_scope_*`', en: 'Cooperative async runtime with deterministic virtual-tick scheduler, `fut_timeout_ticks`, and structured `fut_scope_*`' },
-    apis: ['rt_new_deterministic', 'fut_timeout_ticks', 'fut_scope_new', 'fut_scope_wait_all', 'fut_scope_race', 'fut_free']
+    summary: { ko: '협력적 태스크 런타임, 1-틱 스텝 실행(`rt_tick`)·결정론 가상-틱 스케줄러, 취소-안전 `fut_timeout_ticks` 및 구조적 동시성 `fut_scope_*`', en: 'Cooperative async runtime with single-tick stepping (`rt_tick`), deterministic virtual-tick scheduler, `fut_timeout_ticks`, and structured `fut_scope_*`' },
+    apis: ['rt_new_deterministic', 'rt_tick', 'fut_timeout_ticks', 'fut_scope_new', 'fut_scope_wait_all', 'fut_scope_race']
   },
   {
     name: 'std.async_io',
@@ -373,8 +373,8 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/snn_stream.sn',
     category: 'snn_dsp',
     targets: 'All (Zero-Alloc Step)',
-    summary: { ko: 'Rate/Latency 스파이크 인코더, 로컬 STDP 자율 드리프트 이상 탐지(16 ns/샘플) 및 FNV-64 인과 규칙 영속화', en: 'Rate/Latency spike encoders, local STDP drift-adaptive anomaly detection (16 ns/sample), and FNV-64 causal rule persistence' },
-    apis: ['stream_encode_rate', 'stream_encode_latency', 'snn_stream_step', 'causal_store_save', 'causal_store_load']
+    summary: { ko: 'Rate/Latency 스파이크 인코더, 로컬 STDP 자율 드리프트 이상 탐지(16 ns/샘플), 바이너리 FNV-64 및 텍스트(`causal_store_export_text`) 인과 규칙 영속화', en: 'Rate/Latency spike encoders, local STDP drift-adaptive anomaly detection (16 ns/sample), and binary FNV-64 / text (`causal_store_export_text`) causal persistence' },
+    apis: ['stream_encode_rate', 'stream_encode_latency', 'snn_stream_step', 'causal_store_save', 'causal_store_export_text', 'causal_store_save_text']
   },
 
   // Zero-WebView Native UI Engine (12 modules)
@@ -497,8 +497,8 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/provide.sn',
     category: 'security_ffi',
     targets: 'All (AOT / VM)',
-    summary: { ko: 'RAII `provide` 이펙트/서비스 모킹 환경(`MemFs`, `MockClock`, `HttpLoopback`, 중첩 오버라이드, 조기 리턴 누수 0)', en: 'RAII `provide` effect/service mocking (`MemFs`, `MockClock`, `HttpLoopback`, nested overrides, 0-leak unwind)' },
-    apis: ['prov_new', 'prov_derive', 'memfs_put', 'mock_clock_advance', 'svc_fs_read', 'svc_http_get']
+    summary: { ko: 'RAII `provide` 이펙트/서비스 모킹 환경(`MemFs`, `MockClock`, `HttpLoopback` GET/POST·라이브 훅, 중첩 오버라이드, 조기 리턴 누수 0)', en: 'RAII `provide` effect/service mocking (`MemFs`, `MockClock`, `HttpLoopback` GET/POST & live hook, nested overrides, 0-leak unwind)' },
+    apis: ['prov_new', 'prov_derive', 'memfs_put', 'loopback_register_method', 'svc_http_post', 'prov_set_http_live_hook']
   },
   {
     name: 'std.ffi',
