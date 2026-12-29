@@ -154,6 +154,6 @@
   <canvas
     bind:this={canvasEl}
     class="block h-12 w-full"
-    aria-label="실시간 48kHz SNN 오실로스코프 미터"
+    aria-label="Live 48kHz SNN oscilloscope meter"
   ></canvas>
 </div>

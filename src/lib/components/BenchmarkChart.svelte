@@ -155,7 +155,7 @@
             <div
               class="h-full rounded-sm transition-[width] duration-150"
               style={`width: ${computeBarPercent(entry.medianMs).toFixed(1)}%; background-color: ${
-                entry.isSynapse ? 'var(--accent)' : 'rgba(255, 255, 255, 0.28)'
+                entry.isSynapse ? 'var(--accent)' : 'var(--border-strong)'
               };`}
             ></div>
           </div>

@@ -48,7 +48,7 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'tcb-audit',
     figCode: 'FIG. 02',
     label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' },
-    targetValue: 941,
+    targetValue: 983,
     decimals: 0,
     suffix: ' fns',
     detail: {
@@ -73,12 +73,12 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'stdlib-targets',
     figCode: 'FIG. 04',
     label: { ko: '표준 모듈 / 타깃', en: 'Stdlib / Targets' },
-    targetValue: 62,
+    targetValue: 64,
     decimals: 0,
     suffix: ' / 8',
     detail: {
-      ko: 'std/* 61 + dsp_ui (1,088 API) · 8 타깃',
-      en: '61 std/* + dsp_ui (1,088 APIs) · 8 targets'
+      ko: 'std/* 63 + dsp_ui (1,107 API) · 8 타깃',
+      en: '63 std/* + dsp_ui (1,107 APIs) · 8 targets'
     }
   }
 ] as const;
@@ -140,8 +140,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     share: '14%',
     spanClass: 'col-span-6 sm:col-span-2',
     name: { ko: 'Micro-TCB', en: 'Micro-TCB' },
-    sub: '941 fns · smt=0',
-    badge: '941 FNS · SMT=0',
+    sub: '983 fns · smt=0',
+    badge: '983 FNS · SMT=0',
     title: {
       ko: '독립 검증 커널 & 구체 반례 smtWitness',
       en: 'Independent Verification Kernel & Concrete smtWitness'
@@ -166,8 +166,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
       en: 'Generational-Heap Sandbox VM with TCO & prop_* PBT'
     },
     desc: {
-      ko: 'UAF(107)·Double-Free(108)·OOB(109)·Leak(111)를 즉시 차단하는 샌드박스 VM, --mock-time 결정론 시계, 다중 파일 b5 증분 테스트 캐시를 제공합니다.',
-      en: 'Isolates untrusted code with generational UAF/DF/OOB/Leak traps, deterministic --mock-time, prop_* shrinking PBT, and b5 incremental caching.'
+      ko: 'UAF(107)·Double-Free(108)·OOB(109)·Leak(111)를 즉시 차단하는 샌드박스 VM, --mock-time 결정론 시계, 다중 파일 b6 증분 테스트 캐시를 제공합니다.',
+      en: 'Isolates untrusted code with generational UAF/DF/OOB/Leak traps, deterministic --mock-time, prop_* shrinking PBT, and b6 incremental caching.'
     },
     docSlug: 'vm-interpreter'
   },
@@ -177,7 +177,7 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     share: '10%',
     spanClass: 'col-span-6 sm:col-span-2',
     name: { ko: 'SNN · Zero-UI', en: 'SNN & Zero-UI' },
-    sub: '48kHz · 62 std',
+    sub: '48kHz · 64 std',
     badge: '< 50 µs',
     title: {
       ko: '48kHz Q16.16 오디오 DSP & 네이티브 UI',
@@ -195,8 +195,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     share: '8%',
     spanClass: 'col-span-6',
     name: {
-      ko: '내장 LSP 3.0 · DAP 디버거 · Ed25519 서명 · b5 증분 캐시',
-      en: 'Built-in LSP 3.0 · DAP Debugger · Ed25519 Signing · b5 Cache'
+      ko: '내장 LSP 3.0 · DAP 디버거 · Ed25519 서명 · b6 증분 캐시',
+      en: 'Built-in LSP 3.0 · DAP Debugger · Ed25519 Signing · b6 Cache'
     },
     sub: 'ALL IN 1 EXE',
     badge: 'LSP + DAP + ED25519',
@@ -229,8 +229,8 @@ export const COMPILE_PIPELINE_STAGES: readonly CompilePipelineStage[] = [
     label: { ko: '.sn 소스 · 매크로', en: '.sn Source & Macros' },
     sub: 'OWN-ISLAND · #[derive] · provide · scope',
     detail: {
-      ko: '5계층 OWN-ISLAND 소유권, RAII provide/scope 블록, 4종 필드 #[derive(Json, Cli, SqlRow)]를 단일 프론트엔드에서 파싱합니다.',
-      en: 'Parses 5-tier OWN-ISLAND ownership, RAII provide/scope blocks, and 4-type #[derive(Json, Cli, SqlRow)] in one frontend.'
+      ko: '5계층 OWN-ISLAND 소유권, RAII provide/scope 블록, #[derive(Json, Cli, SqlRow, HttpApi)]를 단일 프론트엔드에서 파싱합니다.',
+      en: 'Parses 5-tier OWN-ISLAND ownership, RAII provide/scope blocks, and #[derive(Json, Cli, SqlRow, HttpApi)] in one frontend.'
     },
     docSlug: 'syntax-types'
   },

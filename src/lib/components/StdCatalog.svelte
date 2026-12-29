@@ -43,8 +43,7 @@
   const EMPTY_DETAIL: StdModuleApiDetail = {
     headerNotes: [],
     effects: [],
-    functions: [],
-    signatures: []
+    functions: []
   };
 
   let selectedCategory = $state<StdCategoryId>('all');

@@ -101,6 +101,10 @@ pub fn build_frozen_ring() -> i64 effects { io, mem } {
 
   island_share_release(isl); // O(1) 벌크 증발
   return 0;
+}
+
+pub fn main() -> i64 effects { io, mem } {
+  return build_frozen_ring();
 }`,
     relatedDocSlug: 'own-island'
   },

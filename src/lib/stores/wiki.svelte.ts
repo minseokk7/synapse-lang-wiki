@@ -19,6 +19,7 @@ interface ResolvedRoute {
   readonly slug: string;
   readonly manualSlug: string | null;
   readonly sectionId: string | null;
+  readonly rawHash: string | null;
   readonly canonicalPath: string;
   readonly redirected: boolean;
 }
@@ -66,8 +67,11 @@ function applyThemeToDom(theme: ChassisTheme): void {
 }
 
 function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
-  const cleanPath = rawPath.replace(/^\/+|\/+$/g, '');
-  const hash = rawHash.replace(/^#/, '');
+  const hashIdx = rawPath.indexOf('#');
+  const pathPart = hashIdx >= 0 ? rawPath.slice(0, hashIdx) : rawPath;
+  const embeddedHash = hashIdx >= 0 ? rawPath.slice(hashIdx + 1) : '';
+  const cleanPath = pathPart.replace(/^\/+|\/+$/g, '');
+  const hash = (rawHash || embeddedHash).replace(/^#/, '');
 
   if (!cleanPath) {
     if (hash && ARTICLE_META_BY_SLUG.has(hash)) {
@@ -76,6 +80,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
         slug: hash,
         manualSlug: null,
         sectionId: null,
+        rawHash: null,
         canonicalPath: `/docs/${hash}`,
         redirected: true
       };
@@ -85,6 +90,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       slug: SITE_CONFIG.defaultSlug,
       manualSlug: null,
       sectionId: hash || null,
+      rawHash: null,
       canonicalPath: '/',
       redirected: false
     };
@@ -96,6 +102,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       slug: SITE_CONFIG.defaultSlug,
       manualSlug: null,
       sectionId: hash || null,
+      rawHash: null,
       canonicalPath: '/learn',
       redirected: false
     };
@@ -109,6 +116,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
         slug: SITE_CONFIG.defaultSlug,
         manualSlug: chSlug,
         sectionId: hash || null,
+        rawHash: null,
         canonicalPath: `/learn/${chSlug}`,
         redirected: false
       };
@@ -118,6 +126,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       slug: SITE_CONFIG.defaultSlug,
       manualSlug: null,
       sectionId: null,
+      rawHash: null,
       canonicalPath: '/learn',
       redirected: true
     };
@@ -130,6 +139,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       slug: SITE_CONFIG.defaultSlug,
       manualSlug: null,
       sectionId: hash && !isCodeHash ? hash : null,
+      rawHash: isCodeHash ? hash : null,
       canonicalPath: '/playground',
       redirected: false
     };
@@ -141,6 +151,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       slug: SITE_CONFIG.defaultSlug,
       manualSlug: null,
       sectionId: hash || null,
+      rawHash: null,
       canonicalPath: '/install',
       redirected: false
     };
@@ -152,6 +163,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       slug: SITE_CONFIG.defaultSlug,
       manualSlug: null,
       sectionId: hash || null,
+      rawHash: null,
       canonicalPath: '/benchmarks',
       redirected: false
     };
@@ -163,6 +175,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       slug: SITE_CONFIG.defaultSlug,
       manualSlug: null,
       sectionId: hash || null,
+      rawHash: null,
       canonicalPath: '/examples',
       redirected: false
     };
@@ -174,6 +187,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       slug: SITE_CONFIG.defaultSlug,
       manualSlug: null,
       sectionId: hash || null,
+      rawHash: null,
       canonicalPath: `/docs/${SITE_CONFIG.defaultSlug}`,
       redirected: true
     };
@@ -187,6 +201,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
         slug: docSlug,
         manualSlug: null,
         sectionId: hash || null,
+        rawHash: null,
         canonicalPath: `/docs/${docSlug}`,
         redirected: false
       };
@@ -196,6 +211,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       slug: SITE_CONFIG.defaultSlug,
       manualSlug: null,
       sectionId: null,
+      rawHash: null,
       canonicalPath: `/docs/${SITE_CONFIG.defaultSlug}`,
       redirected: true
     };
@@ -213,6 +229,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
       slug: cleanPath,
       manualSlug: null,
       sectionId: hash || null,
+      rawHash: null,
       canonicalPath: `/docs/${cleanPath}`,
       redirected: true
     };
@@ -223,6 +240,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     slug: SITE_CONFIG.defaultSlug,
     manualSlug: null,
     sectionId: null,
+    rawHash: null,
     canonicalPath: '/',
     redirected: true
   };
@@ -237,6 +255,7 @@ function resolveRouteFromLocation(): ResolvedRoute {
       slug: SITE_CONFIG.defaultSlug,
       manualSlug: null,
       sectionId: null,
+      rawHash: null,
       canonicalPath: '/',
       redirected: false
     };
@@ -389,8 +408,9 @@ class SiteStore {
     this.drawerOpen = false;
     this.searchOpen = false;
 
-    const targetUrl = resolved.sectionId
-      ? `${resolved.canonicalPath}#${resolved.sectionId}`
+    const urlHash = resolved.rawHash ?? resolved.sectionId;
+    const targetUrl = urlHash
+      ? `${resolved.canonicalPath}#${urlHash}`
       : resolved.canonicalPath;
     try {
       window.history.pushState({ path: resolved.canonicalPath, sectionId: resolved.sectionId }, '', targetUrl);

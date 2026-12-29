@@ -6,6 +6,7 @@ const SN_KEYWORDS = new Set([
   'let',
   'mut',
   'own',
+  'const',
   'struct',
   'enum',
   'trait',
@@ -22,16 +23,30 @@ const SN_KEYWORDS = new Set([
   'return',
   'use',
   'extern',
+  'as',
+  'from',
+  'type',
+  'dyn',
   'async',
   'await',
   'region',
   'defer',
+  'provide',
+  'scope',
+  'timeout',
+  'race',
+  'freeze',
+  'unsafe',
   'macro_rules',
   'requires',
   'ensures',
+  'invariant',
+  'prove',
+  'decreases',
   'effects',
   'where',
   'self',
+  'Self',
   'true',
   'false',
   'assert',
@@ -41,7 +56,7 @@ const SN_KEYWORDS = new Set([
   'island'
 ]);
 
-const SN_EFFECTS = new Set(['pure', 'io', 'mem', 'net', 'gc', 'unsafe']);
+const SN_EFFECTS = new Set(['pure', 'io', 'mem', 'net', 'gc', 'ffi', 'fs_read', 'fs_write', 'fs', 'shell']);
 
 const SN_TYPES = new Set([
   'i64',
@@ -55,6 +70,8 @@ const SN_TYPES = new Set([
   'f64',
   'f32',
   'bool',
+  'str',
+  'Str',
   'Tainted',
   'Secret',
   'Trusted',
@@ -137,11 +154,10 @@ function highlightSn(source: string): string {
       continue;
     }
 
-    // String or char literal
-    if (ch === '"' || ch === "'") {
-      const quote = ch;
+    // String literal
+    if (ch === '"') {
       let j = i + 1;
-      while (j < len && source[j] !== quote) {
+      while (j < len && source[j] !== '"') {
         if (source[j] === '\\' && j + 1 < len) j += 2;
         else j++;
       }
@@ -151,14 +167,32 @@ function highlightSn(source: string): string {
       continue;
     }
 
-    // Number literal
+    // Char literal ('c' or '\n') without swallowing lifetimes like 'a
+    if (ch === "'") {
+      if (i + 2 < len && source[i + 1] !== '\\' && source[i + 2] === "'") {
+        out += wrap('tok-str', source.slice(i, i + 3));
+        i += 3;
+        continue;
+      }
+      if (i + 3 < len && source[i + 1] === '\\' && source[i + 3] === "'") {
+        out += wrap('tok-str', source.slice(i, i + 4));
+        i += 4;
+        continue;
+      }
+    }
+
+    // Number literal (keep 0..10 range operator distinct from floats)
     if (/[0-9]/.test(ch)) {
       let j = i + 1;
       if (ch === '0' && (next === 'x' || next === 'X')) {
         j = i + 2;
         while (j < len && /[0-9a-fA-F_]/.test(source[j])) j++;
       } else {
-        while (j < len && /[0-9._]/.test(source[j])) j++;
+        while (j < len && /[0-9_]/.test(source[j])) j++;
+        if (j + 1 < len && source[j] === '.' && /[0-9]/.test(source[j + 1])) {
+          j++;
+          while (j < len && /[0-9_]/.test(source[j])) j++;
+        }
       }
       out += wrap('tok-num', source.slice(i, j));
       i = j;

@@ -130,12 +130,16 @@
   }
 
   function handleEditorKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      (event.currentTarget as HTMLTextAreaElement).blur();
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault();
       void runLab('run');
       return;
     }
-    if (event.key === 'Tab') {
+    if (event.key === 'Tab' && !event.shiftKey) {
       event.preventDefault();
       const target = event.currentTarget as HTMLTextAreaElement;
       const start = target.selectionStart;

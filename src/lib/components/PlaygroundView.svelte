@@ -18,7 +18,15 @@
     shareResetMs: 2000,
     maxSteps: DEFAULT_PLAYGROUND_MAX_STEPS,
     unknownBuiltinTrapCode: 'E_VM_UNKNOWN_BUILTIN',
-    coreUseModules: ['std.sanitize', 'std.island'] as readonly string[],
+    coreUseModules: [
+      'std.sanitize',
+      'std.island',
+      'std.algebra',
+      'std.provide',
+      'std.prop',
+      'std.verify',
+      'std.async_rt'
+    ] as readonly string[],
     dspUiModuleName: 'dsp_ui'
   } as const;
 

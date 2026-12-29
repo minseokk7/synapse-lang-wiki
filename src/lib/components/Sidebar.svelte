@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { SITE_CONFIG, TOP_NAV_ITEMS, UI_LABELS, WIKI_CATEGORIES, t } from '../config/site';
-  import { getArticleMetasByCategory } from '../data/routeManifest';
+  import { MANUAL_META_BY_SLUG, getArticleMetasByCategory } from '../data/routeManifest';
   import { wikiStore } from '../stores/wiki.svelte';
+
+  const MANUAL_ITEMS = Array.from(MANUAL_META_BY_SLUG.values());
 
   const CATEGORY_GROUPS = WIKI_CATEGORIES.map((category) => ({
     category,
@@ -261,6 +263,36 @@
           ✕
         </button>
       </div>
+
+      {#if wikiStore.isLearn}
+        <div class="mb-4 border-b border-[var(--border-fg)] pb-4">
+          <div class="mb-2 px-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-text)]">
+            {wikiStore.locale === 'ko' ? '학습 매뉴얼 17장' : 'Learning Manual (17 Chapters)'}
+          </div>
+          <ul class="m-0 list-none space-y-0.5 p-0">
+            {#each MANUAL_ITEMS as ch (ch.slug)}
+              <li>
+                <a
+                  href={`/learn/${ch.slug}`}
+                  class={[
+                    'dsp-btn block rounded-[3px] px-2.5 py-1.5 text-xs no-underline',
+                    wikiStore.activeManualSlug === ch.slug
+                      ? 'bg-[var(--accent-tint)] font-semibold text-[var(--accent-text)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-panel-hover)] hover:text-[var(--ink)]'
+                  ]}
+                  onclick={(e) => {
+                    e.preventDefault();
+                    closeDrawerElement();
+                    wikiStore.navigateLearn(ch.slug);
+                  }}
+                >
+                  {t(ch.title, wikiStore.locale)}
+                </a>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
 
       {@render docsTree(true)}
     </nav>

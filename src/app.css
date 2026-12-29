@@ -253,10 +253,38 @@ html:not([data-theme='espresso']) .on-accent * {
   color: #ffffff;
 }
 
+html:not([data-theme='espresso']) [class*='bg-[var(--accent-btn)]'] .bg-black\/25,
+html:not([data-theme='espresso']) .on-accent .bg-black\/25 {
+  background-color: rgba(0, 0, 0, 0.25);
+}
+
 html:not([data-theme='espresso']) .espresso-screen,
 .espresso-screen {
   background-color: var(--screen-bg);
   color: var(--screen-ink);
+  --ink: var(--screen-ink);
+  --ink-secondary: var(--screen-muted);
+  --muted: var(--screen-muted);
+  --accent-text: var(--screen-scope-orange);
+  --ok: var(--screen-scope-green);
+}
+
+html:not([data-theme='espresso']) .espresso-screen .bg-black\/25,
+html:not([data-theme='espresso']) .espresso-screen .bg-black\/30,
+html:not([data-theme='espresso']) .espresso-screen .bg-black\/35,
+html:not([data-theme='espresso']) .espresso-screen .bg-black\/40,
+html:not([data-theme='espresso']) .espresso-screen .bg-black\/45,
+html:not([data-theme='espresso']) .espresso-screen .bg-black\/50,
+html:not([data-theme='espresso']) .espresso-screen .bg-black\/55 {
+  background-color: rgba(0, 0, 0, 0.42);
+}
+
+html:not([data-theme='espresso']) .espresso-screen .text-amber-300,
+html:not([data-theme='espresso']) .espresso-screen .text-amber-200,
+html:not([data-theme='espresso']) .espresso-screen .text-amber-100,
+html:not([data-theme='espresso']) .espresso-screen [class*='text-amber-200/'],
+html:not([data-theme='espresso']) .espresso-screen [class*='text-amber-100/'] {
+  color: #fde68a;
 }
 
 html:not([data-theme='espresso']) .espresso-screen .text-white,

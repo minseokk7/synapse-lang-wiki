@@ -107,9 +107,9 @@
   closedby="any"
   aria-labelledby="search-modal-title"
 >
-  <h1 id="search-modal-title" class="sr-only">
+  <h2 id="search-modal-title" class="sr-only">
     {t(UI_LABELS.searchButton, wikiStore.locale)}
-  </h1>
+  </h2>
 
   <div class="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
     <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-[var(--accent-text)]" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -125,7 +125,7 @@
       autofocus
       placeholder={t(UI_LABELS.searchPlaceholder, wikiStore.locale)}
       aria-label={t(UI_LABELS.searchPlaceholder, wikiStore.locale)}
-      class="w-full bg-transparent text-sm text-white/92 placeholder-white/40 outline-none"
+      class="w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--muted)] outline-none"
       onkeydown={handleKeyDown}
     />
     <button
@@ -145,9 +145,9 @@
         {t(UI_LABELS.searchEmpty, wikiStore.locale)}
       </div>
     {:else}
-      <ul class="m-0 list-none divide-y divide-white/[0.05] p-0">
+      <ul class="m-0 list-none divide-y divide-white/[0.05] p-0" role="presentation">
         {#each results as hit, idx (hit.id)}
-          <li>
+          <li role="presentation">
             <button
               type="button"
               role="option"

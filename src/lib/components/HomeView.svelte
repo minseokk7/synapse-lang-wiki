@@ -189,7 +189,7 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
 
   const VERIFY_BADGES: readonly { label: LocalizedText; status: string }[] = [
     { label: { ko: '4-Way 고정점 (Win & Linux)', en: '4-Way Fixed Point (Win & Linux)' }, status: 'PASS' },
-    { label: { ko: '5-모드 차등 퍼저', en: '5-Mode Diff Fuzzer' }, status: '250/250' },
+    { label: { ko: '5-모드 차등 퍼저', en: '5-Mode Diff Fuzzer' }, status: '500/500' },
     { label: { ko: '프로덕션 VM · 샌드박스 게이트', en: 'Prod VM & Sandbox Gate' }, status: 'PASS' },
     { label: { ko: '--cpu sse2 무-VEX 감사', en: '--cpu sse2 Zero-VEX Audit' }, status: '0 VEX' }
   ];
@@ -205,7 +205,9 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
   let wasmError = $state<string | null>(null);
   let wasmTabKey = $state<DemoTab>('dual');
   let scopeBurstNonce = $state(0);
-  let scopeStatusText = $state<string>('IDLE · 실행 시 스파이크 반응');
+  let scopeStatusText = $state<string>(
+    wikiStore.locale === 'ko' ? 'IDLE · 실행 시 스파이크 반응' : 'IDLE · Press Run WASM to trigger'
+  );
   let scopeStatusOk = $state(false);
 
   // KPI 1-shot count-up
