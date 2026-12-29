@@ -307,5 +307,54 @@ pub fn main() -> i64 effects { io } {
   print_i64(p_vip_guard);
   return 0;
 }`
+  },
+  {
+    id: 'provide-algebra-pbt',
+    label: { ko: 'provide 모킹 · DualQ16 · GF(2^8)', en: 'provide Mock · DualQ16 · GF(2^8)' },
+    description: {
+      ko: 'RAII provide(MemFs/MockClockAt) 모킹, DualQ16 자동미분, GF(2^8) 갈루아 역원, SplitMix64 prop_i64 통합 데모',
+      en: 'RAII provide (MemFs/MockClockAt) mocking, DualQ16 forward-mode autodiff, GF(2^8) inverse, and deterministic prop_i64.'
+    },
+    defaultMode: 'run',
+    code: `use std.provide;
+use std.algebra;
+use std.prop;
+
+pub fn main() -> i64 effects { io, mem } {
+  // 1) 전역 상태 없는 RAII provide 모킹 + 중첩 오버라이드
+  let fs = memfs_new();
+  memfs_put(fs, "/cfg.txt", "ready");
+  let mut dt = 0;
+  provide env { MemFs(fs), MockClockAt(1700000000000) } {
+    let t0 = svc_time_ms(env);
+    provide inner from env { MockClockAt(1700000005000) } {
+      dt = svc_time_ms(inner) - t0;
+      assert(svc_fs_exists(inner, "/cfg.txt") == 1);
+    }
+  }
+  memfs_free(fs);
+
+  // 2) DualQ16 자동미분: f(x) = x^2 at x = 3 -> f(3)=9, f'(3)=6
+  let x = dual_var(3 * 65536);
+  let y = dual_mul(x, x);
+  let f_val = dual_val(y) / 65536;
+  let f_der = dual_der(y) / 65536;
+
+  // 3) GF(2^8) 갈루아 체 역원 검증: 83 * inv(83) == 1
+  let inv = gf256_inv(83);
+  assert(gf256_mul(83, inv) == 1);
+
+  // 4) SplitMix64 결정론 속성 테이프
+  let tape = prop_tape_new(42);
+  let sample = prop_i64(tape, 100, 200);
+  prop_tape_free(tape);
+
+  print_str("provide dt(ms) = "); print_i64(dt);
+  print_str("DualQ16 f(3) = "); print_i64(f_val);
+  print_str("DualQ16 f'(3) = "); print_i64(f_der);
+  print_str("GF(2^8) inv(83) = "); print_i64(inv);
+  print_str("prop_i64(seed=42) = "); print_i64(sample);
+  return 0;
+}`
   }
 ];

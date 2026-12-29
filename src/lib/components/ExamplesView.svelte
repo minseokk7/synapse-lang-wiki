@@ -117,7 +117,7 @@
               </div>
             {/if}
 
-            <div class="grid grid-cols-1 gap-3 rounded-md border border-white/[0.08] bg-[var(--bg-code)] p-3.5 font-mono text-xs md:grid-cols-2">
+            <div class="espresso-screen grid grid-cols-1 gap-3 rounded-md border border-[var(--screen-line)] bg-[var(--bg-code)] p-3.5 font-mono text-xs md:grid-cols-2">
               <div>
                 <div class="gestalt-sublabel mb-1">COMMAND</div>
                 <div class="overflow-x-auto whitespace-nowrap text-white/85">$ {ex.command}</div>

@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { SITE_CONFIG, TOP_NAV_ITEMS, UI_LABELS, WIKI_CATEGORIES, t } from '../config/site';
-  import { getArticlesByCategory } from '../data/articles';
+  import { getArticleMetasByCategory } from '../data/routeManifest';
   import { wikiStore } from '../stores/wiki.svelte';
 
   const CATEGORY_GROUPS = WIKI_CATEGORIES.map((category) => ({
     category,
-    items: getArticlesByCategory(category.id)
+    items: getArticleMetasByCategory(category.id)
   })).filter((group) => group.items.length > 0);
 
   let drawerEl = $state<HTMLDialogElement | null>(null);

@@ -87,7 +87,7 @@ export const BENCHMARK_SUITES: readonly BenchmarkSuite[] = [
       en: 'Pure-VEX + AVX/FMA3 memory-operand folding (`vfmadd213sd`/`vsubsd [base+idx*8]`) + single-rounding FMA3 + loop-weighted XMM spilling reaches 201.0 ms (min 199.4 ms, 6.5 KB binary) — beating C gcc -O3 (206.4 ms) and running 1.46× faster than Go 1.25 and 239× faster than Python 3.14.'
     },
     entries: [
-      { language: 'Rust (-O3)', runtime: 'LLVM', medianMs: 181.4 },
+      { language: 'Rust (-O3)', runtime: 'LLVM · 134 KB', medianMs: 181.4, binaryKb: 134.0 },
       {
         language: 'Synapse (snc)',
         runtime: 'Pure-VEX + FMA3 MemFold · 6.5 KB',
@@ -96,8 +96,8 @@ export const BENCHMARK_SUITES: readonly BenchmarkSuite[] = [
         binaryKb: 6.5,
         isSynapse: true
       },
-      { language: 'C (gcc -O3)', runtime: 'GCC native', medianMs: 206.4 },
-      { language: 'Go 1.25', runtime: 'gc native', medianMs: 293.0 },
+      { language: 'C (gcc -O3)', runtime: 'GCC native · 64.5 KB', medianMs: 206.4, binaryKb: 64.5 },
+      { language: 'Go 1.25', runtime: 'gc native · 2,290 KB', medianMs: 293.0, binaryKb: 2290 },
       { language: 'Bun 1.4', runtime: 'JSC JIT', medianMs: 442.8 },
       { language: 'Node.js 24', runtime: 'V8 JIT', medianMs: 666.8 },
       { language: 'Java 21', runtime: 'HotSpot (min 371.8 ms)', medianMs: 1363.2, minMs: 371.8 },

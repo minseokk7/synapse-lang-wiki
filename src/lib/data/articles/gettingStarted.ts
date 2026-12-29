@@ -42,7 +42,7 @@ export const GETTING_STARTED_ARTICLES: readonly WikiArticle[] = [
               },
               {
                 label: { ko: '5-모드 차등 퍼저', en: '5-Mode Diff Fuzzer' },
-                value: '500 / 500',
+                value: '250 / 250',
                 detail: {
                   ko: '-O0 / -O1 / avx2 / sse2 / --vm · 실패 0건',
                   en: '-O0 / -O1 / avx2 / sse2 / --vm · 0 failures'
@@ -135,12 +135,12 @@ export const GETTING_STARTED_ARTICLES: readonly WikiArticle[] = [
               [
                 { ko: '5-모드 차등 퍼저', en: '5-Mode Differential Fuzzer' },
                 '-O0 / -O1 / avx2 / sse2 / --vm',
-                '500 / 500 PASS (0 failures)'
+                '250 / 250 PASS (0 failures)'
               ],
               [
                 { ko: 'Rust 참조 Micro-TCB 워크스페이스', en: 'Rust Reference Micro-TCB Suite' },
                 'cargo test --workspace',
-                '41 / 41 PASS'
+                '52 / 52 PASS'
               ],
               [
                 { ko: 'ARM64 실기 & QEMU 검증', en: 'Real ARM64 & QEMU Verification' },

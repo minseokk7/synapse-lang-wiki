@@ -1,9 +1,18 @@
 import { LEGACY_REDIRECTS, SITE_CONFIG, STORAGE_KEYS } from '../config/site';
 import type { ChassisTheme } from '../config/tokens';
-import { ARTICLES_BY_SLUG, WIKI_ARTICLES } from '../data/articles';
-import { MANUAL_CHAPTERS_BY_SLUG } from '../data/manual';
-import type { ManualChapter } from '../types/manual';
-import type { Locale, PageKind, WikiArticle } from '../types/wiki';
+import {
+  ARTICLE_META_BY_SLUG,
+  ARTICLE_METAS,
+  MANUAL_META_BY_SLUG,
+  type ArticleMeta,
+  type ManualChapterMeta
+} from '../data/routeManifest';
+import type { Locale, LocalizedText, PageKind } from '../types/wiki';
+
+export interface ActiveTocItem {
+  readonly id: string;
+  readonly title: LocalizedText;
+}
 
 interface ResolvedRoute {
   readonly pageKind: PageKind;
@@ -61,7 +70,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
   const hash = rawHash.replace(/^#/, '');
 
   if (!cleanPath) {
-    if (hash && ARTICLES_BY_SLUG.has(hash)) {
+    if (hash && ARTICLE_META_BY_SLUG.has(hash)) {
       return {
         pageKind: 'docs',
         slug: hash,
@@ -94,7 +103,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
 
   if (cleanPath.startsWith('learn/')) {
     const chSlug = cleanPath.slice('learn/'.length).replace(/\/+$/g, '');
-    if (MANUAL_CHAPTERS_BY_SLUG.has(chSlug)) {
+    if (MANUAL_META_BY_SLUG.has(chSlug)) {
       return {
         pageKind: 'learn',
         slug: SITE_CONFIG.defaultSlug,
@@ -172,7 +181,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
 
   if (cleanPath.startsWith('docs/')) {
     const docSlug = cleanPath.slice('docs/'.length).replace(/\/+$/g, '');
-    if (ARTICLES_BY_SLUG.has(docSlug)) {
+    if (ARTICLE_META_BY_SLUG.has(docSlug)) {
       return {
         pageKind: 'docs',
         slug: docSlug,
@@ -198,7 +207,7 @@ function parsePath(rawPath: string, rawHash = ''): ResolvedRoute {
     return { ...redirected, redirected: true };
   }
 
-  if (ARTICLES_BY_SLUG.has(cleanPath)) {
+  if (ARTICLE_META_BY_SLUG.has(cleanPath)) {
     return {
       pageKind: 'docs',
       slug: cleanPath,
@@ -241,6 +250,7 @@ class SiteStore {
   activeSlug = $state<string>(SITE_CONFIG.defaultSlug);
   activeManualSlug = $state<string | null>(null);
   activeSectionId = $state<string>('');
+  tocItems = $state<readonly ActiveTocItem[]>([]);
   searchOpen = $state<boolean>(false);
   drawerOpen = $state<boolean>(false);
 
@@ -263,12 +273,12 @@ class SiteStore {
           : `/${this.pageKind}`
   );
 
-  currentArticle = $derived<WikiArticle>(
-    ARTICLES_BY_SLUG.get(this.activeSlug) ?? WIKI_ARTICLES[0]
+  currentArticleMeta = $derived<ArticleMeta>(
+    ARTICLE_META_BY_SLUG.get(this.activeSlug) ?? ARTICLE_METAS[0]
   );
 
-  currentManualChapter = $derived<ManualChapter | null>(
-    this.activeManualSlug ? (MANUAL_CHAPTERS_BY_SLUG.get(this.activeManualSlug) ?? null) : null
+  currentManualMeta = $derived<ManualChapterMeta | null>(
+    this.activeManualSlug ? (MANUAL_META_BY_SLUG.get(this.activeManualSlug) ?? null) : null
   );
 
   init(): () => void {
@@ -394,12 +404,7 @@ class SiteStore {
         requestAnimationFrame(() => this.scrollToSection(resolved.sectionId!));
       });
     } else if (prevPath !== resolved.canonicalPath) {
-      this.activeSectionId =
-        resolved.pageKind === 'docs'
-          ? (this.currentArticle.sections[0]?.id ?? '')
-          : resolved.pageKind === 'learn' && this.currentManualChapter
-            ? (this.currentManualChapter.sections[0]?.id ?? '')
-            : '';
+      this.activeSectionId = '';
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }

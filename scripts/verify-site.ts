@@ -148,13 +148,47 @@ function verifyPrerenderedRoutes(): number {
   return checked;
 }
 
+function verifyThemeContrastGuards(): void {
+  const compDir = join(ROOT, 'src', 'lib', 'components');
+  const walk = (dir: string): string[] => {
+    const out: string[] = [];
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...walk(full));
+      else if (entry.name.endsWith('.svelte')) out.push(full);
+    }
+    return out;
+  };
+  for (const file of walk(compDir)) {
+    const rel = file.slice(ROOT.length + 1);
+    const lines = readFileSync(file, 'utf8').split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (
+        (line.includes('bg-[var(--bg-code)]') || line.includes('bg-[var(--bg-console)]')) &&
+        !line.includes('espresso-screen')
+      ) {
+        throw new Error(
+          `[verify-site] Warm Braun 대비 회귀: ${rel}:${i + 1}의 다크 코드 컨테이너에 .espresso-screen 클래스가 누락되었습니다.`
+        );
+      }
+      if (/57모듈|57 modules/.test(line)) {
+        throw new Error(`[verify-site] 구버전 모듈 수 표기 잔존: ${rel}:${i + 1}`);
+      }
+    }
+  }
+  const themeInit = join(DIST, 'theme-init.js');
+  assert(existsSync(themeInit), 'FOUC 방지 스크립트 dist/theme-init.js가 누락되었습니다.');
+}
+
 async function main(): Promise<void> {
   try {
     const presetCount = await verifyWasmPresets();
     verifyHeadersAndHtml();
+    verifyThemeContrastGuards();
     const routeCount = verifyPrerenderedRoutes();
     process.stdout.write(
-      `[verify-site] PASS | wasm_presets=${presetCount} | prerender_routes=${routeCount} | csp_fonts_split=OK\n`
+      `[verify-site] PASS | wasm_presets=${presetCount} | prerender_routes=${routeCount} | csp_fonts_split=OK | contrast_guard=OK\n`
     );
   } catch (err) {
     process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);

@@ -11,24 +11,7 @@
   let tocNavEl = $state<HTMLElement | null>(null);
   let activeId = $state<string>('');
 
-  let tocItems = $derived.by<readonly TocItem[]>(() => {
-    if (wikiStore.isLearnChapter && wikiStore.currentManualChapter) {
-      const ch = wikiStore.currentManualChapter;
-      const items: TocItem[] = ch.sections.map((s) => ({ id: s.id, title: s.title }));
-      items.push({
-        id: 'chapter-lab',
-        title: { ko: '직접 해보기 (실습)', en: 'Hands-On Lab' }
-      });
-      if (ch.quiz.length > 0) {
-        items.push({
-          id: 'chapter-quiz',
-          title: { ko: '이해도 체크 퀴즈', en: 'Knowledge Quiz' }
-        });
-      }
-      return items;
-    }
-    return wikiStore.currentArticle.sections.map((s) => ({ id: s.id, title: s.title }));
-  });
+  let tocItems = $derived<readonly TocItem[]>(wikiStore.tocItems);
 
   $effect(() => {
     const sectionIds = tocItems.map((s) => s.id);

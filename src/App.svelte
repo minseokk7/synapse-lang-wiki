@@ -47,9 +47,9 @@
   $effect(() => {
     const meta = getRouteMeta(
       wikiStore.pageKind,
-      wikiStore.currentArticle,
+      wikiStore.currentArticleMeta,
       wikiStore.locale,
-      wikiStore.currentManualChapter
+      wikiStore.currentManualMeta
     );
     document.title = meta.title;
 

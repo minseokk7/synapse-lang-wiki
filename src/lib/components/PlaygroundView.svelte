@@ -375,8 +375,8 @@
 
         <p class="m-0 max-w-[76ch] text-xs leading-[1.68] text-[var(--muted)]">
           {wikiStore.locale === 'ko'
-            ? '※ 웹 샌드박스는 단일 파일 코어 언어·SMT·OWN-ISLAND·보안 검증 전용입니다. 전체 std/*(57모듈)·외부 패키지(use dsp_ui;)·OS FFI는 로컬 snc CLI 또는 GitHub Codespaces에서 실행하세요.'
-            : 'Note: The browser sandbox runs single-file core language, SMT, OWN-ISLAND, and security checks. Full std/* (57 modules), external packages (`use dsp_ui;`), and OS FFI require local `snc` CLI or GitHub Codespaces.'}
+            ? '※ 웹 샌드박스는 코어 언어·SMT·OWN-ISLAND·provide/scope·std.algebra(8종)·std.prop을 지원합니다. 전체 std/*(62모듈)·외부 패키지(use dsp_ui;)·OS FFI는 로컬 snc CLI 또는 GitHub Codespaces에서 실행하세요.'
+            : 'Note: The browser sandbox supports core syntax, SMT, OWN-ISLAND, provide/scope, std.algebra, and std.prop. Full std/* (62 modules), external packages (`use dsp_ui;`), and OS FFI require local `snc` CLI or GitHub Codespaces.'}
         </p>
       </div>
 
@@ -720,7 +720,7 @@
         </div>
 
         <!-- Output Body -->
-        <div class="flex-1 space-y-4 overflow-y-auto bg-[var(--bg-code)] p-4 lg:max-h-[456px]">
+        <div class="espresso-screen flex-1 space-y-4 overflow-y-auto bg-[var(--bg-code)] p-4 lg:max-h-[456px]">
           {#if engineError || runError}
             <div class="rounded-md border border-[var(--err)]/40 bg-[var(--err-tint)] p-3.5 text-xs text-white/90">
               <div class="font-mono font-semibold text-[var(--err)]">
@@ -797,6 +797,12 @@
                     </button>
                   </div>
                   <p class="mt-2 mb-0 leading-relaxed text-white/92">{result.trap.message}</p>
+
+                  {#if result.smtWitness}
+                    <div class="tabular mt-2.5 rounded border border-[var(--screen-scope-orange)]/40 bg-[var(--screen-bar)] px-3 py-2 font-mono text-[11px] text-[var(--screen-scope-orange)]">
+                      smtWitness: kind={result.smtWitness.kind} · line={result.smtWitness.line} · counterexample={result.smtWitness.counterexample} · bound={result.smtWitness.bound}
+                    </div>
+                  {/if}
 
                   {#if unknownBuiltinHint}
                     <div class="mt-3 space-y-2 rounded border border-amber-400/30 bg-amber-500/[0.08] p-3 text-[11px] leading-relaxed text-amber-100/95">

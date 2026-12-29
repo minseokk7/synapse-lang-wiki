@@ -65,7 +65,7 @@
         type="search"
         placeholder={t(UI_LABELS.errorFilterPlaceholder, wikiStore.locale)}
         aria-label={t(UI_LABELS.errorFilterPlaceholder, wikiStore.locale)}
-        class="h-8 w-full flex-1 rounded-md border border-white/10 bg-[var(--bg-code)] px-3 text-xs text-white/90 placeholder-white/40 outline-none focus:border-[var(--accent)] sm:max-w-sm"
+        class="h-8 w-full flex-1 rounded-md border border-[var(--border-fg)] bg-[var(--bg)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-[var(--accent)] sm:max-w-sm"
       />
       <span class="tabular font-mono text-[11px] text-white/50">
         {t(UI_LABELS.totalErrors, wikiStore.locale)}: <strong class="text-white/90">{filtered.length}</strong> / {ERROR_CODES.length}

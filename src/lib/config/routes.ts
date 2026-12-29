@@ -1,6 +1,11 @@
-import type { ManualChapter } from '../types/manual';
-import type { Locale, LocalizedText, PageKind, WikiArticle } from '../types/wiki';
+import type { Locale, LocalizedText, PageKind } from '../types/wiki';
 import { SITE_CONFIG } from './site';
+
+interface RouteContentMeta {
+  readonly slug: string;
+  readonly title: LocalizedText;
+  readonly summary: LocalizedText;
+}
 
 export interface RouteSeoMeta {
   readonly path: string;
@@ -86,9 +91,9 @@ export const HUB_ROUTES_META: Readonly<Record<Exclude<PageKind, 'docs'>, RouteSe
 
 export function getRouteMeta(
   pageKind: PageKind,
-  article: WikiArticle,
+  article: RouteContentMeta,
   locale: Locale,
-  manualChapter?: ManualChapter | null
+  manualChapter?: RouteContentMeta | null
 ): {
   readonly title: string;
   readonly description: string;

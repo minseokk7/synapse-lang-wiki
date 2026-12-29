@@ -194,15 +194,23 @@ html:not([data-theme='espresso']) [class*='divide-white/'] > :not([hidden]) ~ :n
 
 html:not([data-theme='espresso']) [class*='bg-white/\[0\.0'],
 html:not([data-theme='espresso']) .bg-white\/10,
+html:not([data-theme='espresso']) .bg-white\/12,
 html:not([data-theme='espresso']) .bg-white\/14,
 html:not([data-theme='espresso']) .bg-white\/15 {
   background-color: var(--surface-fg);
+}
+
+html:not([data-theme='espresso']) [class*='hover:bg-white/']:hover {
+  background-color: var(--surface-hover);
 }
 
 html:not([data-theme='espresso']) .bg-white\/30 {
   background-color: rgba(43, 30, 22, 0.34);
 }
 
+html:not([data-theme='espresso']) .bg-black\/25,
+html:not([data-theme='espresso']) .bg-black\/30,
+html:not([data-theme='espresso']) .bg-black\/35,
 html:not([data-theme='espresso']) .bg-black\/40,
 html:not([data-theme='espresso']) .bg-black\/45,
 html:not([data-theme='espresso']) .bg-black\/50 {
@@ -218,12 +226,22 @@ html:not([data-theme='espresso']) .text-emerald-100 {
 
 html:not([data-theme='espresso']) .text-amber-300,
 html:not([data-theme='espresso']) .text-amber-200,
-html:not([data-theme='espresso']) .text-amber-100 {
+html:not([data-theme='espresso']) .text-amber-100,
+html:not([data-theme='espresso']) [class*='text-amber-100/'] {
   color: #8a4b00;
 }
 
+html:not([data-theme='espresso']) .text-sky-300 {
+  color: #0b5d8a;
+}
+
+html:not([data-theme='espresso']) .text-violet-300 {
+  color: #5b2d91;
+}
+
 html:not([data-theme='espresso']) .text-red-300,
-html:not([data-theme='espresso']) .text-red-200 {
+html:not([data-theme='espresso']) .text-red-200,
+html:not([data-theme='espresso']) .text-red-100 {
   color: var(--err);
 }
 
@@ -260,6 +278,28 @@ html:not([data-theme='espresso']) .espresso-screen [class*='border-white/'] {
 
 html:not([data-theme='espresso']) .espresso-screen [class*='bg-white/\[0\.0'] {
   background-color: rgba(243, 236, 224, 0.05);
+}
+
+html:not([data-theme='espresso']) .espresso-screen .bg-black\/30,
+html:not([data-theme='espresso']) .espresso-screen .bg-black\/35 {
+  background-color: var(--screen-bar);
+}
+
+html:not([data-theme='espresso']) .espresso-screen .text-\[var\(--ok\)\],
+html:not([data-theme='espresso']) .espresso-screen .text-emerald-300,
+html:not([data-theme='espresso']) .espresso-screen [class*='text-emerald-300/'] {
+  color: var(--screen-scope-green);
+}
+
+html:not([data-theme='espresso']) .espresso-screen .text-\[var\(--err\)\],
+html:not([data-theme='espresso']) .espresso-screen .text-red-300 {
+  color: #ff7a72;
+}
+
+html:not([data-theme='espresso']) .espresso-screen .text-amber-300,
+html:not([data-theme='espresso']) .espresso-screen .text-amber-200,
+html:not([data-theme='espresso']) .espresso-screen [class*='text-amber-100'] {
+  color: #fbbf24;
 }
 
 /* Visible, accessible scrollbars */

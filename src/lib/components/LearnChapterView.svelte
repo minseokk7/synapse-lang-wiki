@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { UI_LABELS, t } from '../config/site';
-  import { ARTICLES_BY_SLUG } from '../data/articles';
+  import { ARTICLE_META_BY_SLUG } from '../data/routeManifest';
   import {
     MANUAL_CHAPTERS,
+    MANUAL_CHAPTERS_BY_SLUG,
     MANUAL_PARTS_BY_ID,
     getAdjacentChapters
   } from '../data/manual';
@@ -23,7 +24,10 @@
     security: 'border-l-[var(--err)]'
   };
 
-  let chapter = $derived(wikiStore.currentManualChapter ?? MANUAL_CHAPTERS[0]);
+  let chapter = $derived(
+    (wikiStore.activeManualSlug ? MANUAL_CHAPTERS_BY_SLUG.get(wikiStore.activeManualSlug) : null) ??
+      MANUAL_CHAPTERS[0]
+  );
   let chapterPos = $derived(Math.max(1, MANUAL_CHAPTERS.findIndex((c) => c.slug === chapter.slug) + 1));
   let part = $derived(MANUAL_PARTS_BY_ID.get(chapter.partId));
   let adjacent = $derived(getAdjacentChapters(chapter.slug));
@@ -31,9 +35,24 @@
 
   let relatedDocs = $derived.by(() =>
     chapter.relatedDocSlugs
-      .map((slug) => ARTICLES_BY_SLUG.get(slug))
+      .map((slug) => ARTICLE_META_BY_SLUG.get(slug))
       .filter((a): a is NonNullable<typeof a> => a !== undefined)
   );
+
+  $effect(() => {
+    const items = chapter.sections.map((s) => ({ id: s.id, title: s.title }));
+    items.push({
+      id: 'chapter-lab',
+      title: { ko: '직접 해보기 (실습)', en: 'Hands-On Lab' }
+    });
+    if (chapter.quiz.length > 0) {
+      items.push({
+        id: 'chapter-quiz',
+        title: { ko: '이해도 체크 퀴즈', en: 'Knowledge Quiz' }
+      });
+    }
+    wikiStore.tocItems = items;
+  });
 
   onMount(() => {
     manualStore.ensureLoaded();

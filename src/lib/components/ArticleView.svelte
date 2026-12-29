@@ -1,6 +1,6 @@
 <script lang="ts">
   import { UI_LABELS, t } from '../config/site';
-  import { getAdjacentArticles } from '../data/articles';
+  import { ARTICLES_BY_SLUG, WIKI_ARTICLES, getAdjacentArticles } from '../data/articles';
   import { wikiStore } from '../stores/wiki.svelte';
   import { renderInlineProse } from '../utils/snHighlight';
   import type { CalloutTone } from '../types/wiki';
@@ -8,11 +8,14 @@
   import CodeBlock from './CodeBlock.svelte';
   import ErrorTable from './ErrorTable.svelte';
   import ReleaseAssetsBox from './ReleaseAssetsBox.svelte';
-  import StdCatalog from './StdCatalog.svelte';
   import TierDiagram from './TierDiagram.svelte';
 
-  let article = $derived(wikiStore.currentArticle);
+  let article = $derived(ARTICLES_BY_SLUG.get(wikiStore.activeSlug) ?? WIKI_ARTICLES[0]);
   let adjacent = $derived(getAdjacentArticles(article.slug));
+
+  $effect(() => {
+    wikiStore.tocItems = article.sections.map((s) => ({ id: s.id, title: s.title }));
+  });
 
   const CALLOUT_ACCENTS: Record<CalloutTone, string> = {
     info: 'border-l-[var(--accent)]',
@@ -196,7 +199,13 @@
               {:else if block.kind === 'tierDiagram'}
                 <TierDiagram />
               {:else if block.kind === 'stdCatalog'}
-                <StdCatalog />
+                {#await import('./StdCatalog.svelte')}
+                  <div class="rounded-lg border border-[var(--border-fg)] bg-[var(--bg-panel)] p-6 text-xs text-[var(--muted)]">
+                    {wikiStore.locale === 'ko' ? '표준 라이브러리 API 카탈로그(1,088 API)를 불러오는 중…' : 'Loading Standard Library API Catalog (1,088 APIs)…'}
+                  </div>
+                {:then mod}
+                  <mod.default />
+                {/await}
               {:else if block.kind === 'errorTable'}
                 <ErrorTable />
               {:else if block.kind === 'releaseAssets'}

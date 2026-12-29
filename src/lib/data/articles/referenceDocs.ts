@@ -149,12 +149,12 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
     category: 'reference',
     badge: { ko: '표준 라이브러리 · 62모듈 · 1,088 API', en: 'Standard Library · 62 Modules · 1,088 APIs' },
     title: {
-      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 61종 + dsp_ui)',
-      en: 'Standard Library Full API Catalog (61 std/* Modules + dsp_ui)'
+      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 62종 + dsp_ui)',
+      en: 'Standard Library Full API Catalog (62 std/* Modules + dsp_ui)'
     },
     summary: {
-      ko: '실제 `std/*.sn` 61개 모듈과 `packages/synapse-dsp-ui`에서 추출한 **1,088개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 `effects`**를 실시간 검색·펼쳐보기·딥링크(`#std.vec`)로 탐색하세요.',
-      en: 'Browse and search **1,088 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required `effects`** extracted directly from all 61 `std/*.sn` modules and `packages/synapse-dsp-ui`.'
+      ko: '실제 std/*.sn 62개 모듈과 packages/synapse-dsp-ui에서 추출한 1,088개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.',
+      en: 'Browse and search 1,088 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 62 std/*.sn modules and packages/synapse-dsp-ui.'
     },
     keywords: [
       'std',
@@ -177,7 +177,7 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
     sections: [
       {
         id: 'interactive-stdlib',
-        title: { ko: '전체 61개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 61-Module + dsp_ui Signature Explorer' },
+        title: { ko: '전체 62개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 62-Module + dsp_ui Signature Explorer' },
         blocks: [
           {
             kind: 'stdCatalog'
@@ -368,8 +368,8 @@ pub fn main() -> i32 effects { io, mem } {
           {
             kind: 'paragraph',
             text: {
-              ko: '브라우저 WASM 플레이그라운드는 설치 없이 코어 문법·SMT 계약·OWN-ISLAND·보안 검증(`E81`/`E82`)·샌드박스 누수 감사를 체험하는 경량 단일 파일 샌드박스입니다. 57개 `std/*.sn` 파일 임포트, `packages/synapse-dsp-ui` 외부 패키지, OS 창/OpenGL/DLL FFI 실행은 로컬 `snc` CLI 또는 브라우저에서 1클릭으로 열리는 GitHub Codespaces 환경에서 완전하게 동작합니다.',
-              en: 'The browser WASM playground is a lightweight single-file sandbox for testing core syntax, SMT contracts, OWN-ISLAND, `E81`/`E82` security, and leak auditing. Full 57-module `std/*.sn` loading, external packages (`packages/synapse-dsp-ui`), OpenGL windows, and OS FFI run in local `snc` CLI or 1-click GitHub Codespaces.'
+              ko: '브라우저 WASM 플레이그라운드는 설치 없이 코어 문법·SMT 계약(`smtWitness`)·OWN-ISLAND·`provide`/`scope` 모킹·`std.algebra`·`std.prop`·보안 검증(`E81`/`E82`)·샌드박스 누수 감사를 체험하는 경량 단일 파일 샌드박스입니다. 전체 62개 `std/*.sn` 파일 임포트, `packages/synapse-dsp-ui` 외부 패키지, OS 창/OpenGL/DLL FFI 실행은 로컬 `snc` CLI 또는 브라우저에서 1클릭으로 열리는 GitHub Codespaces 환경에서 완전하게 동작합니다.',
+              en: 'The browser WASM playground is a lightweight single-file sandbox for testing core syntax, SMT contracts (`smtWitness`), OWN-ISLAND, `provide`/`scope` mocking, `std.algebra`, `std.prop`, `E81`/`E82` security, and leak auditing. Full 62-module `std/*.sn` loading, external packages (`packages/synapse-dsp-ui`), OpenGL windows, and OS FFI run in local `snc` CLI or 1-click GitHub Codespaces.'
             }
           }
         ]

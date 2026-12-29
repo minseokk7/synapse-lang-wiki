@@ -123,7 +123,7 @@ pub fn build_frozen_ring() -> i64 effects { io, mem } {
     highlights: [
       { ko: '일반 --vm: 스텝 무제한 · 512 MB · O(1) 동적 힙 재활용', en: 'Standard --vm: unlimited steps, 512 MB, O(1) dynamic heap' },
       { ko: '--sandbox: UAF(107) / Double-Free(108) / Leak(111) 격리 감사', en: '--sandbox: UAF(107) / Double-Free(108) / Leak(111) quarantine' },
-      { ko: '5-모드 차등 퍼저 500/500 실패 0건 검증', en: 'Verified 500/500 passes in 5-mode differential fuzzer' }
+      { ko: '5-모드 차등 퍼저 250/250 실패 0건 검증', en: 'Verified 250/250 passes in 5-mode differential fuzzer' }
     ],
     code: `fn tail_sum(n: i64, acc: i64) -> i64 effects { pure } {
   if n <= 0 { return acc; }

@@ -34,6 +34,13 @@ export interface PlaygroundStats {
   readonly engine: string;
 }
 
+export interface PlaygroundSmtWitness {
+  readonly kind: string;
+  readonly line: number;
+  readonly counterexample: number;
+  readonly bound: number;
+}
+
 export interface PlaygroundResult {
   readonly ok: boolean;
   readonly mode: 'run' | 'verify';
@@ -43,6 +50,7 @@ export interface PlaygroundResult {
   readonly fnCount: number;
   readonly diagnostics: readonly PlaygroundDiagnostic[];
   readonly trap: PlaygroundTrap | null;
+  readonly smtWitness?: PlaygroundSmtWitness | null;
   readonly stats: PlaygroundStats;
   readonly elapsedMs: number;
 }

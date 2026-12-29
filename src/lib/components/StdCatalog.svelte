@@ -213,7 +213,7 @@
           ? '모듈명, 함수명(예: vec_try_get), 설명, 레이아웃, effects(예: ffi) 검색…'
           : 'Filter by module, function (e.g. vec_try_get), description, or effect (e.g. ffi)…'}
         aria-label={t(UI_LABELS.stdFilterPlaceholder, wikiStore.locale)}
-        class="h-8 w-full flex-1 rounded-md border border-white/10 bg-[var(--bg-code)] px-3 text-xs text-white/90 placeholder-white/40 outline-none focus:border-[var(--accent)] sm:max-w-md"
+        class="h-8 w-full flex-1 rounded-md border border-[var(--border-fg)] bg-[var(--bg)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:border-[var(--accent)] sm:max-w-md"
       />
       <div class="flex flex-wrap items-center gap-2">
         <button
