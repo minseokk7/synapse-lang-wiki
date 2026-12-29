@@ -33,7 +33,7 @@ export const GETTING_STARTED_ARTICLES: readonly WikiArticle[] = [
               },
               {
                 label: { ko: 'Micro-TCB 자가 감사', en: 'Micro-TCB Self-Audit' },
-                value: '941 fns',
+                value: '1,000 fns',
                 detail: {
                   ko: '--strict --forbid-unsafe · unsafe 0건 · SMT 0건',
                   en: '--strict --forbid-unsafe · 0 unsafe · 0 SMT violations'
@@ -51,10 +51,10 @@ export const GETTING_STARTED_ARTICLES: readonly WikiArticle[] = [
               },
               {
                 label: { ko: 'n-body 가속 & 크기', en: 'n-body Speedup & Size' },
-                value: '201.0 ms',
+                value: '170.5 ms',
                 detail: {
-                  ko: 'Pure-VEX+FMA3 MemFold · C gcc -O3 추월 · 6.5 KB',
-                  en: 'Pure-VEX+FMA3 MemFold · beats C gcc -O3 · 6.5 KB'
+                  ko: '4-Wide SLP + FMA3 · Rust -O3 추월 · 8.7 KB',
+                  en: '4-Wide SLP + FMA3 · beats Rust -O3 · 8.7 KB'
                 },
                 accent: 'violet'
               }

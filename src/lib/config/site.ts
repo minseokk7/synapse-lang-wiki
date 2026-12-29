@@ -81,13 +81,13 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Windows x86-64 (AVX2 / FMA3)',
       en: 'Windows x86-64 (AVX2 / FMA3)'
     },
-    sizeLabel: '2.01 MB',
-    sizeBytes: 2107904,
-    sha256: '9815AF2CA3179818078C4934D70F8B94B083CA835633B7EC169C1AA45106B903',
+    sizeLabel: '1.99 MiB',
+    sizeBytes: 2082304,
+    sha256: '5FBBE6429A787621CCF2811BEE2180785DAA40824F30481BE94B9877A024489D',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc.exe',
     note: {
-      ko: '3-Stage --release 고정점 (Stage2 == Stage3) · 아이콘 내장 PE32+ · SHA256SUMS 검증',
-      en: '3-Stage --release fixed point (Stage2 == Stage3) · embedded icon PE32+ · SHA256SUMS verified'
+      ko: 'v6.1.0 3-Stage --release 고정점 (Stage2 == Stage3) · 4-Wide SLP · SHA256SUMS 검증',
+      en: 'v6.1.0 3-Stage --release fixed point (Stage2 == Stage3) · 4-Wide SLP · SHA256SUMS verified'
     }
   },
   {
@@ -96,13 +96,13 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Windows x86-64 (SSE2 베이스라인)',
       en: 'Windows x86-64 (SSE2 Baseline)'
     },
-    sizeLabel: '2.01 MB',
-    sizeBytes: 2105344,
-    sha256: '3E6B450026BF6C8FD9792090FDA363C301E7AAB671EED6BDE6DA20E672215459',
+    sizeLabel: '1.98 MiB',
+    sizeBytes: 2078720,
+    sha256: 'A46C345BCFDB6EC008F6D30922BDA11A12CA12D8BECD3D2524D2CDC1F6F22431',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-sse2.exe',
     note: {
-      ko: 'VEX/AVX 명령 0개 감사 완료 · 구형 CPU 자동 폴백 + Dekker 무오차 FMA',
-      en: 'Audited 0 VEX/AVX instructions · auto-fallback for legacy CPUs + Dekker exact FMA'
+      ko: 'v6.1.0 0-VEX SSE2 출력 감사 완료 · 2-Wide SSE2 SLP + Dekker 무오차 FMA',
+      en: 'v6.1.0 audited 0-VEX SSE2 codegen · 2-Wide SSE2 SLP + Dekker exact FMA'
     }
   },
   {
@@ -111,13 +111,13 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Linux x86-64 (Static PIE ELF64)',
       en: 'Linux x86-64 (Static PIE ELF64)'
     },
-    sizeLabel: '2.01 MB',
-    sizeBytes: 2106023,
-    sha256: '9BEFE204DB6BE175F799565B86CD65968B72730DA67610CA8CECCCDA81070376',
+    sizeLabel: '1.98 MiB',
+    sizeBytes: 2080682,
+    sha256: 'D0E0B27BFE2E21DF40DF585EC883B48F0A91474118B939F5A92154E6ECD52477',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-linux-x86_64',
     note: {
-      ko: '외부 libc 의존성 없는 단일 정적 PIE 실행 파일 · 크로스 OS 비트 일치 검증',
-      en: 'Zero-dependency static PIE executable · verified cross-OS bit-identical'
+      ko: 'v6.1.0 외부 libc 의존성 없는 단일 정적 PIE ELF64 실행 파일',
+      en: 'v6.1.0 zero-dependency static PIE ELF64 executable'
     }
   }
 ] as const;

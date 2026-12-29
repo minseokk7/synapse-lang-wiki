@@ -42,26 +42,26 @@ export const BENCHMARK_SUITES: readonly BenchmarkSuite[] = [
       en: 'fannkuch-redux (N = 10)'
     },
     workload: {
-      ko: 'Windows x86-64 동일 머신 · 5회 중앙값 · 정수 순열 뒤집기 & 분기 집약 루프',
-      en: 'Same Windows x86-64 machine · 5-run median · integer permutation & branch-heavy loop'
+      ko: 'Windows x86-64 동일 머신 · 15라운드 ABBA 인터리브(30샘플) · 정수 순열 뒤집기 & 분기 집약 루프',
+      en: 'Same Windows x86-64 machine · 15-round ABBA interleaved (30 samples) · permutation & branch-heavy loop'
     },
     checksum: 'checksum=73196, Pfannkuchen(10)=38 (8개 언어 비트 일치)',
     unit: 'ms',
     insight: {
-      ko: 'SSA-O3 Load CSE·Fused SIB 인덱스·크로스-폴스루 Fused CMP+cmovcc·인플레이스 스필 연산·루프 바디 16B 정렬로 173.9 ms(최솟값 170.9 ms)를 기록하여 C gcc -O3(177.7 ms)와 Go 1.25(174.3 ms)를 모두 추월했습니다. 빌드 시간 24.0 ms, 실행 파일은 단 5.5 KB입니다.',
-      en: 'SSA-O3 Load CSE, Fused SIB indexing, cross-fallthrough Fused CMP+cmovcc, in-place spill arithmetic, and 16B loop-body alignment reach 173.9 ms (min 170.9 ms) — beating both C gcc -O3 (177.7 ms) and Go 1.25 (174.3 ms) while compiling in 24.0 ms into a 5.5 KB native binary.'
+      ko: 'v6.1의 Pattern 7-fast 128-bit XMM 직선 복사(CPUID/vzeroupper 0회)·중첩 핫 루프 1-회전 필링·역방향 IV 강도절감·Multi-SELECT Fused CMP·잔여 구간 스필러로 중앙값 147.7 ms(최솟값 138.5 ms, 14/15 페어 승)를 기록해 Rust -O3(157.7 ms)를 6.29% 추월했습니다. 출력 바이너리는 단 5.6 KB(Rust 대비 23.5× 작음)입니다.',
+      en: 'v6.1 Pattern 7-fast straight-line XMM copy (0 CPUID/vzeroupper), hot inner loop 1-iter peeling, reverse IV strength reduction, multi-SELECT fused CMP, and remaining-span spilling reach 147.7 ms median (min 138.5 ms, 14/15 paired wins) — beating Rust -O3 (157.7 ms) by 6.29% in a 5.6 KB binary (23.5× smaller).'
     },
     entries: [
-      { language: 'Rust (-O3)', runtime: 'LLVM · 133 KB', medianMs: 158.4, binaryKb: 133.1 },
       {
-        language: 'Synapse (snc)',
-        runtime: '--release · 5.5 KB · build 24.0 ms',
-        medianMs: 173.9,
-        minMs: 170.9,
-        binaryKb: 5.5,
-        buildMs: 24.0,
+        language: 'Synapse (snc v6.1)',
+        runtime: '--release · 5.6 KB · 14/15 ABBA wins',
+        medianMs: 147.7,
+        minMs: 138.5,
+        binaryKb: 5.6,
+        buildMs: 10.0,
         isSynapse: true
       },
+      { language: 'Rust (-O3)', runtime: 'LLVM · 132.6 KB', medianMs: 157.7, minMs: 146.9, binaryKb: 132.6 },
       { language: 'Go 1.25', runtime: 'gc native · 2,343 KB', medianMs: 174.3, binaryKb: 2342.9 },
       { language: 'C (gcc -O3)', runtime: 'GCC native · 65 KB', medianMs: 177.7, binaryKb: 65.1 },
       { language: 'Bun 1.4', runtime: 'JSC JIT', medianMs: 264.2 },
@@ -77,26 +77,26 @@ export const BENCHMARK_SUITES: readonly BenchmarkSuite[] = [
       en: 'n-body (5,000,000 steps)'
     },
     workload: {
-      ko: 'Windows x86-64 동일 머신 · 5회 중앙값 · 배정밀도 부동소수점(f64) 5체 중력 적분',
-      en: 'Same Windows x86-64 machine · 5-run median · double-precision f64 5-body orbital simulation'
+      ko: 'Windows x86-64 동일 머신 · 15라운드 ABBA 인터리브(30샘플) · 배정밀도 부동소수점(f64) 5체 중력 적분',
+      en: 'Same Windows x86-64 machine · 15-round ABBA interleaved (30 samples) · double-precision f64 5-body orbital simulation'
     },
-    checksum: '-0.169075163 -> -0.169083133 (AVX2 FMA3 / SSE2 비트 일치)',
+    checksum: '-0.169075163 -> -0.169083133 (AVX1 4-Wide SLP / SSE2 비트 일치)',
     unit: 'ms',
     insight: {
-      ko: 'Pure-VEX + AVX/FMA3 메모리 오퍼랜드 융합(vfmadd213sd/vsubsd [base+idx*8]) + 단일 반올림 FMA3 + 루프 가중 XMM 스필로 201.0 ms(최솟값 199.4 ms, 출력 단 6.5 KB)를 기록해 C gcc -O3(206.4 ms)를 추월하고 Go 1.25 대비 1.46×, Python 3.14 대비 239× 빠릅니다.',
-      en: 'Pure-VEX + AVX/FMA3 memory-operand folding (`vfmadd213sd`/`vsubsd [base+idx*8]`) + single-rounding FMA3 + loop-weighted XMM spilling reaches 201.0 ms (min 199.4 ms, 6.5 KB binary) — beating C gcc -O3 (206.4 ms) and running 1.46× faster than Go 1.25 and 239× faster than Python 3.14.'
+      ko: 'v6.1의 다중 블록 SESE 소형 언롤 + 최상단 파이프라이닝 4-wide f64 SLP(vsqrtpd/vmulpd/vdivpd 4+4+2) + 생애구간 분할 클로닝 + XMM Remat 메모리 폴딩으로 중앙값 170.5 ms(최솟값 160.7 ms, 8.7 KB)를 기록해 Rust -O3(182.5 ms)를 6.58%(13/15승), GCC -O3 -march=native(211.7 ms)를 21.52%(10/10 전승) 추월했습니다.',
+      en: 'v6.1 multi-block SESE small unroll + top-pipelined 4-wide f64 SLP (vsqrtpd/vmulpd/vdivpd 4+4+2) + live-range cloning + XMM remat memory folding reach 170.5 ms median (min 160.7 ms, 8.7 KB) — beating Rust -O3 (182.5 ms) by 6.58% (13/15 wins) and GCC -O3 -march=native (211.7 ms) by 21.52% (10/10 wins).'
     },
     entries: [
-      { language: 'Rust (-O3)', runtime: 'LLVM · 134 KB', medianMs: 181.4, binaryKb: 134.0 },
       {
-        language: 'Synapse (snc)',
-        runtime: 'Pure-VEX + FMA3 MemFold · 6.5 KB',
-        medianMs: 201.0,
-        minMs: 199.4,
-        binaryKb: 6.5,
+        language: 'Synapse (snc v6.1)',
+        runtime: '4-Wide SLP + FMA3 + Remat · 8.7 KB',
+        medianMs: 170.5,
+        minMs: 160.7,
+        binaryKb: 8.7,
         isSynapse: true
       },
-      { language: 'C (gcc -O3)', runtime: 'GCC native · 64.5 KB', medianMs: 206.4, binaryKb: 64.5 },
+      { language: 'Rust (-O3)', runtime: 'LLVM · 137.2 KB', medianMs: 182.5, minMs: 174.5, binaryKb: 137.2 },
+      { language: 'C (gcc -O3 -march=native)', runtime: 'GCC native · 66.0 KB', medianMs: 211.7, minMs: 203.7, binaryKb: 66.0 },
       { language: 'Go 1.25', runtime: 'gc native · 2,290 KB', medianMs: 293.0, binaryKb: 2290 },
       { language: 'Bun 1.4', runtime: 'JSC JIT', medianMs: 442.8 },
       { language: 'Node.js 24', runtime: 'V8 JIT', medianMs: 666.8 },

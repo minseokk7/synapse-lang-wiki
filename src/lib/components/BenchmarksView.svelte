@@ -13,17 +13,17 @@
   }[] = [
     {
       target: 'n-body (5M steps)',
-      binary: 'PE32+ x86-64 (--release)',
-      size: '6.5 KB',
-      time: '201.0 ms',
-      note: { ko: 'Pure-VEX + FMA3 메모리 오퍼랜드 융합 · C gcc -O3(206.4 ms) 추월', en: 'Pure-VEX + FMA3 mem-operand folding · beats C gcc -O3 (206.4 ms)' }
+      binary: 'PE32+ x86-64 (v6.1 --release)',
+      size: '8.7 KB',
+      time: '170.5 ms',
+      note: { ko: '4-Wide f64 SLP + SESE 언롤 + Remat 폴딩 · Rust -O3(182.5 ms) 6.58% 추월 (13/15승)', en: '4-Wide f64 SLP + SESE unroll + remat folding · beats Rust -O3 (182.5 ms) by 6.58% (13/15 wins)' }
     },
     {
       target: 'fannkuch-redux (N=10)',
-      binary: 'PE32+ x86-64 (--release)',
-      size: '5.5 KB',
-      time: '173.9 ms',
-      note: { ko: '빌드 24.0 ms · C gcc -O3(177.7 ms) 및 Go 1.25(174.3 ms) 동시 추월', en: '24.0 ms build · beats both C gcc -O3 (177.7 ms) and Go 1.25 (174.3 ms)' }
+      binary: 'PE32+ x86-64 (v6.1 --release)',
+      size: '5.6 KB',
+      time: '147.7 ms',
+      note: { ko: 'Pattern 7-fast XMM + 루프 필링 + 역방향 IV · Rust -O3(157.7 ms) 6.29% 추월 (14/15승)', en: 'Pattern 7-fast XMM + loop peeling + reverse IV · beats Rust -O3 (157.7 ms) by 6.29% (14/15 wins)' }
     },
     {
       target: 'binary-trees (N=18)',
@@ -33,11 +33,11 @@
       note: { ko: '직접 범프 포인터 + RBP-less 프레임 + 콜드 침강 · Rust 아레나(329.4 ms) 49 ms 추월', en: 'Direct bump-pointer + RBP-less frame + cold sinking · beats Rust Arena (329.4 ms) by 49 ms' }
     },
     {
-      target: 'snc Self-Hosting (Full)',
+      target: 'snc Self-Hosting (v6.1.0)',
       binary: 'Windows PE32+ (snc.exe)',
-      size: '1.96 MiB',
-      time: '0.56 s',
-      note: { ko: 'Stage2 == Stage3 비트 동일 고정점 · 자가 빌드 19×+ 가속 · AOT+VM+LSP+DAP 내장', en: 'Stage2 == Stage3 fixed point · 19×+ faster self-compile · AOT+VM+LSP+DAP built-in' }
+      size: '1.99 MiB',
+      time: '0.61 s',
+      note: { ko: 'Stage2 == Stage3 비트 동일 고정점 · 1,000 fns · O3 TV 폴백 0 · AOT+VM+LSP+DAP 내장', en: 'Stage2 == Stage3 fixed point · 1,000 fns · 0 O3 TV fallbacks · AOT+VM+LSP+DAP built-in' }
     },
     {
       target: 'Production VM (--vm)',

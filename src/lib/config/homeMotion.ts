@@ -36,19 +36,19 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'binary-size',
     figCode: 'FIG. 01',
     label: { ko: '단일 바이너리', en: 'Single Binary' },
-    targetValue: 2.01,
+    targetValue: 1.99,
     decimals: 2,
-    suffix: ' MB',
+    suffix: ' MiB',
     detail: {
-      ko: 'AOT + VM + LSP + DAP · 4-Way 고정점',
-      en: 'AOT + VM + LSP + DAP · 4-Way fixed point'
+      ko: 'v6.1.0 AOT + VM + LSP + DAP · 3-Stage 고정점',
+      en: 'v6.1.0 AOT + VM + LSP + DAP · 3-Stage fixed point'
     }
   },
   {
     id: 'tcb-audit',
     figCode: 'FIG. 02',
     label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' },
-    targetValue: 983,
+    targetValue: 1000,
     decimals: 0,
     suffix: ' fns',
     detail: {
@@ -61,12 +61,12 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'n-body',
     figCode: 'FIG. 03',
     label: { ko: 'n-body (5M steps)', en: 'n-body (5M steps)' },
-    targetValue: 201.0,
+    targetValue: 170.5,
     decimals: 1,
     suffix: ' ms',
     detail: {
-      ko: 'Pure-VEX FMA3 · C gcc -O3 추월 · 6.5 KB',
-      en: 'Pure-VEX FMA3 · beats C gcc -O3 · 6.5 KB'
+      ko: '4-Wide SLP + FMA3 · Rust -O3 추월 · 8.7 KB',
+      en: '4-Wide SLP + FMA3 · beats Rust -O3 · 8.7 KB'
     }
   },
   {
@@ -111,8 +111,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
       en: 'Direct 8-Target Machine Code Emission (Zero LLVM/Linker)'
     },
     desc: {
-      ko: 'Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, 바이트코드(.snb)까지 외부 툴체인 없이 2.01 MB 단일 바이너리에서 직접 생성합니다.',
-      en: 'Emits Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, and .snb bytecode directly from one 2.01 MB binary.'
+      ko: 'Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, 바이트코드(.snb)까지 외부 툴체인 없이 1.99 MiB 단일 바이너리에서 직접 생성합니다.',
+      en: 'Emits Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, and .snb bytecode directly from one 1.99 MiB binary.'
     },
     docSlug: 'cross-compile-deploy'
   },
@@ -121,16 +121,16 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     code: 'DIE 02',
     share: '22%',
     spanClass: 'col-span-6 sm:col-span-3',
-    name: { ko: 'SSA-O3 · Pure-VEX', en: 'SSA-O3 & Pure-VEX' },
-    sub: 'GVN · LICM · FMA3 · 0-VEX SSE2',
-    badge: '0-VEX SSE2',
+    name: { ko: 'SSA-O3 · 4-Wide SLP', en: 'SSA-O3 & 4-Wide SLP' },
+    sub: 'SLP4 · Unroll · Peel · 0-VEX SSE2',
+    badge: 'BEATS RUST -O3',
     title: {
-      ko: 'AVX2/FMA3 가속 + 구형 CPU 무오차 Dekker 폴백',
-      en: 'AVX2/FMA3 Optimization + 0-VEX SSE2 Dekker Fallback'
+      ko: '4-Wide f64 SLP · 소형 언롤 · 루프 필링 + 0-VEX SSE2 폴백',
+      en: '4-Wide f64 SLP, Small Unroll & Loop Peeling + 0-VEX SSE2 Fallback'
     },
     desc: {
-      ko: 'GVN·LICM·SROA·인라인 최적화와 Pure-VEX 메모리 오퍼랜드 융합으로 n-body·fannkuch에서 C gcc -O3를 추월하며, --cpu sse2 빌드 시 VEX 명령어 0개를 보장합니다.',
-      en: 'Combines GVN, LICM, SROA, and Pure-VEX FMA3 memory folding to beat C gcc -O3, with audited 0-VEX SSE2 fallback via --cpu sse2.'
+      ko: '최상단 파이프라이닝 4-wide f64 SLP, SESE 소형 언롤, 루프 필링·역방향 IV, XMM Remat 폴딩으로 fannkuch·n-body 모두에서 Rust -O3를 추월하며 --cpu sse2 0-VEX를 보장합니다.',
+      en: 'Top-pipelined 4-wide f64 SLP, SESE small unroll, loop peeling, reverse IV, and XMM remat folding beat Rust -O3 on both fannkuch & n-body with audited 0-VEX SSE2 fallback.'
     },
     docSlug: 'compiler-benchmarks'
   },
@@ -140,8 +140,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     share: '14%',
     spanClass: 'col-span-6 sm:col-span-2',
     name: { ko: 'Micro-TCB', en: 'Micro-TCB' },
-    sub: '983 fns · smt=0',
-    badge: '983 FNS · SMT=0',
+    sub: '1,000 fns · smt=0',
+    badge: '1000 FNS · SMT=0',
     title: {
       ko: '독립 검증 커널 & 구체 반례 smtWitness',
       en: 'Independent Verification Kernel & Concrete smtWitness'

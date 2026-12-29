@@ -410,11 +410,11 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
           <h1 class="m-0 text-3xl font-bold tracking-[-0.025em] text-[var(--ink)] sm:text-[2.85rem] sm:leading-[1.12]">
             {#if wikiStore.locale === 'ko'}
               외부 툴체인 없는<br />
-              <span class="text-[var(--accent-text)]">2.01 MB</span> AOT + VM<br />
+              <span class="text-[var(--accent-text)]">1.99 MiB</span> AOT + VM<br />
               시스템 프로그래밍 언어
             {:else}
               Zero-dependency<br />
-              <span class="text-[var(--accent-text)]">2.01 MB</span> AOT + VM<br />
+              <span class="text-[var(--accent-text)]">1.99 MiB</span> AOT + VM<br />
               systems language
             {/if}
           </h1>
@@ -651,7 +651,7 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
     </div>
   </section>
 
-  <!-- RACK 01: Silicon Die X-Ray (2.01 MB Single Binary Schematic) -->
+  <!-- RACK 01: Silicon Die X-Ray (1.99 MiB Single Binary Schematic) -->
   <SiliconDieXray />
 
   <!-- RACK 02: OWN-ISLAND 5-Tier Interactive Memory Bench -->
