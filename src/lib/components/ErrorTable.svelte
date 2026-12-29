@@ -8,10 +8,10 @@
   type StageFilter = 'all' | ErrorCodeItem['stage'];
 
   const STAGES: readonly { id: StageFilter; label: LocalizedText }[] = [
-    { id: 'all', label: { ko: '전체 (32)', en: 'All (32)' } },
+    { id: 'all', label: { ko: `전체 (${ERROR_CODES.length})`, en: `All (${ERROR_CODES.length})` } },
     { id: 'island', label: { ko: 'OWN-ISLAND (E90–E95)', en: 'OWN-ISLAND (E90–E95)' } },
-    { id: 'security', label: { ko: '보안 (E81–E82)', en: 'Security (E81–E82)' } },
-    { id: 'contract', label: { ko: 'SMT 계약', en: 'SMT Contracts' } },
+    { id: 'security', label: { ko: '보안 · 상수-시간 (E81–E88)', en: 'Security & CT (E81–E88)' } },
+    { id: 'contract', label: { ko: 'SMT · 증명 · 락 (E71–E89)', en: 'SMT, Prove & Locks' } },
     { id: 'ownership', label: { ko: '소유권 · Async', en: 'Ownership & Async' } },
     { id: 'effect', label: { ko: '이펙트', en: 'Effects' } },
     { id: 'type', label: { ko: '타입 · 트레이트', en: 'Types & Traits' } },

@@ -356,5 +356,56 @@ pub fn main() -> i64 effects { io, mem } {
   print_str("prop_i64(seed=42) = "); print_i64(sample);
   return 0;
 }`
+  },
+  {
+    id: 'formal-proof-locks',
+    label: { ko: '증명(prove) · #[total] · 계층 락(E89)', en: 'prove · #[total] · Leveled Locks (E89)' },
+    description: {
+      ko: '정적 보조정리 prove, 종료성 증명 #[total] + decreases, 데드락 자유 계층 락(E89), 상수-시간 Secret(E88) 통합 데모',
+      en: 'Static prove lemmas, #[total] + decreases termination, deadlock-free leveled locks (E89), and constant-time Secret<T> (E88).'
+    },
+    defaultMode: 'run',
+    code: `use std.verify;
+
+#[total]
+fn triangular(n: i64) -> i64
+  requires { n >= 0 }
+  ensures { result >= 0 }
+  effects { pure }
+{
+  let mut i = n;
+  let mut acc = 0;
+  while i > 0 decreases { i } {
+    acc = acc + i;
+    i = i - 1;
+  }
+  prove { acc >= 0 };
+  return acc;
+}
+
+// Secret<T> 분기/나눗셈/인덱싱 대신 상수-시간 비트마스크 선택 (E88 통과)
+fn ct_select_mask(mask: Secret<i64>, a: i64, b: i64) -> i64 effects { pure } {
+  return bit_or(bit_and(a, mask), bit_and(b, bit_xor(mask, -1)));
+}
+
+pub fn main() -> i64 effects { io, mem } {
+  // 계층 락: 반드시 엄격 감소 레벨(10 -> 5)로만 획득해야 E89 정적 통과!
+  let lk_outer = lock_new(10);
+  let lk_inner = lock_new(5);
+  lock_acquire_level(lk_outer, 10);
+  lock_acquire_level(lk_inner, 5);
+
+  let sum = triangular(20);
+  let selected = ct_select_mask(-1, sum, 0);
+
+  lock_release_level(lk_inner, 5);
+  lock_release_level(lk_outer, 10);
+  lock_free(lk_inner);
+  lock_free(lk_outer);
+
+  print_str("triangular(20) proved = ");
+  print_i64(selected);
+  return 0;
+}`
   }
 ];

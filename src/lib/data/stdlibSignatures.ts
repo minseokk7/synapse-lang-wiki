@@ -10876,5 +10876,153 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       "pub fn causal_store_export_text(det: i64, out_buf: i64, cap: i64) -> i64 effects { mem }",
       "pub fn causal_store_save_text(det: i64, path: i64) -> i64 effects { fs_write, mem }"
     ]
+  },
+  "std.verify": {
+    "headerNotes": [
+      "- 순수 .sn 0-Dep 형식 검증 라이브러리 (미사용 시 사용자 바이너리 +0B)",
+      "- 계층 락(Leveled Lock E89), 명시적 상태 BFS 모델 체커(PROVED/BOUNDED/VIOLATED), Büchi SCC Liveness Lasso, Wing-Gong 선형화 가능성, ReachTracker, verify_breaks & CRC-16 bt1 재현 토큰"
+    ],
+    "effects": [
+      "pure",
+      "mem",
+      "ffi"
+    ],
+    "functions": [
+      {
+        "name": "lock_new",
+        "signature": "pub fn lock_new() -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "계층 락 핸들 생성"
+      },
+      {
+        "name": "lock_free",
+        "signature": "pub fn lock_free(mtx: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "계층 락 핸들 해제"
+      },
+      {
+        "name": "lock_acquire_level",
+        "signature": "pub fn lock_acquire_level(mtx: i64, level: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "정적 엄격 감소 순서(E89)가 검증되는 계층 락 획득"
+      },
+      {
+        "name": "lock_release_level",
+        "signature": "pub fn lock_release_level(mtx: i64, level: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "보유 중인 계층 락 해제"
+      },
+      {
+        "name": "mc_explore",
+        "signature": "pub fn mc_explore(init_state: i64, max_states: i64, max_depth: i64, step_fn: i64, inv_fn: i64, canon_fn: i64, check_deadlock: i64, out_report: i64, out_trace: i64, trace_cap: i64) -> i64 effects { mem, ffi }",
+        "effects": ["mem", "ffi"],
+        "doc": "BFS 명시적 상태 모델 체커 (대칭 정규화, 데드락 탐지, 최단 반례 경로, PROVED/BOUNDED/VIOLATED 엄격 판정)"
+      },
+      {
+        "name": "mc_liveness",
+        "signature": "pub fn mc_liveness(init_state: i64, max_states: i64, step_fn: i64, prop_kind: i64, pred_p_fn: i64, pred_q_fn: i64, out_report: i64, out_lasso: i64, lasso_cap: i64) -> i64 effects { mem, ffi }",
+        "effects": ["mem", "ffi"],
+        "doc": "Büchi !P 부분그래프 Tarjan SCC 기반 활성(Liveness: Eventually/AlwaysEventually/LeadsTo) Lasso 반례 검증기"
+      },
+      {
+        "name": "mc_linearizable",
+        "signature": "pub fn mc_linearizable(ops_buf: i64, n_ops: i64, init_state: i64, apply_fn: i64) -> i64 effects { mem, ffi }",
+        "effects": ["mem", "ffi"],
+        "doc": "Wing-Gong 메모이제이션 DP 기반 동시 연산 이력 선형화 가능성(Linearizability) 판정기"
+      },
+      {
+        "name": "rt_new",
+        "signature": "pub fn rt_new(cap_in: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "시뮬레이션 커버리지·도달성 추적기 ReachTracker 생성"
+      },
+      {
+        "name": "rt_free",
+        "signature": "pub fn rt_free(rt: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "ReachTracker 메모리 해제"
+      },
+      {
+        "name": "rt_expect",
+        "signature": "pub fn rt_expect(rt: i64, id: i64, cond: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "1회 이상 평가된 불변 조건 기록"
+      },
+      {
+        "name": "rt_always",
+        "signature": "pub fn rt_always(rt: i64, id: i64, cond: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "항상 참이어야 하는 속성 기록"
+      },
+      {
+        "name": "rt_sometimes",
+        "signature": "pub fn rt_sometimes(rt: i64, id: i64, cond: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "최소 1회 이상 참으로 도달해야 하는 속성 기록"
+      },
+      {
+        "name": "rt_register_reachable",
+        "signature": "pub fn rt_register_reachable(rt: i64, id: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "필수 도달 체크포인트 사전 등록"
+      },
+      {
+        "name": "rt_reachable",
+        "signature": "pub fn rt_reachable(rt: i64, id: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "도달성 체크포인트 히트 기록"
+      },
+      {
+        "name": "rt_unreachable",
+        "signature": "pub fn rt_unreachable(rt: i64, id: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "도달 금지 지점 위반 기록"
+      },
+      {
+        "name": "rt_check_all",
+        "signature": "pub fn rt_check_all(rt: i64, out_stats4: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "모든 ReachTracker 속성/도달성 집계 검증 (통과 시 1)"
+      },
+      {
+        "name": "verify_breaks",
+        "signature": "pub fn verify_breaks(check_fn: i64, buggy_arg: i64) -> i64 effects { mem, ffi }",
+        "effects": ["mem", "ffi"],
+        "doc": "Fail-First 변이 게이트: 의도적 버그 입력에서 검증기가 실제 실패를 탐지하는지 검증"
+      },
+      {
+        "name": "bt1_encode",
+        "signature": "pub fn bt1_encode(seed: i64, depth: i64, state: i64, out_buf: i64, cap: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "CRC-16 무결성 검증 포함 결정론 재현 토큰(`bt1:...`) 인코딩"
+      },
+      {
+        "name": "bt1_decode",
+        "signature": "pub fn bt1_decode(tok_buf: i64, out_3: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "CRC-16 검증 후 결정론 재현 토큰(`seed, depth, state`) 디코딩"
+      }
+    ],
+    "signatures": [
+      "pub fn lock_new() -> i64 effects { mem }",
+      "pub fn lock_free(mtx: i64) -> i64 effects { mem }",
+      "pub fn lock_acquire_level(mtx: i64, level: i64) -> i64 effects { mem }",
+      "pub fn lock_release_level(mtx: i64, level: i64) -> i64 effects { mem }",
+      "pub fn mc_explore(init_state: i64, max_states: i64, max_depth: i64, step_fn: i64, inv_fn: i64, canon_fn: i64, check_deadlock: i64, out_report: i64, out_trace: i64, trace_cap: i64) -> i64 effects { mem, ffi }",
+      "pub fn mc_liveness(init_state: i64, max_states: i64, step_fn: i64, prop_kind: i64, pred_p_fn: i64, pred_q_fn: i64, out_report: i64, out_lasso: i64, lasso_cap: i64) -> i64 effects { mem, ffi }",
+      "pub fn mc_linearizable(ops_buf: i64, n_ops: i64, init_state: i64, apply_fn: i64) -> i64 effects { mem, ffi }",
+      "pub fn rt_new(cap_in: i64) -> i64 effects { mem }",
+      "pub fn rt_free(rt: i64) -> i64 effects { mem }",
+      "pub fn rt_expect(rt: i64, id: i64, cond: i64) -> i64 effects { mem }",
+      "pub fn rt_always(rt: i64, id: i64, cond: i64) -> i64 effects { mem }",
+      "pub fn rt_sometimes(rt: i64, id: i64, cond: i64) -> i64 effects { mem }",
+      "pub fn rt_register_reachable(rt: i64, id: i64) -> i64 effects { mem }",
+      "pub fn rt_reachable(rt: i64, id: i64) -> i64 effects { mem }",
+      "pub fn rt_unreachable(rt: i64, id: i64) -> i64 effects { mem }",
+      "pub fn rt_check_all(rt: i64, out_stats4: i64) -> i64 effects { mem }",
+      "pub fn verify_breaks(check_fn: i64, buggy_arg: i64) -> i64 effects { mem, ffi }",
+      "pub fn bt1_encode(seed: i64, depth: i64, state: i64, out_buf: i64, cap: i64) -> i64 effects { mem }",
+      "pub fn bt1_decode(tok_buf: i64, out_3: i64) -> i64 effects { mem }"
+    ]
   }
 };

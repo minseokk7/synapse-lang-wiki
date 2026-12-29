@@ -39,6 +39,8 @@ export interface PlaygroundSmtWitness {
   readonly line: number;
   readonly counterexample: number;
   readonly bound: number;
+  readonly knownFacts?: readonly string[];
+  readonly suggestedContract?: string;
 }
 
 export interface PlaygroundResult {

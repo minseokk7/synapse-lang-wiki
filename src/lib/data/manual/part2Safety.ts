@@ -503,10 +503,10 @@ pub fn array_and_borrow_demo() -> i64 effects { mem } {
                 }
               },
               {
-                lead: { ko: '`Secret<T>` → stdout/로그 유출 시 `E82` 차단', en: '`Secret<T>` → Blocked from Output/Logs with `E82`' },
+                lead: { ko: '`Secret<T>` → stdout/로그 유출(`E82`) 및 비밀 분기·인덱싱·나눗셈 타이밍 누설(`E88`) 차단', en: '`Secret<T>` → Blocked from Output/Logs (`E82`) & Secret Branch/Index/Div Timing Leaks (`E88`)' },
                 text: {
-                  ko: 'API 키·토큰·비밀번호는 `Secret<T>`로 선언하면 실수로 `print_i64(token)` 같은 디버그 출력을 남겨도 컴파일 단계에서 `E82`로 막아줍니다.',
-                  en: 'Typing tokens or keys as `Secret<T>` statically prevents accidental logging via `print_i64` (`E82`).'
+                  ko: 'API 키·토큰·비밀번호는 `Secret<T>`로 선언하면 실수로 `print_i64(token)` 같은 출력을 남겨도 컴파일 단계에서 `E82`로 막아주며, `if token == ...`·배열 인덱싱·`/` 연산에 유입될 경우 상수-시간 위반 `E88` (`SN-CT-001`)으로 타이밍 부채널까지 차단합니다. 비밀값은 상수-시간 비트 연산(`bit_xor`, `bit_and`, `bit_or`)으로 처리하세요.',
+                  en: 'Typing tokens or keys as `Secret<T>` statically prevents logging (`E82`) and rejects secret-dependent branches (`if`), memory/array indexing, or variable-time division (`E88` / `SN-CT-001`). Process secrets with constant-time bitwise operations (`bit_xor`, `bit_and`, `bit_or`).'
                 }
               }
             ]
@@ -556,7 +556,8 @@ fn safe_ratio(total: i64, count: i64) -> i64
 
 fn process(raw_id: Tainted<i64>, api_key: Secret<i64>) -> i64 effects { io } {
   let clean: Trusted<i64> = sanitize_i32(raw_id, 1, 100);
-  if api_key == 0 { return 1; }
+  // 상수-시간 비트 연산만 허용 (분기 if api_key == ... 사용 시 E88 타이밍 누설 차단!)
+  let _ct_tag = bit_xor(api_key, 0x5A5A);
   print_i64(safe_ratio(clean * 84, 2));
   return 0;
 }
@@ -567,8 +568,8 @@ pub fn main() -> i64 effects { io } {
       expectedOutputContains: ['42'],
       expectedExitCode: 0,
       hint: {
-        ko: '`print_i64(api_key);` 줄을 지우거나 내부 비교(`if api_key == 0 { return 1; }`)로만 사용하세요.',
-        en: 'Remove `print_i64(api_key);` (you may still inspect `api_key` in internal conditionals).'
+        ko: '`print_i64(api_key);` 줄을 지우거나 상수-시간 비트 연산(`let _ct_tag = bit_xor(api_key, 0x5A5A);`)으로만 처리하세요 (`if api_key == ...`는 `E88` 차단).',
+        en: 'Remove `print_i64(api_key);` and use only constant-time bitwise ops (`bit_xor`) — branching on a `Secret` triggers `E88`.'
       }
     },
     quiz: [

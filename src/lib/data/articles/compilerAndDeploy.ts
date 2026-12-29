@@ -45,8 +45,8 @@ export const COMPILER_AND_DEPLOY_ARTICLES: readonly WikiArticle[] = [
             ],
             rows: [
               ['1. Frontend & Preprocess', 'snc_lexer · snc_cfg · snc_macro · snc_island · snc_async · snc_generics', { ko: '`#[cfg]` 조건부 제거, 매크로 확장, `async`/제네릭 단형화, 토큰 스트림 생성', en: '`#[cfg]` pruning, macro expansion, `async`/generics lowering, tokenization' }],
-              ['2. Static Verification', 'snc_self · snc_lang_ext · snc_own · snc_verify_smt · snc_tcb_kernel', { ko: '타입·불변성·이펙트·Taint/Secret·OWN-ISLAND(E90–E95)·3-Hop SMT 증명·Micro-TCB 판정서', en: 'Type, mutability, effect, taint/secret, OWN-ISLAND (E90–E95), 3-hop SMT & Micro-TCB verdicts' }],
-              ['3. SSA-O3 Optimizer', 'snc_ssa · snc_ssa_opt · snc_regalloc · snc_opt · snc_autovec · snc_pgo_lto', { ko: 'Braun Mem2Reg, SROA, 인라이닝, GVN/LICM/DCE, If-Conversion, 선형 스캔 RegAlloc, LTO/DFE', en: 'Braun Mem2Reg, SROA, inlining, GVN/LICM/DCE, if-conversion, linear-scan regalloc & LTO/DFE' }],
+              ['2. Static Verification', 'snc_self · snc_lang_ext · snc_own · snc_verify_smt · snc_tcb_kernel', { ko: '타입·불변성·이펙트·Taint/Secret 상수-시간(E88)·계층 락(E89)·OWN-ISLAND(E90–E95)·`prove`/`#[never_panics]`/`#[total]`(E75–E77)·AI 진단(`knownFacts`/`suggestedContract`)', en: 'Type, mutability, effect, Taint/Secret constant-time (E88), leveled locks (E89), OWN-ISLAND (E90–E95), `prove`/`#[never_panics]`/`#[total]` (E75–E77) & AI diagnostics (`knownFacts`/`suggestedContract`)' }],
+              ['3. SSA-O3 Optimizer & TV', 'snc_ssa · snc_ssa_opt · snc_regalloc · snc_opt · snc_autovec · snc_pgo_lto', { ko: 'Braun Mem2Reg, SROA, GVN/LICM/Jump-Threading, Granlund-Montgomery 상수 나눗셈, 일반화 누산 TCO, 밀집 `match` LUT, AVX2 f64 자동벡터화, 증명 기반 가드 제거, 사후 번역 검증(Translation Validation + 자동 O1 폴백)', en: 'Braun Mem2Reg, SROA, GVN/LICM/Jump-Threading, Granlund-Montgomery constant div/mod, generalized accumulator TCO, dense `match` LUT, AVX2 f64 autovec, proof-driven guard elision & post-opt Translation Validation with automatic O1 fallback' }],
               ['4. Multi-Target Emitters', 'snc_pe_elf · snc_elf_dyn · snc_arm64 · snc_macho · snc_wasm · snc_vm · snc_simd', { ko: 'PE32+/DLL, ELF64/SO, ARM64 Linux, Mach-O 64, WASM 1.0 직접 방출 & `.snb` 바이트코드 VM', en: 'Direct PE32+/DLL, ELF64/SO, ARM64 Linux, Mach-O 64, WASM 1.0 emission & `.snb` bytecode VM' }]
             ]
           },
@@ -61,7 +61,7 @@ export const COMPILER_AND_DEPLOY_ARTICLES: readonly WikiArticle[] = [
             rows: [
               ['`-O0`', '직접 재귀 하강 코드젠 (최소 최적화)', { ko: '최단 컴파일 속도 · 디버깅 및 차등 퍼저 기준선 검증용', en: 'Fastest compile time · baseline for debugging & differential fuzzing' }],
               ['`-O1` (기본)', '재귀 하강 + 빈도 지향 레지스터 할당 + 소형 인라이닝', { ko: '빠른 개발 사이클(`snc run`/`snc test`)과 균형 잡힌 실행 속도', en: 'Balanced fast dev iteration (`snc run`/`snc test`) and solid runtime speed' }],
-              ['`--release` (`-O3`)', 'Flat-Array SSA IR + GVN/LICM/SROA + Pure-VEX/FMA3 + AVX2 AutoVec', { ko: '프로덕션 최고 성능(`n-body` 2.00× 가속, `island_alloc` 인라인 범프 하강)', en: 'Peak production performance (`n-body` 2.00× speedup, inline `island_alloc` bump)' }]
+              ['`--release` (`-O3`)', 'Flat-Array SSA IR + 사후 번역 검증(TV) + Granlund-Montgomery + Pure-VEX/FMA3 + AVX2 AutoVec + 증명 기반 가드 제거', { ko: '프로덕션 최고 성능(`--notes`로 번역 검증 폴백 0건 감사, 증명된 분모 가드 제거, `island_alloc` 인라인 범프 하강)', en: 'Peak production performance (audit `fallbacks=0` via `--notes`, proof-driven guard elision, inline `island_alloc` bump)' }]
             ]
           }
         ]
@@ -105,8 +105,8 @@ export const COMPILER_AND_DEPLOY_ARTICLES: readonly WikiArticle[] = [
           {
             kind: 'paragraph',
             text: {
-              ko: 'Synapse 컴파일러(`941 fns`)는 자기 자신을 3단계로 연속 빌드하여 `SHA256(Stage2) == SHA256(Stage3)` 비트 동일 고정점을 매 CI 실행마다 검증합니다. Windows에서 크로스 컴파일한 Linux ELF64 바이너리와 Linux 실기에서 빌드한 Stage2 바이너리 역시 1바이트 차이 없이 일치합니다.',
-              en: 'The Synapse compiler (`941 fns`) bootstraps itself across 3 stages on every CI run, proving `SHA256(Stage2) == SHA256(Stage3)`. Cross-compiled Windows-to-Linux ELF64 outputs are also bit-identical to native Linux Stage2 builds.'
+              ko: 'Synapse 컴파일러(`980 fns`)는 자기 자신을 3단계로 연속 빌드하여 `SHA256(Stage2) == SHA256(Stage3)` 비트 동일 고정점과 `O3 translation-validation fallbacks=0`을 매 CI 실행마다 검증합니다. Windows에서 크로스 컴파일한 Linux ELF64 바이너리와 Linux 실기에서 빌드한 Stage2 바이너리 역시 1바이트 차이 없이 일치합니다.',
+              en: 'The Synapse compiler (`980 fns`) bootstraps itself across 3 stages on every CI run, proving `SHA256(Stage2) == SHA256(Stage3)` and `O3 translation-validation fallbacks=0`. Cross-compiled Windows-to-Linux ELF64 outputs are also bit-identical to native Linux Stage2 builds.'
             }
           },
           {

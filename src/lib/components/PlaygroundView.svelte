@@ -799,8 +799,11 @@
                   <p class="mt-2 mb-0 leading-relaxed text-white/92">{result.trap.message}</p>
 
                   {#if result.smtWitness}
-                    <div class="tabular mt-2.5 rounded border border-[var(--screen-scope-orange)]/40 bg-[var(--screen-bar)] px-3 py-2 font-mono text-[11px] text-[var(--screen-scope-orange)]">
-                      smtWitness: kind={result.smtWitness.kind} · line={result.smtWitness.line} · counterexample={result.smtWitness.counterexample} · bound={result.smtWitness.bound}
+                    <div class="tabular mt-2.5 space-y-1 rounded border border-[var(--screen-scope-orange)]/40 bg-[var(--screen-bar)] px-3 py-2 font-mono text-[11px] text-[var(--screen-scope-orange)]">
+                      <div>smtWitness: kind={result.smtWitness.kind} · line={result.smtWitness.line} · counterexample={result.smtWitness.counterexample} · bound={result.smtWitness.bound}</div>
+                      {#if result.smtWitness.suggestedContract}
+                        <div class="text-[var(--ok)]">hint: {result.smtWitness.suggestedContract}</div>
+                      {/if}
                     </div>
                   {/if}
 

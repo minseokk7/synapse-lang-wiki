@@ -371,12 +371,12 @@ export const ARTICLE_METAS: readonly ArticleMeta[] = [
     "slug": "stdlib-catalog",
     "category": "reference",
     "title": {
-      "ko": "표준 라이브러리 전체 API 카탈로그 (std/* 62종 + dsp_ui)",
-      "en": "Standard Library Full API Catalog (62 std/* Modules + dsp_ui)"
+      "ko": "표준 라이브러리 전체 API 카탈로그 (std/* 63종 + dsp_ui)",
+      "en": "Standard Library Full API Catalog (63 std/* Modules + dsp_ui)"
     },
     "summary": {
-      "ko": "실제 std/*.sn 62개 모듈과 packages/synapse-dsp-ui에서 추출한 1,088개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.",
-      "en": "Browse and search 1,088 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 62 std/*.sn modules and packages/synapse-dsp-ui."
+      "ko": "실제 std/*.sn 63개 모듈(std.verify 형식 검증 스위트 포함)과 packages/synapse-dsp-ui에서 추출한 1,107개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.",
+      "en": "Browse and search 1,107 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 63 std/*.sn modules (including std.verify) and packages/synapse-dsp-ui."
     }
   },
   {
@@ -387,8 +387,8 @@ export const ARTICLE_METAS: readonly ArticleMeta[] = [
       "en": "Compiler Error Codes & Real Fix Patterns (E10–E96)"
     },
     "summary": {
-      "ko": "렉서·파서(`E10`–`E20`), 타입·소유권·이펙트(`E40`–`E49`), SMT 계약(`E71`–`E74`), 보안·트레이트·비동기(`E81`–`E87`), OWN-ISLAND(`E90`–`E95`), 16-파라미터 한도(`E96`) 전체 진단 코드와 실전 수정 예제를 제공합니다.",
-      "en": "Complete searchable index of `snc` diagnostics (`E10`–`E96`) plus side-by-side failing vs fixed code snippets for the most common compiler errors."
+      "ko": "렉서·파서(`E10`–`E20`), 타입·소유권·이펙트(`E40`–`E49`), SMT·증명·전체성(`E71`–`E77`), 보안·상수-시간·계층 락·트레이트·비동기(`E81`–`E89`), OWN-ISLAND(`E90`–`E95`), 16-파라미터 한도(`E96`) 전체 진단 코드와 실전 수정 예제를 제공합니다.",
+      "en": "Complete searchable index of `snc` diagnostics (`E10`–`E96`) covering lexer/parser, types/effects, SMT/`prove`/`#[never_panics]`/`#[total]` (`E71`–`E77`), security/constant-time/leveled locks (`E81`–`E89`), and OWN-ISLAND (`E90`–`E95`)."
     }
   },
   {

@@ -52,9 +52,11 @@ export const REFERENCE_DOCS_ARTICLES: readonly WikiArticle[] = [
               ['`snc init [dir]`', { ko: '`synapse.toml`, `src/main.sn`, `tests/basic_test.sn` 표준 프로젝트 생성', en: 'Scaffold `synapse.toml`, `src/main.sn`, and `tests/basic_test.sn`' }],
               ['`snc build <in.sn> [flags]`', { ko: '8개 타깃 네이티브·WASM·바이트코드 컴파일 (`b4:` 전체 콘텐츠 SHA-256 증분 캐시)', en: 'Compile to 8 native/WASM/bytecode targets with `b4:` full-content SHA-256 incremental cache' }],
               ['`snc run <in.sn> [--release|--vm|--sandbox]`', { ko: 'AOT 네이티브 즉시 실행 또는 프로덕션 바이트코드 VM / 샌드박스 실행', en: 'Execute natively or inside the production bytecode VM / sandbox' }],
-              ['`snc check <in.sn> [--strict] [--json] [--no-cache]`', { ko: '타입·이펙트·오염도·소유권 고속 검사 및 AI Fix-It JSON 출력', en: 'Fast type/effect/taint/ownership checker with optional Fix-It JSON' }],
-              ['`snc verify <in.sn> [--strict] [--forbid-unsafe]`', { ko: '독립 Micro-TCB 정적 감사 및 `--emit-verdict <path>` 판정 JSON 생성', en: 'Independent Micro-TCB audit with optional `--emit-verdict <path>` JSON' }],
-              ['`snc test <path.sn> [--release|--vm] [--leak-fail]`', { ko: '`pub fn test_*()` 자동 탐색·실행 (`#[cfg]` 프리패스 및 누수 감사 포함)', en: 'Auto-discover & execute `pub fn test_*()` suites with leak auditing' }],
+              ['`snc check <in.sn> [--strict] [--json] [--no-cache]`', { ko: '`b6:` 길이-프레이밍 Opaque 인터페이스 Early-Cutoff 캐시(의존 본문 수정 시 0ms HIT) + 타입·이펙트·소유권·SMT 검사', en: '`b6:` length-framed opaque-interface early-cutoff cache (0ms HIT on dependency body edits) + type/effect/ownership/SMT check' }],
+              ['`snc verify <in.sn> [--strict] [--json] [--forbid-unsafe]`', { ko: '독립 Micro-TCB 정적 증명(`prove`/`#[never_panics]`/`#[total]`/계층 락) 및 AI 진단(`knownFacts`/`suggestedContract`) JSON 출력', en: 'Independent Micro-TCB formal verification (`prove`/`#[never_panics]`/`#[total]`/leveled locks) with AI diagnostics (`knownFacts`/`suggestedContract`) JSON' }],
+              ['`snc test <path.sn> [--release|--vm] [--incremental] [--leak-fail]`', { ko: '`pub fn test_*()` 및 `fn prop_*(tape: i64)` 자동 탐색·실행 (`b6:` 길이-프레이밍 증분 캐시 및 누수 감사 포함)', en: 'Auto-discover & execute `pub fn test_*()` and `fn prop_*(tape: i64)` with `b6:` length-framed incremental cache & leak auditing' }],
+              ['`snc inspect [--expanded] [--with-uses] <in.sn>`', { ko: '`#[cfg]`, `macro_rules!`, `#[derive(Json/Cli/SqlRow/HttpApi)]`, `island`, `async`, `gen` 전개 소스 원문 출력', en: 'Print expanded `.sn` source after `#[cfg]`, `macro_rules!`, `#[derive(Json/Cli/SqlRow/HttpApi)]`, `island`, `async`, and `gen`' }],
+              ['`snc cache prune [--dry-run]`', { ko: '`.snc_cache/manifest.txt`에 추적된 `b6:`/VM 바이트코드 캐시 파일 안전 정리 (0-셸 `fs_remove`)', en: 'Safely prune `b6:` and VM bytecode cache files tracked in `.snc_cache/manifest.txt` (zero-shell `fs_remove`)' }],
               ['`snc eval "<expr>" [--json]` · `snc repl` · `snc vm-rpc`', { ko: '단일 표현식 즉시 평가, 대화형 REPL, 지속형 NDJSON AI/MCP RPC 워커', en: 'Instant expression eval, interactive REPL, and persistent NDJSON RPC worker' }],
               ['`snc lsp` · `snc dap`', { ko: '0-Dep stdio JSON-RPC 2.0 LSP 3.0 서버 및 실시간 브레이크포인트 DAP 디버거', en: 'Zero-dep stdio JSON-RPC 2.0 LSP 3.0 server & live breakpoint DAP debugger' }],
               ['`snc cimport | rsimport | cppimport | bindgen`', { ko: 'C 헤더, Rust(`catch_unwind`), C++(`try/catch`), Tauri v2 자동 FFI 바인딩 생성', en: 'Generate C, Rust (`catch_unwind`), C++ (`try/catch`), and Tauri v2 FFI bindings' }],
@@ -78,7 +80,7 @@ export const REFERENCE_DOCS_ARTICLES: readonly WikiArticle[] = [
             ],
             rows: [
               ['`-o <path>`', '`out/<pkg>.exe`', { ko: '출력 바이너리 경로 지정', en: 'Output binary path' }],
-              ['`--release` / `-O3` / `-O1` / `-O0`', '`-O1`', { ko: '최적화 수준 (`--release`는 SSA-O3 + GVN/LICM/SROA + Pure-VEX/FMA3 활성화)', en: 'Optimization level (`--release` enables SSA-O3, GVN/LICM/SROA, Pure-VEX/FMA3)' }],
+              ['`--release` / `-O3` / `--notes`', '`-O1`', { ko: '최적화 수준 (`--release`는 SSA-O3 + 사후 번역 검증 활성화; `--notes`로 O3 폴백 카운트 출력)', en: 'Optimization level (`--release` enables SSA-O3 + post-opt translation validation; `--notes` reports fallback count)' }],
               ['`--target <tgt>`', '호스트 OS', { ko: '`native`, `native-dll`, `elf64`, `elf64-dyn`, `elf64-so`, `arm64-linux`, `arm64-macos`, `wasm`, `bytecode`', en: '`native`, `native-dll`, `elf64`, `elf64-dyn`, `elf64-so`, `arm64-linux`, `arm64-macos`, `wasm`, `bytecode`' }],
               ['`--cpu <avx2|sse2>`', '`avx2`', { ko: '`sse2` 지정 시 VEX/AVX/FMA 명령어 0개 보장 + Dekker 무오차 소프트웨어 FMA 폴백', en: '`sse2` guarantees zero VEX/AVX/FMA instructions + exact Dekker FMA fallback' }],
               ['`--lto` · `--incremental`', '비활성', { ko: '미도달 함수 제거(LTO/DFE) / 전체 소스 SHA-256(`b4:`) 증분 빌드 캐시', en: 'Dead-function elimination (LTO/DFE) / full-source SHA-256 (`b4:`) incremental build cache' }],
@@ -86,8 +88,9 @@ export const REFERENCE_DOCS_ARTICLES: readonly WikiArticle[] = [
               ['`--subsystem <gui|console>` · `--icon <.ico>`', '`console`', { ko: 'Windows GUI 서브시스템(콘솔 창 숨김) 및 PE `.rsrc` 아이콘 임베딩', en: 'Windows GUI subsystem (hide console window) and PE `.rsrc` icon embedding' }],
               ['`--hardened` · `--fuel <N>`', '비활성', { ko: '모든 루프에 결정론 연료 카운터 주입 (소진 시 즉시 `ud2` 트랩)', en: 'Inject deterministic loop fuel counters (traps with `ud2` on exhaustion)' }],
               ['`--emit-wit`', '비활성', { ko: '`--target wasm` 시 WIT 인터페이스 정의 및 JS 로더 글루 동시 생성', en: 'Emit WIT definitions and JS glue alongside `--target wasm`' }],
-              ['`--strict` · `--forbid-unsafe` · `--emit-verdict <p>`', '비활성', { ko: '`snc verify` 엄격 SMT 증명(Fail-Closed), unsafe/FFI 차단, `smtWitness` 포함 감사 판정 JSON 출력', en: 'Fail-closed SMT proofs, unsafe/FFI prohibition, and audit verdict JSON with `smtWitness`' }],
-              ['`--seed` · `--cases` · `--replay` · `--mock-time <ms>`', '자동', { ko: 'AOT/VM `snc test`의 `prop_*` 결정론 시드·케이스·재현 및 결정론 시계 고정 브리지', en: 'Deterministic `prop_*` seed/cases/replay for AOT & VM `snc test` plus deterministic `--mock-time` clock bridge' }]
+              ['`--strict` · `--forbid-unsafe` · `--json` · `--emit-verdict <p>`', '비활성', { ko: '`snc verify` 엄격 SMT 증명(Fail-Closed), unsafe/FFI 차단, `knownFacts`/`suggestedContract` 포함 감사 판정 JSON 출력', en: 'Fail-closed SMT proofs, unsafe/FFI prohibition, and audit verdict JSON with `knownFacts` & `suggestedContract`' }],
+              ['`--sandbox` · `--seed <N>` · `--trace-tail` · `--check-ct`', '비활성', { ko: 'Miri형 시드 할당 무작위화 샌드박스, 크래시 직전 256-이벤트 링 버퍼 + `locals` 스냅샷, `Secret<T>` 상수-시간 감사(위반 시 종료 114)', en: 'Miri-style seeded allocation randomization sandbox, 256-event crash ring buffer + `locals` snapshot, and constant-time `Secret<T>` audit (exit 114)' }],
+              ['`--cases` · `--replay` · `--mock-time <ms>`', '자동', { ko: 'AOT/VM `snc test`의 `prop_*` 케이스·재현 및 결정론 시계 고정 브리지', en: 'Deterministic `prop_*` cases/replay for AOT & VM `snc test` plus deterministic `--mock-time` clock bridge' }]
             ]
           },
           {
@@ -126,9 +129,10 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
             rows: [
               ['`0`', { ko: '정상 성공 (빌드·검증·테스트·실행 모두 통과)', en: 'Success (build, verification, tests, or execution passed)' }],
               ['`1 – 9`', { ko: 'CLI 인자 오류(`1–3`), 파일 읽기 실패(`4`), 렉싱(`5`), 코드젠/타깃 오류(`6`), 컴파일/소유권 진단 실패(`7`), 패치(`8`), 출력 쓰기 실패(`9`)', en: 'CLI arg error (`1–3`), file read (`4`), lex (`5`), target (`6`), compile/ownership error (`7`), patch (`8`), output write (`9`)' }],
-              ['`71 – 74`', { ko: '`snc verify` / `snc check` SMT 계약 검증 실패 (0-나눗셈 `71`, 사후조건 `72`, 사전조건 `73`, 불변식 `74`)', en: 'SMT contract failure (`71` div-by-zero, `72` postcondition, `73` precondition, `74` loop invariant)' }],
+              ['`71 – 77`', { ko: '`snc verify` / `snc check` SMT 증명 실패 (`71` 0-나눗셈, `72` `ensures`, `73` `requires`, `74` `invariant`, `75` `#[never_panics]`, `76` `#[total]`, `77` `prove`)', en: 'SMT verification failure (`71` div0, `72` `ensures`, `73` `requires`, `74` `invariant`, `75` `#[never_panics]`, `76` `#[total]`, `77` `prove`)' }],
+              ['`88 – 89`', { ko: '상수-시간 `Secret<T>` 타이밍 누설(`88`) / 계층 락 순서 위반 정적 데드락 위험(`89`)', en: 'Constant-time `Secret<T>` timing leak (`88`) / leveled lock order inversion (`89`)' }],
               ['`101`', { ko: '네이티브 AOT 런타임 `panic()` / `assert()` 실패 (16-프레임 백트레이스 출력 후 종료) 또는 VM 스택 오버플로우', en: 'Native AOT `panic()`/`assert()` abort (with 16-frame backtrace) or VM stack overflow' }],
-              ['`102 – 113`', { ko: 'VM/샌드박스 안전 트랩 (`102` Div0, `104` MaxSteps, `106` EffectDenied, `107` UAF, `108` DoubleFree, `109` OOB, `110` OOM, `111` Leak, `113` VM Panic)', en: 'VM/Sandbox traps (`102` Div0, `104` Steps, `106` Effect, `107` UAF, `108` DF, `109` OOB, `110` OOM, `111` Leak, `113` Panic)' }]
+              ['`102 – 114`', { ko: 'VM/샌드박스 안전 트랩 (`102` Div0, `104` MaxSteps, `106` EffectDenied, `107` UAF, `108` DoubleFree, `109` OOB, `110` OOM, `111` Leak, `113` VM Panic, `114` Constant-Time Violation)', en: 'VM/Sandbox traps (`102` Div0, `104` Steps, `106` Effect, `107` UAF, `108` DF, `109` OOB, `110` OOM, `111` Leak, `113` Panic, `114` Constant-Time Violation)' }]
             ]
           },
           {
@@ -147,14 +151,14 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
   {
     slug: 'stdlib-catalog',
     category: 'reference',
-    badge: { ko: '표준 라이브러리 · 62모듈 · 1,088 API', en: 'Standard Library · 62 Modules · 1,088 APIs' },
+    badge: { ko: '표준 라이브러리 · 63모듈 · 1,107 API', en: 'Standard Library · 63 Modules · 1,107 APIs' },
     title: {
-      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 62종 + dsp_ui)',
-      en: 'Standard Library Full API Catalog (62 std/* Modules + dsp_ui)'
+      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 63종 + dsp_ui)',
+      en: 'Standard Library Full API Catalog (63 std/* Modules + dsp_ui)'
     },
     summary: {
-      ko: '실제 std/*.sn 62개 모듈과 packages/synapse-dsp-ui에서 추출한 1,088개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.',
-      en: 'Browse and search 1,088 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 62 std/*.sn modules and packages/synapse-dsp-ui.'
+      ko: '실제 std/*.sn 63개 모듈(std.verify 형식 검증 스위트 포함)과 packages/synapse-dsp-ui에서 추출한 1,107개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.',
+      en: 'Browse and search 1,107 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 63 std/*.sn modules (including std.verify) and packages/synapse-dsp-ui.'
     },
     keywords: [
       'std',
@@ -177,7 +181,7 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
     sections: [
       {
         id: 'interactive-stdlib',
-        title: { ko: '전체 62개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 62-Module + dsp_ui Signature Explorer' },
+        title: { ko: '전체 63개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 63-Module + dsp_ui Signature Explorer' },
         blocks: [
           {
             kind: 'stdCatalog'
@@ -243,8 +247,8 @@ pub fn main() -> i32 effects { io, mem } {
       en: 'Compiler Error Codes & Real Fix Patterns (E10–E96)'
     },
     summary: {
-      ko: '렉서·파서(`E10`–`E20`), 타입·소유권·이펙트(`E40`–`E49`), SMT 계약(`E71`–`E74`), 보안·트레이트·비동기(`E81`–`E87`), OWN-ISLAND(`E90`–`E95`), 16-파라미터 한도(`E96`) 전체 진단 코드와 실전 수정 예제를 제공합니다.',
-      en: 'Complete searchable index of `snc` diagnostics (`E10`–`E96`) plus side-by-side failing vs fixed code snippets for the most common compiler errors.'
+      ko: '렉서·파서(`E10`–`E20`), 타입·소유권·이펙트(`E40`–`E49`), SMT·증명·전체성(`E71`–`E77`), 보안·상수-시간·계층 락·트레이트·비동기(`E81`–`E89`), OWN-ISLAND(`E90`–`E95`), 16-파라미터 한도(`E96`) 전체 진단 코드와 실전 수정 예제를 제공합니다.',
+      en: 'Complete searchable index of `snc` diagnostics (`E10`–`E96`) covering lexer/parser, types/effects, SMT/`prove`/`#[never_panics]`/`#[total]` (`E71`–`E77`), security/constant-time/leveled locks (`E81`–`E89`), and OWN-ISLAND (`E90`–`E95`).'
     },
     keywords: [
       'error',

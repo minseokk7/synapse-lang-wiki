@@ -501,6 +501,14 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     apis: ['prov_new', 'prov_derive', 'memfs_put', 'loopback_register_method', 'svc_http_post', 'prov_set_http_live_hook']
   },
   {
+    name: 'std.verify',
+    file: 'std/verify.sn',
+    category: 'security_ffi',
+    targets: 'All (AOT / VM)',
+    summary: { ko: '0-Dep 형식 검증 스위트: 정적 데드락 자유 계층 락(`E89`), 명시적 상태 공간 BFS 모델 체커(`mc_explore`), Büchi Tarjan SCC 활성 검증(`mc_liveness`), Wing-Gong 선형화 가능성(`mc_linearizable`), `ReachTracker`, `verify_breaks` 변이 게이트 및 CRC-16 `bt1` 재현 토큰', en: 'Zero-dep formal verification suite: static deadlock-free Leveled Locks (`E89`), explicit-state BFS model checker (`mc_explore`), Büchi Tarjan SCC liveness (`mc_liveness`), Wing-Gong linearizability (`mc_linearizable`), `ReachTracker`, `verify_breaks` mutation gate & CRC-16 `bt1` replay tokens' },
+    apis: ['lock_acquire_level', 'mc_explore', 'mc_liveness', 'mc_linearizable', 'rt_check_all', 'verify_breaks', 'bt1_encode']
+  },
+  {
     name: 'std.ffi',
     file: 'std/ffi.sn',
     category: 'security_ffi',

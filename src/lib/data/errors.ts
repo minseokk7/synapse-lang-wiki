@@ -202,6 +202,46 @@ export const ERROR_CODES: readonly ErrorCodeItem[] = [
     }
   },
   {
+    code: 'E74',
+    diagnosticId: 'SN-INV-001',
+    stage: 'contract',
+    summary: { ko: 'while 루프 불변식(invariant) 위반 또는 미증명', en: 'while loop invariant violation or unproved' },
+    fix: {
+      ko: '루프 진입 전 초기값과 본문 갱신이 `invariant { ... }` 조건을 보존하도록 보강하세요.',
+      en: 'Ensure loop entry state and body updates preserve the `invariant { ... }` clause.'
+    }
+  },
+  {
+    code: 'E75',
+    diagnosticId: 'SN-TOTAL-001',
+    stage: 'contract',
+    summary: { ko: '#[never_panics] 함수 계약 위반 (panic/assert, 미증명 나눗셈, 비보장 호출)', en: '#[never_panics] violation (panic/assert, unproven division, or non-never_panics callee)' },
+    fix: {
+      ko: '`panic`/`assert`를 제거하고 분모가 0이 아님을 `requires`/`prove`로 증명하며 `#[never_panics]` 함수만 호출하세요.',
+      en: 'Remove `panic`/`assert`, prove divisors non-zero via `requires`/`prove`, and call only `#[never_panics]` functions.'
+    }
+  },
+  {
+    code: 'E76',
+    diagnosticId: 'SN-TOTAL-002',
+    stage: 'contract',
+    summary: { ko: '#[total] 전체성 위반 (허용 외 이펙트, 무한 루프, 종료 척도 미증명)', en: '#[total] totality violation (forbidden effect, unbounded loop, or unproven termination)' },
+    fix: {
+      ko: 'IO/FS/Shell/FFI 이펙트와 `loop`를 제거하고 `while ... decreases { ... }` 또는 감소 재귀로 종료성을 증명하세요.',
+      en: 'Remove IO/FS/Shell/FFI effects and `loop`, and prove termination with `while ... decreases { ... }` or decreasing recursion.'
+    }
+  },
+  {
+    code: 'E77',
+    diagnosticId: 'SN-PROVE-001',
+    stage: 'contract',
+    summary: { ko: 'prove { ... } 정적 보조정리(Lemma) 증명 실패', en: 'prove { ... } static lemma could not be proved' },
+    fix: {
+      ko: '`snc verify --json`의 `knownFacts`와 `suggestedContract`를 확인해 `requires`나 분기 가드를 보강하세요.',
+      en: 'Inspect `knownFacts` and `suggestedContract` via `snc verify --json` and add the missing guard or `requires`.'
+    }
+  },
+  {
     code: 'E81',
     diagnosticId: 'SN-TAINT-001',
     stage: 'security',
@@ -249,6 +289,26 @@ export const ERROR_CODES: readonly ErrorCodeItem[] = [
     fix: {
       ko: '`.await` 전에 필요한 값을 복사/소유 형태로 추출하고 참조 스코프를 종료하세요.',
       en: 'End the borrow scope or clone/own the needed value before `.await`.'
+    }
+  },
+  {
+    code: 'E88',
+    diagnosticId: 'SN-CT-001',
+    stage: 'security',
+    summary: { ko: '기밀 Secret<T> 값이 분기·인덱스·가변시간 나눗셈에 유입 (타이밍 부채널)', en: 'Secret<T> value used in branch, memory index, or variable-time division (timing side-channel)' },
+    fix: {
+      ko: '비밀값 의존 분기/인덱싱/나눗셈 대신 상수-시간 비트마스크 선택 연산을 사용하세요 (`--check-ct` VM 종료 코드 114).',
+      en: 'Replace secret-dependent branches, indexing, or division with constant-time bitwise masks (`--check-ct` VM exit 114).'
+    }
+  },
+  {
+    code: 'E89',
+    diagnosticId: 'SN-DEADLOCK-001',
+    stage: 'contract',
+    summary: { ko: '계층 락(Leveled Lock) 획득 순서 역전 (정적 데드락 위험)', en: 'Leveled lock acquisition order violation (static deadlock risk)' },
+    fix: {
+      ko: '`lock_acquire_level(mtx, LEVEL)` 호출은 항상 현재 보유 최상위 레벨보다 엄격히 작은 상수 레벨로 획득하세요.',
+      en: 'Always call `lock_acquire_level(mtx, LEVEL)` with a constant level strictly less than the currently held top level.'
     }
   },
   {
