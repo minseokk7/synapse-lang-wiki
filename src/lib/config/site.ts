@@ -81,13 +81,13 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Windows x86-64 (AVX2 / FMA3)',
       en: 'Windows x86-64 (AVX2 / FMA3)'
     },
-    sizeLabel: '1.99 MiB',
-    sizeBytes: 2082304,
-    sha256: '5FBBE6429A787621CCF2811BEE2180785DAA40824F30481BE94B9877A024489D',
+    sizeLabel: '2.04 MiB',
+    sizeBytes: 2141184,
+    sha256: 'DD4C5423E40245406497AA557FA796461065FDEAE0FCC6ABB8710008F948F709',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc.exe',
     note: {
-      ko: 'v6.1.0 3-Stage --release 고정점 (Stage2 == Stage3) · 4-Wide SLP · SHA256SUMS 검증',
-      en: 'v6.1.0 3-Stage --release fixed point (Stage2 == Stage3) · 4-Wide SLP · SHA256SUMS verified'
+      ko: 'v6.2.0 3-Stage --release 고정점 (Stage2 == Stage3) · 대수적 이펙트 · CTFE · QSpec · SHA256SUMS 검증',
+      en: 'v6.2.0 3-Stage --release fixed point (Stage2 == Stage3) · Algebraic Effects · CTFE · QSpec · SHA256SUMS verified'
     }
   },
   {
@@ -96,13 +96,13 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Windows x86-64 (SSE2 베이스라인)',
       en: 'Windows x86-64 (SSE2 Baseline)'
     },
-    sizeLabel: '1.98 MiB',
-    sizeBytes: 2078720,
-    sha256: 'A46C345BCFDB6EC008F6D30922BDA11A12CA12D8BECD3D2524D2CDC1F6F22431',
+    sizeLabel: '2.04 MiB',
+    sizeBytes: 2136576,
+    sha256: 'BB846CFCC549E9DB64001DB1D7EA4DC95D1665D0CA2AEDDEFDFF729EBA524A44',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-sse2.exe',
     note: {
-      ko: 'v6.1.0 0-VEX SSE2 출력 감사 완료 · 2-Wide SSE2 SLP + Dekker 무오차 FMA',
-      en: 'v6.1.0 audited 0-VEX SSE2 codegen · 2-Wide SSE2 SLP + Dekker exact FMA'
+      ko: 'v6.2.0 0-VEX SSE2 출력 감사 완료 · 2-Wide SSE2 SLP + Dekker 무오차 FMA',
+      en: 'v6.2.0 audited 0-VEX SSE2 codegen · 2-Wide SSE2 SLP + Dekker exact FMA'
     }
   },
   {
@@ -111,13 +111,28 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Linux x86-64 (Static PIE ELF64)',
       en: 'Linux x86-64 (Static PIE ELF64)'
     },
-    sizeLabel: '1.98 MiB',
-    sizeBytes: 2080682,
-    sha256: 'D0E0B27BFE2E21DF40DF585EC883B48F0A91474118B939F5A92154E6ECD52477',
+    sizeLabel: '2.04 MiB',
+    sizeBytes: 2139202,
+    sha256: '800DC11CAA99633C220C0EE5400B4CABB529FB8820FA8C0ABD7CED392EE99815',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-linux-x86_64',
     note: {
-      ko: 'v6.1.0 외부 libc 의존성 없는 단일 정적 PIE ELF64 실행 파일',
-      en: 'v6.1.0 zero-dependency static PIE ELF64 executable'
+      ko: 'v6.2.0 외부 libc 의존성 없는 단일 정적 PIE ELF64 실행 파일',
+      en: 'v6.2.0 zero-dependency static PIE ELF64 executable'
+    }
+  },
+  {
+    file: 'sn-sec.exe',
+    platform: {
+      ko: 'Windows x86-64 (순수 .sn 보안 검사기)',
+      en: 'Windows x86-64 (Pure .sn Security Scanner)'
+    },
+    sizeLabel: '47.0 KiB',
+    sizeBytes: 48128,
+    sha256: '21782EEE99AAB7350687062783607917267E1876C190EFDCF9C8FCC893536A6D',
+    url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/sn-sec.exe',
+    note: {
+      ko: 'v6.2.0 0-FFI / 0-unsafe 순수 .sn 정적·바이너리(PE/ELF/WASM/.sn*) 보안 감사기 + SARIF 2.1.0',
+      en: 'v6.2.0 0-FFI / 0-unsafe pure .sn static & binary (PE/ELF/WASM/.sn*) security scanner + SARIF 2.1.0'
     }
   }
 ] as const;

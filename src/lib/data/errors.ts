@@ -390,5 +390,55 @@ export const ERROR_CODES: readonly ErrorCodeItem[] = [
       ko: '함수는 최대 16개 파라미터(x86-64/ARM64/VM 완전 지원)를 제공합니다. 초과 시 설정 구조체로 묶으세요.',
       en: 'Functions support up to 16 parameters across x86-64, ARM64, and VM. Group extras into a config struct.'
     }
+  },
+  {
+    code: 'E97',
+    diagnosticId: 'SN-EFF-002',
+    stage: 'effect',
+    summary: { ko: '미처리 대수적 이펙트 또는 eff fn 외부에서 perform 호출', en: 'Unhandled algebraic effect or perform outside eff fn' },
+    fix: {
+      ko: '`perform E::op(...)`은 `eff fn ... effects { E }` 내부에서만 호출하고, 호출측에서 `handle { ... } with { E::op(..., k) => ... }`로 모든 이펙트를 처리하세요.',
+      en: 'Call `perform E::op(...)` only inside an `eff fn ... effects { E }` and handle every declared effect with `handle { ... } with { ... }`.'
+    }
+  },
+  {
+    code: 'E98',
+    diagnosticId: 'SN-EFF-003',
+    stage: 'ownership',
+    summary: { ko: 'borrow 참조가 perform 중단점을 넘어 생존 불가', en: 'Borrow cannot live across perform suspension point' },
+    fix: {
+      ko: '`perform` 전에 필요한 값을 복사하거나 소유 바인딩으로 추출해 차용 스코프를 종료하세요.',
+      en: 'Copy or move the needed value and end the borrow scope before `perform`.'
+    }
+  },
+  {
+    code: 'E99',
+    diagnosticId: 'SN-EFF-004',
+    stage: 'effect',
+    summary: { ko: '선형 연속체 k를 일반 resume()로 중복 재개 시도', en: 'Linear continuation k resumed multiple times' },
+    fix: {
+      ko: '백트래킹 등 다중 재개가 필요하면 명시적으로 `resume_clone(k, val)`을 사용하세요.',
+      en: 'Use explicit `resume_clone(k, val)` when multi-shot backtracking resumption is intended.'
+    }
+  },
+  {
+    code: 'E100',
+    diagnosticId: 'SN-CTFE-001',
+    stage: 'effect',
+    summary: { ko: 'const fn 컴파일 타임 평가(CTFE) 내부에서 비순수 이펙트(io/fs/shell/ffi/gc) 사용 금지', en: 'Impure effect disallowed inside const fn CTFE evaluation' },
+    fix: {
+      ko: '`const fn`은 `effects { pure }` 또는 로컬 `mem`만 허용합니다. 입출력/FFI/파일 접근을 제거하세요.',
+      en: '`const fn` only permits `pure` or local `mem` effects. Remove I/O, filesystem, shell, or FFI operations.'
+    }
+  },
+  {
+    code: 'E101',
+    diagnosticId: 'SN-CTFE-002',
+    stage: 'codegen',
+    summary: { ko: 'const fn CTFE 평가 중 트랩 발생 또는 스텝(2M)/메모리(4MiB)/테이블 크기 한도 초과', en: 'const fn CTFE trapped or exceeded step (2M) / memory (4 MiB) / table limit' },
+    fix: {
+      ko: '무한 루프·0 나눗셈·범위 초과를 점검하고 `const_table(N, f)`의 `N`이 `1..65536` 이내인지 확인하세요.',
+      en: 'Check for infinite loops, division by zero, or OOB accesses, and ensure `const_table(N, f)` has `1 <= N <= 65536`.'
+    }
   }
 ] as const;

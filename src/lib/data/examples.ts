@@ -304,6 +304,60 @@ pub fn main() -> i64 effects { io, ffi, mem } {
     relatedDocSlug: 'zero-webview-ui'
   },
   {
+    id: 'v62-algebraic-effects-ctfe',
+    category: 'systems',
+    runtimeScope: 'local',
+    badge: { ko: 'v6.2 · 대수적 이펙트 & CTFE', en: 'v6.2 · Algebraic Effects & CTFE' },
+    title: {
+      ko: '재개 가능 대수적 이펙트(`perform`/`resume`) & `const fn` 컴파일 타임 LUT',
+      en: 'Resumable Algebraic Effects (`perform`/`resume`) & `const fn` Compile-Time LUT'
+    },
+    summary: {
+      ko: '스택리스 상태 머신 기반 1-shot/다중 재개(`resume_clone`) 대수적 이펙트와 내장 `snc_vm` 순수 샌드박스 `const_table` `.rodata`/WASM Data Section 생성을 함께 시연합니다.',
+      en: 'Demonstrates stackless 1-shot & multi-shot (`resume_clone`) algebraic effects alongside compile-time `const_table` `.rodata` / WASM Data Section LUT generation via the built-in sandboxed `snc_vm`.'
+    },
+    filename: 'tests/v6_2_algebraic_effects_test.sn',
+    command: 'snc run tests/v6_2_algebraic_effects_test.sn --release && snc run tests/v6_2_ctfe_qspec_test.sn --sandbox --leak-fail',
+    output: '0\n0',
+    highlights: [
+      { ko: 'OS 스택 스위칭·FFI 0개 — x64/ARM64/WASM/--sandbox 100% 동일 실행', en: 'Zero OS stack switching or FFI — runs identically on x64, ARM64, WASM & --sandbox' },
+      { ko: 'E97(미처리)·E98(perform 경계 차용)·E99(선형 k 이중 재개) 정적 차단', en: 'Static E97 (unhandled), E98 (borrow across perform), E99 (double linear resume) guards' },
+      { ko: 'const_table(256, crc32_entry) 컴파일 타임 1회 계산 -> .rodata/WASM Data Section 직결', en: 'const_table(256, crc32_entry) baked directly into .rodata & WASM Data Section (ID 11)' }
+    ],
+    code: `effect Yield { fn emit(v: i64) -> i64; }
+
+const fn crc32_entry(n: i64) -> i64 effects { pure } {
+  let mut c = n;
+  let mut k = 0;
+  while k < 8 {
+    if bit_and(c, 1) != 0 { c = bit_xor(shr(c, 1), 0xEDB88320); }
+    else { c = shr(c, 1); }
+    k = k + 1;
+  }
+  return c;
+}
+const CRC_LUT: [i64; 256] = const_table(256, crc32_entry);
+
+eff fn range_gen(n: i64) -> i64 effects { Yield } {
+  let mut i = 0;
+  let mut sum = 0;
+  while i < n {
+    sum = sum + perform Yield::emit(i);
+    i = i + 1;
+  }
+  return sum;
+}
+
+pub fn main() -> i64 effects { io, mem } {
+  let r = handle { range_gen(5) } with {
+    Yield::emit(v, k) => { resume(k, v * 10); }
+  };
+  print_i64(r + bit_and(CRC_LUT[42], 255));
+  return 0;
+}`,
+    relatedDocSlug: 'effects-contracts'
+  },
+  {
     id: 'c-rust-ffi-bindgen',
     category: 'ffi_net',
     runtimeScope: 'local',

@@ -493,6 +493,14 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     apis: ['policy_check', 'policy_deny_all']
   },
   {
+    name: 'std.effects',
+    file: 'std/effects.sn',
+    category: 'security_ffi',
+    targets: 'All (AOT / ARM64 / WASM / VM)',
+    summary: { ko: '재개 가능한 1급 대수적 이펙트 표준 패턴(`Yield` 제너레이터, `State`, 다중 재개 `Choice` 백트래킹, 무-FFI 협력적 `FiberYield` 스케줄러)', en: 'Standard resumable first-class algebraic effects (`Yield` generator, `State`, multi-shot `Choice` backtracking, zero-FFI cooperative `FiberYield` scheduler)' },
+    apis: ['Yield::emit', 'State::get', 'State::put', 'Choice::flip', 'fiber_sched_new', 'fiber_sched_spawn', 'fiber_sched_run']
+  },
+  {
     name: 'std.provide',
     file: 'std/provide.sn',
     category: 'security_ffi',

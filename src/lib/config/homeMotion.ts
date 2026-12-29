@@ -36,19 +36,19 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'binary-size',
     figCode: 'FIG. 01',
     label: { ko: '단일 바이너리', en: 'Single Binary' },
-    targetValue: 1.99,
+    targetValue: 2.04,
     decimals: 2,
     suffix: ' MiB',
     detail: {
-      ko: 'v6.1.0 AOT + VM + LSP + DAP · 3-Stage 고정점',
-      en: 'v6.1.0 AOT + VM + LSP + DAP · 3-Stage fixed point'
+      ko: 'v6.2.0 AOT + VM + LSP + DAP · 3-Stage 고정점',
+      en: 'v6.2.0 AOT + VM + LSP + DAP · 3-Stage fixed point'
     }
   },
   {
     id: 'tcb-audit',
     figCode: 'FIG. 02',
     label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' },
-    targetValue: 1000,
+    targetValue: 1045,
     decimals: 0,
     suffix: ' fns',
     detail: {
