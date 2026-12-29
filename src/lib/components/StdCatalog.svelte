@@ -8,6 +8,7 @@
     type StdModuleApiDetail
   } from '../data/stdlibSignatures';
   import { wikiStore } from '../stores/wiki.svelte';
+  import { renderInlineProse } from '../utils/snHighlight';
   import type { LocalizedText, StdCategoryId, StdModuleItem } from '../types/wiki';
 
   const EXTERNAL_PACKAGES: readonly StdModuleItem[] = [
@@ -170,7 +171,12 @@
 
   onMount(() => {
     if (typeof window === 'undefined') return;
-    const rawHash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+    let rawHash = '';
+    try {
+      rawHash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+    } catch {
+      return;
+    }
     if (!rawHash) return;
     const matched = ALL_CATALOG_MODULES.find((m) => m.name === rawHash);
     if (matched) {
@@ -190,6 +196,7 @@
       {#each CATEGORIES as cat (cat.id)}
         <button
           type="button"
+          aria-pressed={selectedCategory === cat.id}
           class={[
             'dsp-btn rounded-md border px-2.5 py-1 text-xs font-medium',
             selectedCategory === cat.id
@@ -277,7 +284,7 @@
           </div>
 
           <p class="mt-1.5 mb-0 text-[0.84rem] leading-[1.66] text-[var(--ink-secondary)]">
-            {t(row.mod.summary, wikiStore.locale)}
+            {@html renderInlineProse(t(row.mod.summary, wikiStore.locale))}
           </p>
 
           <!-- Required Effects & Function Count Strip -->

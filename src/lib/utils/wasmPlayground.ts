@@ -48,6 +48,7 @@ export interface PlaygroundResult {
   readonly mode: 'run' | 'verify';
   readonly exitCode: number;
   readonly returnValue: number;
+  readonly returnValueStr?: string;
   readonly stdout: string;
   readonly fnCount: number;
   readonly diagnostics: readonly PlaygroundDiagnostic[];
@@ -221,11 +222,13 @@ export async function executePlaygroundCode(
 export function encodeCodeToHash(code: string): string {
   try {
     const bytes = textEncoder.encode(code);
+    if (bytes.length > MAX_PLAYGROUND_SOURCE_BYTES) return '';
     let binary = '';
     for (let i = 0; i < bytes.length; i += 1) {
       binary += String.fromCharCode(bytes[i]);
     }
     const b64 = btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+    if (b64.length + 5 > MAX_PLAYGROUND_HASH_CHARS) return '';
     return `code=${b64}`;
   } catch {
     return '';

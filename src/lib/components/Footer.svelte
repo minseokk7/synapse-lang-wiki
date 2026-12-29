@@ -139,7 +139,7 @@
                 wikiStore.navigate('stdlib-catalog');
               }}
             >
-              {wikiStore.locale === 'ko' ? '표준 라이브러리 (62모듈)' : 'Standard Library (62)'}
+              {wikiStore.locale === 'ko' ? '표준 라이브러리 (63모듈)' : 'Standard Library (63)'}
             </a>
           </li>
           <li>

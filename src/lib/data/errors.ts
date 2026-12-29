@@ -282,6 +282,16 @@ export const ERROR_CODES: readonly ErrorCodeItem[] = [
     }
   },
   {
+    code: 'E86',
+    diagnosticId: 'SN-UNSAFE-001',
+    stage: 'security',
+    summary: { ko: '--forbid-unsafe 정책에서 unsafe 블록 사용 금지', en: 'unsafe block forbidden under --forbid-unsafe policy' },
+    fix: {
+      ko: '`unsafe { ... }` 블록을 제거하고 안전한 `OWN-ISLAND` 또는 표준 라이브러리 API로 대체하세요.',
+      en: 'Remove the `unsafe { ... }` block and use safe OWN-ISLAND or standard library APIs.'
+    }
+  },
+  {
     code: 'E87',
     diagnosticId: 'SN-ASYNC-001',
     stage: 'ownership',

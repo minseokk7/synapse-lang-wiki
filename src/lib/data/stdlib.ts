@@ -177,8 +177,8 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/alloc.sn',
     category: 'memory',
     targets: 'All',
-    summary: { ko: '저수준 정렬 할당기, 7-size-class 슬랩 래퍼 및 누수 카운터', en: 'Low-level aligned allocator, 7-size-class slab helpers, and leak counters' },
-    apis: ['alloc_aligned', 'alloc_zeroed', 'alloc_live_count']
+    summary: { ko: '8개 크기 클래스(16B–2KB) O(1) 세그리게이트 슬랩 할당기 및 0-Leak 백킹 관리', en: '8-size-class (16B–2KB) O(1) segregated slab allocator with zero-leak backing cleanup' },
+    apis: ['slab_new', 'slab_alloc', 'slab_free', 'slab_destroy']
   },
   {
     name: 'std.handle',

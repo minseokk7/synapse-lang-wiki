@@ -9,6 +9,8 @@
 
   const STAGES: readonly { id: StageFilter; label: LocalizedText }[] = [
     { id: 'all', label: { ko: `전체 (${ERROR_CODES.length})`, en: `All (${ERROR_CODES.length})` } },
+    { id: 'lexer', label: { ko: '렉서 (E10)', en: 'Lexer (E10)' } },
+    { id: 'parser', label: { ko: '파서 (E20·E42)', en: 'Parser (E20·E42)' } },
     { id: 'island', label: { ko: 'OWN-ISLAND (E90–E95)', en: 'OWN-ISLAND (E90–E95)' } },
     { id: 'security', label: { ko: '보안 · 상수-시간 (E81–E88)', en: 'Security & CT (E81–E88)' } },
     { id: 'contract', label: { ko: 'SMT · 증명 · 락 (E71–E89)', en: 'SMT, Prove & Locks' } },
@@ -44,6 +46,7 @@
       {#each STAGES as st (st.id)}
         <button
           type="button"
+          aria-pressed={stage === st.id}
           class={[
             'dsp-btn rounded-md border px-2.5 py-1 text-xs font-medium',
             stage === st.id
@@ -77,25 +80,35 @@
     <table class="w-full border-collapse text-left text-[0.875rem]">
       <thead>
         <tr class="border-b border-white/10 bg-white/[0.03]">
-          <th class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '코드' : 'Code'}</th>
-          <th class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '진단 ID' : 'Diagnostic'}</th>
-          <th class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '원인' : 'Cause'}</th>
-          <th class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '권장 조치' : 'Fix-It'}</th>
+          <th scope="col" class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '코드' : 'Code'}</th>
+          <th scope="col" class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '진단 ID' : 'Diagnostic'}</th>
+          <th scope="col" class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '원인' : 'Cause'}</th>
+          <th scope="col" class="gestalt-sublabel whitespace-nowrap px-4 py-3">{wikiStore.locale === 'ko' ? '권장 조치' : 'Fix-It'}</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-white/[0.07]">
-        {#each filtered as err (err.code)}
-          <tr class="align-top transition-colors duration-150 hover:bg-white/[0.025]">
-            <td class="tabular whitespace-nowrap px-4 py-3 font-mono font-bold text-[var(--err)]">{err.code}</td>
-            <td class="px-4 py-3 font-mono text-xs text-white/85">{err.diagnosticId}</td>
-            <td class="px-4 py-3 leading-[1.68] text-white">
-              {t(err.summary, wikiStore.locale)}
-            </td>
-            <td class="px-4 py-3 leading-[1.68] text-[var(--ink-secondary)]">
-              {@html renderInlineProse(t(err.fix, wikiStore.locale))}
+        {#if filtered.length === 0}
+          <tr>
+            <td colspan="4" class="px-4 py-8 text-center text-xs text-[var(--muted)]">
+              {wikiStore.locale === 'ko'
+                ? '검색 조건에 일치하는 오류 코드가 없습니다.'
+                : 'No error codes match the current filter.'}
             </td>
           </tr>
-        {/each}
+        {:else}
+          {#each filtered as err (err.code)}
+            <tr class="align-top transition-colors duration-150 hover:bg-white/[0.025]">
+              <td class="tabular whitespace-nowrap px-4 py-3 font-mono font-bold text-[var(--err)]">{err.code}</td>
+              <td class="px-4 py-3 font-mono text-xs text-white/85">{err.diagnosticId}</td>
+              <td class="px-4 py-3 leading-[1.68] text-white">
+                {t(err.summary, wikiStore.locale)}
+              </td>
+              <td class="px-4 py-3 leading-[1.68] text-[var(--ink-secondary)]">
+                {@html renderInlineProse(t(err.fix, wikiStore.locale))}
+              </td>
+            </tr>
+          {/each}
+        {/if}
       </tbody>
     </table>
   </div>

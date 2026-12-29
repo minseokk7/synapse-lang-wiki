@@ -233,6 +233,11 @@
   }
 
   function handleEditorKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      (event.currentTarget as HTMLTextAreaElement).blur();
+      return;
+    }
+
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault();
       void runCode(event.shiftKey ? 'verify' : 'run');
@@ -240,6 +245,9 @@
     }
 
     if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (event.shiftKey) {
+        return;
+      }
       event.preventDefault();
       const target = event.currentTarget as HTMLTextAreaElement;
       const start = target.selectionStart;
@@ -375,8 +383,8 @@
 
         <p class="m-0 max-w-[76ch] text-xs leading-[1.68] text-[var(--muted)]">
           {wikiStore.locale === 'ko'
-            ? '※ 웹 샌드박스는 코어 언어·SMT·OWN-ISLAND·provide/scope·std.algebra(8종)·std.prop을 지원합니다. 전체 std/*(62모듈)·외부 패키지(use dsp_ui;)·OS FFI는 로컬 snc CLI 또는 GitHub Codespaces에서 실행하세요.'
-            : 'Note: The browser sandbox supports core syntax, SMT, OWN-ISLAND, provide/scope, std.algebra, and std.prop. Full std/* (62 modules), external packages (`use dsp_ui;`), and OS FFI require local `snc` CLI or GitHub Codespaces.'}
+            ? '※ 웹 샌드박스는 코어 언어·SMT·OWN-ISLAND·provide/scope·std.algebra(8종)·std.prop을 지원합니다. 전체 std/*(63모듈)·외부 패키지(use dsp_ui;)·OS FFI는 로컬 snc CLI 또는 GitHub Codespaces에서 실행하세요.'
+            : 'Note: The browser sandbox supports core syntax, SMT, OWN-ISLAND, provide/scope, std.algebra (8 algebras), and std.prop. Full std/* (63 modules), external packages (use dsp_ui;), and OS FFI require the local snc CLI or GitHub Codespaces.'}
         </p>
       </div>
 
@@ -582,6 +590,8 @@
             <span class="text-[11px] text-white/50">Synapse Lang</span>
           </div>
           <div class="tabular flex items-center gap-2 font-mono text-[11px] text-white/50">
+            <span class="hidden sm:inline">{wikiStore.locale === 'ko' ? 'Esc: 포커스 해제' : 'Esc: exit editor'}</span>
+            <span class="hidden text-white/25 sm:inline">·</span>
             <span>{lineNumbers.length} lines</span>
             <span class="text-white/25">·</span>
             <span>{byteLength} B</span>

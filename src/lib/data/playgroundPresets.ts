@@ -320,10 +320,10 @@ pub fn main() -> i64 effects { io } {
 use std.algebra;
 use std.prop;
 
-pub fn main() -> i64 effects { io, mem } {
+pub fn main() -> i64 effects { io, mem, fs_read } {
   // 1) 전역 상태 없는 RAII provide 모킹 + 중첩 오버라이드
   let fs = memfs_new();
-  memfs_put(fs, "/cfg.txt", "ready");
+  memfs_write_cstr(fs, "/cfg.txt", "ready");
   let mut dt = 0;
   provide env { MemFs(fs), MockClockAt(1700000000000) } {
     let t0 = svc_time_ms(env);
@@ -335,25 +335,27 @@ pub fn main() -> i64 effects { io, mem } {
   memfs_free(fs);
 
   // 2) DualQ16 자동미분: f(x) = x^2 at x = 3 -> f(3)=9, f'(3)=6
-  let x = dual_var(3 * 65536);
+  let x = dual_new(3 * 65536, 65536);
   let y = dual_mul(x, x);
   let f_val = dual_val(y) / 65536;
-  let f_der = dual_der(y) / 65536;
+  let f_der = dual_deriv(y) / 65536;
 
-  // 3) GF(2^8) 갈루아 체 역원 검증: 83 * inv(83) == 1
+  // 3) GF(2^8) 갈루아 체 역원 + 트로피컬/p-진 검증
   let inv = gf256_inv(83);
   assert(gf256_mul(83, inv) == 1);
+  assert(trop_add(trop_mul(3, 4), 10) == 7);
+  assert(padic_val_2(24) == 3);
 
   // 4) SplitMix64 결정론 속성 테이프
   let tape = prop_tape_new(42);
   let sample = prop_i64(tape, 100, 200);
   prop_tape_free(tape);
 
-  print_str("provide dt(ms) = "); print_i64(dt);
-  print_str("DualQ16 f(3) = "); print_i64(f_val);
-  print_str("DualQ16 f'(3) = "); print_i64(f_der);
-  print_str("GF(2^8) inv(83) = "); print_i64(inv);
-  print_str("prop_i64(seed=42) = "); print_i64(sample);
+  print_i64(dt);     // provide dt(ms) = 5000
+  print_i64(f_val);  // DualQ16 f(3) = 9
+  print_i64(f_der);  // DualQ16 f'(3) = 6
+  print_i64(inv);    // GF(2^8) inv(83) = 202
+  print_i64(sample); // prop_i64(seed=42) in [100, 200]
   return 0;
 }`
   },
@@ -375,7 +377,7 @@ fn triangular(n: i64) -> i64
 {
   let mut i = n;
   let mut acc = 0;
-  while i > 0 decreases { i } {
+  while i > 0 invariant { acc >= 0 && i >= 0 } decreases { i } {
     acc = acc + i;
     i = i - 1;
   }
@@ -390,8 +392,8 @@ fn ct_select_mask(mask: Secret<i64>, a: i64, b: i64) -> i64 effects { pure } {
 
 pub fn main() -> i64 effects { io, mem } {
   // 계층 락: 반드시 엄격 감소 레벨(10 -> 5)로만 획득해야 E89 정적 통과!
-  let lk_outer = lock_new(10);
-  let lk_inner = lock_new(5);
+  let lk_outer = lock_new();
+  let lk_inner = lock_new();
   lock_acquire_level(lk_outer, 10);
   lock_acquire_level(lk_inner, 5);
 
@@ -403,8 +405,7 @@ pub fn main() -> i64 effects { io, mem } {
   lock_free(lk_inner);
   lock_free(lk_outer);
 
-  print_str("triangular(20) proved = ");
-  print_i64(selected);
+  print_i64(selected); // triangular(20) proved = 210
   return 0;
 }`
   }
