@@ -36,24 +36,24 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'binary-size',
     figCode: 'FIG. 01',
     label: { ko: '단일 바이너리', en: 'Single Binary' },
-    targetValue: 1.98,
+    targetValue: 2.08,
     decimals: 2,
     suffix: ' MiB',
     detail: {
-      ko: 'v6.4.0 AOT + VM + LSP + DAP · 4대 타깃 고정점',
-      en: 'v6.4.0 AOT + VM + LSP + DAP · 4-target fixed point'
+      ko: 'v7.0.0 AOT + VM + LSP + DAP · 4대 타깃 고정점',
+      en: 'v7.0.0 AOT + VM + LSP + DAP · 4-target fixed point'
     }
   },
   {
     id: 'tcb-audit',
     figCode: 'FIG. 02',
     label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' },
-    targetValue: 1095,
+    targetValue: 1158,
     decimals: 0,
     suffix: ' fns',
     detail: {
-      ko: '--strict --forbid-unsafe · unsafe 0 · smt 0',
-      en: '--strict --forbid-unsafe · 0 unsafe · 0 smt'
+      ko: '--strict --forbid-unsafe · Dual-Verifier .snmir v2 · smt 0',
+      en: '--strict --forbid-unsafe · Dual-Verifier .snmir v2 · 0 smt'
     },
     ok: true
   },
@@ -73,12 +73,12 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'stdlib-targets',
     figCode: 'FIG. 04',
     label: { ko: '표준 모듈 / 타깃', en: 'Stdlib / Targets' },
-    targetValue: 65,
+    targetValue: 69,
     decimals: 0,
     suffix: ' / 8',
     detail: {
-      ko: 'std/* 64 + dsp_ui (1,127 API) · 8 타깃',
-      en: '64 std/* + dsp_ui (1,127 APIs) · 8 targets'
+      ko: 'std/* 68 + dsp_ui (1,187 API) · 8 타깃',
+      en: '68 std/* + dsp_ui (1,187 APIs) · 8 targets'
     }
   }
 ] as const;
@@ -111,8 +111,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
       en: 'Direct 8-Target Machine Code Emission (Zero LLVM/Linker)'
     },
     desc: {
-      ko: 'Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, 바이트코드(.snb)까지 외부 툴체인 없이 1.99 MiB 단일 바이너리에서 직접 생성합니다.',
-      en: 'Emits Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, and .snb bytecode directly from one 1.99 MiB binary.'
+      ko: 'Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, 바이트코드(.snb)까지 외부 툴체인 없이 2.08 MiB 단일 바이너리에서 직접 생성합니다.',
+      en: 'Emits Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, and .snb bytecode directly from one 2.08 MiB binary.'
     },
     docSlug: 'cross-compile-deploy'
   },
@@ -140,8 +140,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     share: '14%',
     spanClass: 'col-span-6 sm:col-span-2',
     name: { ko: 'Micro-TCB', en: 'Micro-TCB' },
-    sub: '1,095 fns · smt=0',
-    badge: '1095 FNS · SMT=0',
+    sub: '1,158 fns · smt=0',
+    badge: '1158 FNS · DUAL-VERIFY',
     title: {
       ko: '독립 검증 커널 & 구체 반례 smtWitness',
       en: 'Independent Verification Kernel & Concrete smtWitness'
@@ -177,7 +177,7 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     share: '10%',
     spanClass: 'col-span-6 sm:col-span-2',
     name: { ko: 'SNN · Zero-UI', en: 'SNN & Zero-UI' },
-    sub: '48kHz · 64 std',
+    sub: '48kHz · 68 std',
     badge: '< 50 µs',
     title: {
       ko: '48kHz Q16.16 오디오 DSP & 네이티브 UI',

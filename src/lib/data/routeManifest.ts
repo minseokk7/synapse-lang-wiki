@@ -371,24 +371,24 @@ export const ARTICLE_METAS: readonly ArticleMeta[] = [
     "slug": "stdlib-catalog",
     "category": "reference",
     "title": {
-      "ko": "표준 라이브러리 전체 API 카탈로그 (std/* 64종 + dsp_ui)",
-      "en": "Standard Library Full API Catalog (64 std/* Modules + dsp_ui)"
+      "ko": "표준 라이브러리 전체 API 카탈로그 (std/* 68종 + dsp_ui)",
+      "en": "Standard Library Full API Catalog (68 std/* Modules + dsp_ui)"
     },
     "summary": {
-      "ko": "실제 std/*.sn 64개 모듈(std.effects 대수적 이펙트·std.verify 형식 검증 스위트 포함)과 packages/synapse-dsp-ui에서 추출한 1,127개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.",
-      "en": "Browse and search 1,127 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 64 std/*.sn modules (including std.effects and std.verify) and packages/synapse-dsp-ui."
+      "ko": "실제 std/*.sn 68개 모듈(std.regex·std.time·std.fs_ext·std.sqlite·std.effects·std.verify 포함)과 packages/synapse-dsp-ui에서 추출한 1,187개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.",
+      "en": "Browse and search 1,187 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 68 std/*.sn modules (including std.regex, std.time, std.fs_ext, std.sqlite, std.effects, and std.verify) and packages/synapse-dsp-ui."
     }
   },
   {
     "slug": "error-codes",
     "category": "reference",
     "title": {
-      "ko": "컴파일러 오류 코드 & 실전 수정 패턴 (E10–E96)",
-      "en": "Compiler Error Codes & Real Fix Patterns (E10–E96)"
+      "ko": "컴파일러 오류 코드 & 실전 수정 패턴 (E10–E104)",
+      "en": "Compiler Error Codes & Real Fix Patterns (E10–E104)"
     },
     "summary": {
-      "ko": "렉서·파서(`E10`–`E20`), 타입·소유권·이펙트(`E40`–`E49`), SMT·증명·전체성(`E71`–`E77`), 보안·상수-시간·계층 락·트레이트·비동기(`E81`–`E89`), OWN-ISLAND(`E90`–`E95`), 16-파라미터 한도(`E96`) 전체 진단 코드와 실전 수정 예제를 제공합니다.",
-      "en": "Complete searchable index of `snc` diagnostics (`E10`–`E96`) covering lexer/parser, types/effects, SMT/`prove`/`#[never_panics]`/`#[total]` (`E71`–`E77`), security/constant-time/leveled locks (`E81`–`E89`), and OWN-ISLAND (`E90`–`E95`)."
+      "ko": "렉서·파서(`E10`–`E20`), 타입·소유권·이펙트(`E40`–`E49`), SMT·증명·전체성(`E71`–`E77`), 보안·상수-시간·계층 락·트레이트·비동기(`E81`–`E89`), OWN-ISLAND(`E90`–`E95`), 대수적 이펙트·CTFE(`E97`–`E101`), 제네릭 `where`·명시적 수명 `'a`·트레이트 시그니처(`E102`–`E104`) 전체 진단 코드와 실전 수정 예제를 제공합니다.",
+      "en": "Complete searchable index of `snc` diagnostics (`E10`–`E104`) covering lexer/parser, types/effects, SMT/`prove`/`#[never_panics]`/`#[total]` (`E71`–`E77`), security/constant-time/leveled locks (`E81`–`E89`), OWN-ISLAND (`E90`–`E95`), algebraic effects/CTFE (`E97`–`E101`), and Generics v2/'a lifetimes/Trait contracts (`E102`–`E104`)."
     }
   },
   {

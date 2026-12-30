@@ -151,14 +151,14 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
   {
     slug: 'stdlib-catalog',
     category: 'reference',
-    badge: { ko: '표준 라이브러리 · 64모듈 · 1,127 API', en: 'Standard Library · 64 Modules · 1,127 APIs' },
+    badge: { ko: '표준 라이브러리 · 68모듈 · 1,187 API', en: 'Standard Library · 68 Modules · 1,187 APIs' },
     title: {
-      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 64종 + dsp_ui)',
-      en: 'Standard Library Full API Catalog (64 std/* Modules + dsp_ui)'
+      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 68종 + dsp_ui)',
+      en: 'Standard Library Full API Catalog (68 std/* Modules + dsp_ui)'
     },
     summary: {
-      ko: '실제 std/*.sn 64개 모듈(std.effects 대수적 이펙트·std.verify 형식 검증 스위트 포함)과 packages/synapse-dsp-ui에서 추출한 1,127개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.',
-      en: 'Browse and search 1,127 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 64 std/*.sn modules (including std.effects and std.verify) and packages/synapse-dsp-ui.'
+      ko: '실제 std/*.sn 68개 모듈(std.regex·std.time·std.fs_ext·std.sqlite·std.effects·std.verify 포함)과 packages/synapse-dsp-ui에서 추출한 1,187개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.',
+      en: 'Browse and search 1,187 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 68 std/*.sn modules (including std.regex, std.time, std.fs_ext, std.sqlite, std.effects, and std.verify) and packages/synapse-dsp-ui.'
     },
     keywords: [
       'std',
@@ -169,6 +169,10 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
       'map',
       'str',
       'json',
+      'regex',
+      'time',
+      'fs_ext',
+      'sqlite',
       'island',
       'ring',
       'snn',
@@ -181,7 +185,7 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
     sections: [
       {
         id: 'interactive-stdlib',
-        title: { ko: '전체 63개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 63-Module + dsp_ui Signature Explorer' },
+        title: { ko: '전체 68개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 68-Module + dsp_ui Signature Explorer' },
         blocks: [
           {
             kind: 'stdCatalog'
@@ -241,14 +245,14 @@ pub fn main() -> i32 effects { io, mem } {
   {
     slug: 'error-codes',
     category: 'reference',
-    badge: { ko: '진단 레퍼런스 · E10–E96', en: 'Diagnostics · E10–E96' },
+    badge: { ko: '진단 레퍼런스 · E10–E104', en: 'Diagnostics · E10–E104' },
     title: {
-      ko: '컴파일러 오류 코드 & 실전 수정 패턴 (E10–E96)',
-      en: 'Compiler Error Codes & Real Fix Patterns (E10–E96)'
+      ko: '컴파일러 오류 코드 & 실전 수정 패턴 (E10–E104)',
+      en: 'Compiler Error Codes & Real Fix Patterns (E10–E104)'
     },
     summary: {
-      ko: '렉서·파서(`E10`–`E20`), 타입·소유권·이펙트(`E40`–`E49`), SMT·증명·전체성(`E71`–`E77`), 보안·상수-시간·계층 락·트레이트·비동기(`E81`–`E89`), OWN-ISLAND(`E90`–`E95`), 16-파라미터 한도(`E96`) 전체 진단 코드와 실전 수정 예제를 제공합니다.',
-      en: 'Complete searchable index of `snc` diagnostics (`E10`–`E96`) covering lexer/parser, types/effects, SMT/`prove`/`#[never_panics]`/`#[total]` (`E71`–`E77`), security/constant-time/leveled locks (`E81`–`E89`), and OWN-ISLAND (`E90`–`E95`).'
+      ko: '렉서·파서(`E10`–`E20`), 타입·소유권·이펙트(`E40`–`E49`), SMT·증명·전체성(`E71`–`E77`), 보안·상수-시간·계층 락·트레이트·비동기(`E81`–`E89`), OWN-ISLAND(`E90`–`E95`), 대수적 이펙트·CTFE(`E97`–`E101`), 제네릭 `where`·명시적 수명 `\'a`·트레이트 시그니처(`E102`–`E104`) 전체 진단 코드와 실전 수정 예제를 제공합니다.',
+      en: 'Complete searchable index of `snc` diagnostics (`E10`–`E104`) covering lexer/parser, types/effects, SMT/`prove`/`#[never_panics]`/`#[total]` (`E71`–`E77`), security/constant-time/leveled locks (`E81`–`E89`), OWN-ISLAND (`E90`–`E95`), algebraic effects/CTFE (`E97`–`E101`), and Generics v2/\'a lifetimes/Trait contracts (`E102`–`E104`).'
     },
     keywords: [
       'error',
@@ -271,6 +275,14 @@ pub fn main() -> i32 effects { io, mem } {
       'E94',
       'E95',
       'E96',
+      'E97',
+      'E98',
+      'E99',
+      'E100',
+      'E101',
+      'E102',
+      'E103',
+      'E104',
       '오류 코드'
     ],
     sections: [
@@ -372,8 +384,8 @@ pub fn main() -> i32 effects { io, mem } {
           {
             kind: 'paragraph',
             text: {
-              ko: '브라우저 WASM 플레이그라운드는 설치 없이 코어 문법·SMT 계약(`smtWitness`)·OWN-ISLAND·`provide`/`scope` 모킹·`std.algebra`·`std.prop`·보안 검증(`E81`/`E82`)·샌드박스 누수 감사를 체험하는 경량 단일 파일 샌드박스입니다. 전체 62개 `std/*.sn` 파일 임포트, `packages/synapse-dsp-ui` 외부 패키지, OS 창/OpenGL/DLL FFI 실행은 로컬 `snc` CLI 또는 브라우저에서 1클릭으로 열리는 GitHub Codespaces 환경에서 완전하게 동작합니다.',
-              en: 'The browser WASM playground is a lightweight single-file sandbox for testing core syntax, SMT contracts (`smtWitness`), OWN-ISLAND, `provide`/`scope` mocking, `std.algebra`, `std.prop`, `E81`/`E82` security, and leak auditing. Full 62-module `std/*.sn` loading, external packages (`packages/synapse-dsp-ui`), OpenGL windows, and OS FFI run in local `snc` CLI or 1-click GitHub Codespaces.'
+              ko: '브라우저 WASM 플레이그라운드는 설치 없이 코어 문법·SMT 계약(`smtWitness`)·OWN-ISLAND·`provide`/`scope` 모킹·`std.algebra`·`std.prop`·보안 검증(`E81`/`E82`)·샌드박스 누수 감사를 체험하는 경량 단일 파일 샌드박스입니다. 전체 68개 `std/*.sn` 파일 임포트, `packages/synapse-dsp-ui` 외부 패키지, OS 창/OpenGL/DLL FFI 실행은 로컬 `snc` CLI 또는 브라우저에서 1클릭으로 열리는 GitHub Codespaces 환경에서 완전하게 동작합니다.',
+              en: 'The browser WASM playground is a lightweight single-file sandbox for testing core syntax, SMT contracts (`smtWitness`), OWN-ISLAND, `provide`/`scope` mocking, `std.algebra`, `std.prop`, `E81`/`E82` security, and leak auditing. Full 68-module `std/*.sn` loading, external packages (`packages/synapse-dsp-ui`), OpenGL windows, and OS FFI run in local `snc` CLI or 1-click GitHub Codespaces.'
             }
           }
         ]

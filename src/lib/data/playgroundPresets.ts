@@ -411,13 +411,13 @@ pub fn main() -> i64 effects { io, mem } {
   },
   {
     id: 'v64-effects-ctfe',
-    label: { ko: 'v6.4 대수적 이펙트 · CTFE · &mut', en: 'v6.4 Effects · CTFE · &mut' },
+    label: { ko: 'v7.0 대수적 이펙트 · CTFE · &mut', en: 'v7.0 Effects · CTFE · &mut' },
     description: {
-      ko: 'v6.4 브라우저 WASM 패리티: for 범위 루프, const_table 룩업 테이블, &mut 참조 역참조, 1-shot 대수적 이펙트(perform/handle/resume) 통합 실행',
-      en: 'v6.4 browser WASM parity: for range loops, const_table CTFE LUTs, &mut references, and 1-shot algebraic effects (perform/handle/resume).'
+      ko: '브라우저 WASM 패리티: for 범위 루프, const_table 룩업 테이블, &mut 참조 역참조, 1-shot 대수적 이펙트(perform/handle/resume) 통합 실행',
+      en: 'Browser WASM parity: for range loops, const_table CTFE LUTs, &mut references, and 1-shot algebraic effects (perform/handle/resume).'
     },
     defaultMode: 'run',
-    code: `// v6.4.0 브라우저 WASM 플레이그라운드 패리티 쇼케이스
+    code: `// v7.0.0 브라우저 WASM 플레이그라운드 패리티 쇼케이스
 const fn square_plus(n: i64) -> i64 effects { pure } {
   return n * n + 1;
 }

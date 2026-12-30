@@ -146,6 +146,14 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     summary: { ko: '크로스 플랫폼 경로 결합, 정규화 및 확장자 추출', en: 'Cross-platform path joining, normalization, and extension parsing' },
     apis: ['path_join', 'path_ext', 'path_dirname']
   },
+  {
+    name: 'std.regex',
+    file: 'std/regex.sn',
+    category: 'core',
+    targets: 'All (0-Dep Thompson NFA)',
+    summary: { ko: 'ReDoS 원천 차단 O(n·m) 선형 시간 Thompson NFA 정규 표현식 엔진 (리터럴·문자 클래스·수량자·캡처 그룹·전체 치환)', en: 'ReDoS-proof O(n·m) linear-time Thompson NFA regex engine (character classes, quantifiers, capture groups, and replace-all)' },
+    apis: ['regex_compile', 'regex_is_match', 'regex_find', 'regex_captures', 'regex_replace_all', 'regex_match_quick', 'regex_free']
+  },
 
   // Memory & OWN-ISLAND
   {
@@ -306,9 +314,9 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     name: 'std.audio',
     file: 'std/audio.sn',
     category: 'os_async',
-    targets: 'Windows (Win32 / MMCSS)',
-    summary: { ko: '실시간 DSP 물리 RAM 고정(`VirtualLock`), MMCSS Pro Audio 스레드 승격, Biquad IIR 필터 & AVX2 FIR 컨볼루션', en: 'Real-time DSP RAM pinning (`VirtualLock`), Windows MMCSS Pro Audio thread promotion, Biquad IIR & AVX2 FIR' },
-    apis: ['audio_lock_ram', 'audio_enter_pro_audio', 'biquad_new', 'biquad_process_f32', 'biquad_free']
+    targets: 'Win (WASAPI) / macOS (CoreAudio) / Linux (ALSA) / VM',
+    summary: { ko: '크로스플랫폼 실시간 오디오 스트림 I/O (WASAPI·CoreAudio·ALSA + 헤드리스/VM 링버퍼), 물리 RAM 고정, MMCSS Pro Audio 승격 및 Biquad IIR 필터', en: 'Cross-platform real-time audio stream I/O (WASAPI/CoreAudio/ALSA + headless/VM ring), RAM pinning, MMCSS Pro Audio, and Biquad IIR' },
+    apis: ['audio_stream_new', 'audio_stream_start', 'audio_stream_write_f32', 'audio_stream_read_f32', 'audio_stream_close', 'audio_lock_ram', 'biquad_new']
   },
   {
     name: 'std.audio_posix',
@@ -317,6 +325,30 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     targets: 'Linux (elf64-dyn / libc)',
     summary: { ko: 'Linux POSIX `libc.so.6` `mlock`/`munlock` 기반 오디오 버퍼 물리 RAM 고정', en: 'Linux POSIX `libc.so.6` `mlock`/`munlock` physical RAM pinning for real-time audio buffers' },
     apis: ['audio_posix_lock_ram', 'audio_posix_unlock_ram']
+  },
+  {
+    name: 'std.time',
+    file: 'std/time.sn',
+    category: 'os_async',
+    targets: 'Win / Linux / macOS / VM',
+    summary: { ko: '고해상도 단조 나노초 시계(`time_now_ns`), Unix 타임스탬프, Howard Hinnant 달력 산술 및 ISO-8601 UTC 포맷·파싱', en: 'Monotonic nanosecond clock (`time_now_ns`), Unix epoch timestamps, Howard Hinnant civil calendar math, and ISO-8601 UTC formatting/parsing' },
+    apis: ['time_now_ns', 'time_unix_ms', 'time_sleep_ms', 'time_from_unix_secs', 'time_to_unix_secs', 'time_format_iso8601', 'time_parse_iso8601']
+  },
+  {
+    name: 'std.fs_ext',
+    file: 'std/fs_ext.sn',
+    category: 'os_async',
+    targets: 'Win / Linux / macOS / VM',
+    summary: { ko: '경로 탈출 차단 `fs_safe_join`, 메타데이터(`fs_stat`), 재귀 디렉터리 생성·나열·복사·삭제(`fs_mkdir_all`, `fs_list_dir`, `fs_copy_file`, `fs_remove_all`)', en: 'Path-traversal-safe `fs_safe_join`, metadata (`fs_stat`), recursive mkdir/listing/copy/remove (`fs_mkdir_all`, `fs_list_dir`, `fs_copy_file`, `fs_remove_all`)' },
+    apis: ['fs_safe_join', 'fs_stat', 'fs_exists', 'fs_is_dir', 'fs_mkdir_all', 'fs_list_dir', 'fs_copy_file', 'fs_remove_all']
+  },
+  {
+    name: 'std.sqlite',
+    file: 'std/sqlite.sn',
+    category: 'os_async',
+    targets: 'Win / Linux / macOS (0-Build-Dep 동적 로드)',
+    summary: { ko: '동적 `sqlite3` 드라이버, SQL 인젝션 차단 파라미터 바인딩(`sqlite_bind_*`), 트랜잭션 및 `#[derive(SqlRow)]` 연동(`sqlite_stmt_bind_row`/`read_row`)', en: 'Zero-build-dep dynamic `sqlite3` driver with parameterized prepared statements (`sqlite_bind_*`), transactions, and `#[derive(SqlRow)]` row binding' },
+    apis: ['sqlite_available', 'sqlite_open', 'sqlite_exec', 'sqlite_prepare', 'sqlite_bind_i64', 'sqlite_bind_text', 'sqlite_step', 'sqlite_stmt_bind_row', 'sqlite_close']
   },
 
   // SNN & Audio DSP
@@ -391,16 +423,16 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/ui_css.sn',
     category: 'ui_engine',
     targets: 'All',
-    summary: { ko: 'Flex/Grid/토큰/상태 의사클래스(`:hover`, `:focus`) 지원 경량 CSS 엔진', en: 'Lightweight CSS engine supporting Flex, Grid, variables, and `:hover`/`:focus`' },
-    apis: ['ui_stylesheet_new', 'ui_stylesheet_parse', 'ui_stylesheet_apply', 'ui_css_apply_tw_token']
+    summary: { ko: 'Flex/Grid/토큰/상태 의사클래스(`:hover`, `:focus`) 및 CSS `rgb()`/`rgba()`/`hsl()`/`hsla()`·명명 색상 지원 경량 CSS 엔진', en: 'Lightweight CSS engine with Flex, Grid, variables, `:hover`/`:focus`, and `rgb()`/`rgba()`/`hsl()`/`hsla()` color parsing' },
+    apis: ['ui_stylesheet_new', 'ui_stylesheet_parse', 'ui_stylesheet_apply', 'ui_css_parse_color', 'ui_css_apply_tw_token']
   },
   {
     name: 'std.ui_dom',
     file: 'std/ui_dom.sn',
     category: 'ui_engine',
     targets: 'All',
-    summary: { ko: '플랫 아레나 기반 DOM 트리, 커스텀 태그 레지스트리 ABI 및 리소스 바인딩', en: 'Flat arena DOM tree, custom tag registry ABI, and lock-free resource binding' },
-    apis: ['ui_dom_new', 'ui_dom_register_tag', 'ui_dom_mount_str', 'ui_dom_layout', 'ui_dom_paint']
+    summary: { ko: '플랫 아레나 기반 DOM 트리, 인라인 `<svg>` 벡터 렌더링, 마우스 휠 스크롤, 커스텀 태그 레지스트리 ABI 및 리소스 바인딩', en: 'Flat arena DOM tree with inline `<svg>` vector rendering, mouse-wheel scrolling, custom tag registry ABI, and lock-free resource binding' },
+    apis: ['ui_dom_new', 'ui_dom_register_tag', 'ui_dom_mount_str', 'ui_dom_layout', 'ui_dom_paint', 'ui_dom_handle_event']
   },
   {
     name: 'std.ui_layout',
@@ -438,9 +470,9 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     name: 'std.ui_window',
     file: 'std/ui_window.sn',
     category: 'ui_engine',
-    targets: 'Win32 / Linux X11 / WASM / Headless',
-    summary: { ko: 'Win32 Unicode(W)+GDI32, Linux X11, WASM 프레임버퍼 및 CI용 Headless 가상 창·입력 주입 백엔드', en: 'Win32 Unicode(W)+GDI32, Linux X11, WASM framebuffer, and headless CI virtual window backend' },
-    apis: ['ui_window_new', 'ui_window_new_headless', 'ui_window_poll', 'ui_window_present', 'ui_window_destroy']
+    targets: 'Win32 / macOS Cocoa / Linux Wayland·X11 / WASM / Headless',
+    summary: { ko: 'Win32 Unicode(W)+GDI32, macOS Cocoa(NSWindow/CoreGraphics), Linux Wayland/X11, 마우스 휠 주입 및 CI용 Headless 가상 창 백엔드', en: 'Win32 Unicode(W)+GDI32, macOS Cocoa (NSWindow/CoreGraphics), Linux Wayland/X11, mouse-wheel injection, and headless CI virtual window backend' },
+    apis: ['ui_window_new', 'ui_window_new_headless', 'ui_window_poll', 'ui_window_present', 'ui_window_inject_wheel', 'ui_window_destroy']
   },
   {
     name: 'std.ui_input',
@@ -454,8 +486,8 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     name: 'std.ui_text',
     file: 'std/ui_text.sn',
     category: 'ui_engine',
-    targets: 'All',
-    summary: { ko: '글리프 아틀라스, 줄바꿈 측정 및 텍스트 셰이핑', en: 'Glyph atlas, line-wrap measurement, and text shaping' },
+    targets: 'Win (DirectWrite/GDI) / macOS (CoreText) / Linux (FreeType) / Fallback',
+    summary: { ko: 'macOS CoreText · Linux FreeType · Win32 네이티브 폰트 글리프 아틀라스, 줄바꿈 측정 및 텍스트 셰이핑', en: 'Native glyph atlas (macOS CoreText, Linux FreeType, Win32, built-in fallback), line-wrap measurement, and text shaping' },
     apis: ['ui_font_atlas_new', 'ui_font_get_glyph', 'ui_text_measure', 'ui_utf8_next']
   },
   {

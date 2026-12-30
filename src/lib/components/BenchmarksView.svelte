@@ -33,11 +33,11 @@
       note: { ko: '직접 범프 포인터 + RBP-less 프레임 + 콜드 침강 · Rust 아레나(329.4 ms) 49 ms 추월', en: 'Direct bump-pointer + RBP-less frame + cold sinking · beats Rust Arena (329.4 ms) by 49 ms' }
     },
     {
-      target: 'snc Self-Hosting (v6.4.0)',
+      target: 'snc Self-Hosting (v7.0.0)',
       binary: '4-Target Native Self-Hosting (Win/Lin/ARM64/macOS)',
-      size: '1.98 MiB',
-      time: '0.69 s',
-      note: { ko: 'Stage2 == Stage3 비트 동일 고정점 · 1,095 fns · O3 TV 폴백 0 · Apple Silicon 실기 고정점 + WASM Import/call_indirect + DWARF5/PDB/DAP 내장', en: 'Stage2 == Stage3 bit-identical fixed point · 1,095 fns · 0 O3 TV fallbacks · real Apple Silicon fixed point + WASM Imports/call_indirect + DWARF5/PDB/DAP' }
+      size: '2.08 MiB',
+      time: '0.74 s',
+      note: { ko: 'Stage2 == Stage3 비트 동일 고정점 · 1,158 fns · O3 TV 폴백 0 · 제네릭 v2 · 수명 \'a · 0-Leak dyn Trait · 68 std/* · Dual-Verifier .snmir v2', en: 'Stage2 == Stage3 bit-identical fixed point · 1,158 fns · 0 O3 TV fallbacks · Generics v2 · \'a Lifetimes · 0-Leak dyn Trait · 68 std/* · Dual-Verifier .snmir v2' }
     },
     {
       target: 'Production VM (--vm)',

@@ -440,5 +440,35 @@ export const ERROR_CODES: readonly ErrorCodeItem[] = [
       ko: '무한 루프·0 나눗셈·범위 초과를 점검하고 `const_table(N, f)`의 `N`이 `1..65536` 이내인지 확인하세요.',
       en: 'Check for infinite loops, division by zero, or OOB accesses, and ensure `const_table(N, f)` has `1 <= N <= 65536`.'
     }
+  },
+  {
+    code: 'E102',
+    diagnosticId: 'SN-GEN-001',
+    stage: 'type',
+    summary: { ko: '제네릭 where 트레이트 바운드 위반 (구현되지 않은 트레이트 타입 인자)', en: 'Generic where trait bound unsatisfied (type argument does not implement required trait)' },
+    fix: {
+      ko: '제네릭 호출·인스턴스화에 전달하는 구체 타입에 대해 `impl <Trait> for <Type>` 블록을 구현하세요.',
+      en: 'Implement `impl <Trait> for <Type>` for the concrete type argument passed to the generic function or struct.'
+    }
+  },
+  {
+    code: 'E103',
+    diagnosticId: 'SN-LIFE-001',
+    stage: 'ownership',
+    summary: { ko: '명시적 수명 \'a outlives 제약 위반 (단명 차용 또는 지역 참조 탈출)', en: 'Explicit lifetime \'a outlives violation (short-lived borrow or local reference escapes)' },
+    fix: {
+      ko: '반환 참조(`-> &\'a T`)는 입력 참조 매개변수 수명에서 유래해야 하며, 함수 지역 변수 참조(`&local`)나 단명 스코프 참조를 외부로 반환하지 마세요.',
+      en: 'Ensure returned `-> &\'a T` references derive from input parameters outliving `\'a`, and never return references to locals or shorter-lived borrows.'
+    }
+  },
+  {
+    code: 'E104',
+    diagnosticId: 'SN-TRAIT-002',
+    stage: 'type',
+    summary: { ko: '트레이트 impl 메서드 시그니처 불일치 (인자 수·반환형·이펙트 계약 위반)', en: 'Trait impl method signature mismatch (arity, return type, or effect contract violation)' },
+    fix: {
+      ko: '`impl Trait for Type` 메서드의 파라미터 수·반환 타입을 트레이트 정의와 일치시키고, 트레이트가 선언한 `effects { ... }`의 부분집합만 사용하세요.',
+      en: 'Match the trait method parameter count and return type in `impl Trait for Type`, and keep declared `effects { ... }` within the trait contract.'
+    }
   }
 ] as const;

@@ -139,7 +139,7 @@
                 wikiStore.navigate('stdlib-catalog');
               }}
             >
-              {wikiStore.locale === 'ko' ? '표준 라이브러리 (64모듈)' : 'Standard Library (64)'}
+              {wikiStore.locale === 'ko' ? '표준 라이브러리 (68모듈)' : 'Standard Library (68)'}
             </a>
           </li>
           <li>
@@ -151,7 +151,7 @@
                 wikiStore.navigate('error-codes');
               }}
             >
-              {wikiStore.locale === 'ko' ? '진단 코드 (E10–E96)' : 'Diagnostics (E10–E96)'}
+              {wikiStore.locale === 'ko' ? '진단 코드 (E10–E104)' : 'Diagnostics (E10–E104)'}
             </a>
           </li>
         </ul>

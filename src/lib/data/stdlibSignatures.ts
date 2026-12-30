@@ -1266,10 +1266,8 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
   },
   "std.audio": {
     "headerNotes": [
-      "- Vesper DSP 불변량 1급 지원:",
-      "1) Win32 VirtualLock / VirtualUnlock (오디오 버퍼 물리 RAM 고정 -> 하드 페이지 폴트 0%)",
-      "2) Windows MMCSS Pro Audio 실시간 스레드 등록 (avrt.dll AvSetMmThreadCharacteristicsA)",
-      "3) Biquad IIR 필터(Direct Form II Transposed) + AVX2 FMA FIR 컨볼루션 + 게인/믹싱"
+      "크로스플랫폼 실시간 오디오 스트림 I/O (Windows WASAPI · macOS CoreAudio · Linux ALSA · 헤드리스/VM 링버퍼)",
+      "물리 RAM 고정(VirtualLock/mlock), MMCSS Pro Audio 스레드 승격, Biquad IIR 필터 제공"
     ],
     "effects": [
       "ffi",
@@ -1335,6 +1333,99 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
           "mem"
         ],
         "doc": "할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)"
+      },
+      {
+        "name": "audio_stream_new",
+        "signature": "pub fn audio_stream_new(sample_rate: i64, channels: i64, frames_per_buf: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "크로스플랫폼 실시간 오디오 출력 스트림 생성 (Win32 WASAPI · macOS CoreAudio · Linux ALSA · VM 헤드리스 자동 선택)"
+      },
+      {
+        "name": "audio_stream_new_headless",
+        "signature": "pub fn audio_stream_new_headless(sample_rate: i64, channels: i64, frames_per_buf: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "OS 오디오 장치 없이 결정론적 링버퍼 기반 헤드리스 스트림 생성 (CI/테스트용)"
+      },
+      {
+        "name": "audio_stream_backend",
+        "signature": "pub fn audio_stream_backend(s: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "활성 오디오 백엔드 식별자 조회 (0=Headless, 1=WASAPI, 2=CoreAudio, 3=ALSA)"
+      },
+      {
+        "name": "audio_stream_start",
+        "signature": "pub fn audio_stream_start(s: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "오디오 스트림 재생 시작"
+      },
+      {
+        "name": "audio_stream_write_f32",
+        "signature": "pub fn audio_stream_write_f32(s: i64, f32_ptr: i64, frames: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "인터리브드 f32 PCM 프레임을 스트림 링버퍼/장치로 무할당 기록 (기록된 프레임 수 반환)"
+      },
+      {
+        "name": "audio_stream_read_f32",
+        "signature": "pub fn audio_stream_read_f32(s: i64, out_f32_ptr: i64, frames: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "스트림 내부 링버퍼에서 f32 PCM 프레임 읽기 (헤드리스 검증 및 루프백용)"
+      },
+      {
+        "name": "audio_stream_queued_frames",
+        "signature": "pub fn audio_stream_queued_frames(s: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "현재 스트림 링버퍼에 대기 중인 프레임 수 반환"
+      },
+      {
+        "name": "audio_stream_frames_written",
+        "signature": "pub fn audio_stream_frames_written(s: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "누적 기록된 총 오디오 프레임 수 반환"
+      },
+      {
+        "name": "audio_stream_frames_dropped",
+        "signature": "pub fn audio_stream_frames_dropped(s: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "버퍼 포화로 드롭된 총 프레임 수 반환"
+      },
+      {
+        "name": "audio_stream_stop",
+        "signature": "pub fn audio_stream_stop(s: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "오디오 스트림 재생 중지"
+      },
+      {
+        "name": "audio_stream_close",
+        "signature": "pub fn audio_stream_close(s: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "OS 오디오 핸들 및 스트림 버퍼 해제 (0-Leak)"
       }
     ]
   },
@@ -2220,6 +2311,94 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
           "pure"
         ],
         "doc": "0.49999999999999994 경계 오차 없는 정확한 반올림(round-half-away-from-zero)"
+      }
+    ]
+  },
+  "std.fs_ext": {
+    "headerNotes": [
+      "Win32 · POSIX(Linux/macOS) · VM 호환 확장 파일시스템 유틸리티",
+      "경로 탈출(`..`/절대경로) 차단 `fs_safe_join`, 메타데이터 조회(`fs_stat`), 재귀 디렉터리 생성·나열·복사·삭제 지원"
+    ],
+    "effects": [
+      "mem",
+      "ffi",
+      "fs_read",
+      "fs_write"
+    ],
+    "functions": [
+      {
+        "name": "fs_safe_join",
+        "signature": "pub fn fs_safe_join(base_dir: i64, rel_path: i64, out_buf: i64, max_len: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "`..` 상위 이탈 및 절대 경로 주입을 차단하며 안전하게 경로 결합 (위반 시 -1)"
+      },
+      {
+        "name": "fs_stat",
+        "signature": "pub fn fs_stat(path: i64, out_info: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "파일/디렉터리 메타데이터([exists, is_dir, size_bytes, mtime_secs]) 조회"
+      },
+      {
+        "name": "fs_exists",
+        "signature": "pub fn fs_exists(path: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "경로 존재 여부 확인 (존재 시 1, 없으면 0)"
+      },
+      {
+        "name": "fs_is_dir",
+        "signature": "pub fn fs_is_dir(path: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "경로가 디렉터리인지 확인 (디렉터리면 1)"
+      },
+      {
+        "name": "fs_mkdir_all",
+        "signature": "pub fn fs_mkdir_all(path: i64) -> i64 effects { fs_write, mem }",
+        "effects": [
+          "fs_write",
+          "mem"
+        ],
+        "doc": "중간 부모 디렉터리를 포함해 재귀적으로 디렉터리 생성"
+      },
+      {
+        "name": "fs_list_dir",
+        "signature": "pub fn fs_list_dir(path: i64, out_buf: i64, max_len: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "디렉터리 엔트리 이름들을 개행(`\\n`) 구분 문자열로 나열 (엔트리 개수 반환)"
+      },
+      {
+        "name": "fs_copy_file",
+        "signature": "pub fn fs_copy_file(src_path: i64, dst_path: i64) -> i64 effects { fs_read, fs_write, ffi, mem }",
+        "effects": [
+          "fs_read",
+          "fs_write",
+          "ffi",
+          "mem"
+        ],
+        "doc": "원본 파일을 대상 경로로 복사 (성공 시 복사 바이트 수 반환)"
+      },
+      {
+        "name": "fs_remove_all",
+        "signature": "pub fn fs_remove_all(path: i64) -> i64 effects { fs_write, ffi, mem }",
+        "effects": [
+          "fs_write",
+          "ffi",
+          "mem"
+        ],
+        "doc": "파일 또는 비어있지 않은 디렉터리 트리를 재귀적으로 삭제"
       }
     ]
   },
@@ -4568,6 +4747,73 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       }
     ]
   },
+  "std.regex": {
+    "headerNotes": [
+      "ReDoS 원천 차단 O(n·m) 선형 시간 Thompson NFA 정규 표현식 엔진 (0 외부 의존성)",
+      "리터럴·메타문자(. ^ $ \\d \\w \\s)·문자 클래스([a-z][^0-9])·수량자(* + ?)·선택(|)·최대 8개 캡처 그룹 및 전체 치환 지원"
+    ],
+    "effects": [
+      "mem"
+    ],
+    "functions": [
+      {
+        "name": "regex_compile",
+        "signature": "pub fn regex_compile(pat: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "정규 표현식 패턴 문자열을 Thompson NFA 바이트코드 프로그램으로 컴파일 (실패 시 0)"
+      },
+      {
+        "name": "regex_free",
+        "signature": "pub fn regex_free(re: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "컴파일된 정규 표현식 핸들 메모리 해제"
+      },
+      {
+        "name": "regex_is_match",
+        "signature": "pub fn regex_is_match(re: i64, text: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "대상 문자열에 매칭이 존재하면 1, 아니면 0 반환 (O(n·m) 보장)"
+      },
+      {
+        "name": "regex_find",
+        "signature": "pub fn regex_find(re: i64, text: i64, out_start: i64, out_end: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "첫 번째 매칭의 시작·끝 바이트 오프셋을 기록 (매칭 시 1 반환)"
+      },
+      {
+        "name": "regex_captures",
+        "signature": "pub fn regex_captures(re: i64, text: i64, caps_out: i64, max_slots: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "전체 매칭(그룹 0) 및 괄호 캡처 그룹(1..N)의 [start, end] 오프셋 쌍 추출"
+      },
+      {
+        "name": "regex_replace_all",
+        "signature": "pub fn regex_replace_all(re: i64, text: i64, repl: i64, out_buf: i64, max_len: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "겹치지 않는 모든 매칭을 치환 문자열로 교체해 출력 버퍼에 기록 (기록 바이트 수 반환)"
+      },
+      {
+        "name": "regex_match_quick",
+        "signature": "pub fn regex_match_quick(pat: i64, text: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "일회성 컴파일·매칭·자동 해제 원샷 헬퍼 (0-Leak)"
+      }
+    ]
+  },
   "std.result": {
     "headerNotes": [
       "Option / Result 통합 태그 래퍼",
@@ -6569,6 +6815,225 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       }
     ]
   },
+  "std.sqlite": {
+    "headerNotes": [
+      "0-Build-Dep 동적 `sqlite3` 드라이버 (Windows `sqlite3.dll`/`winsqlite3.dll`, Linux `libsqlite3.so.0`, macOS `libsqlite3.dylib`)",
+      "Prepared Statement 파라미터 바인딩(`sqlite_bind_*`)으로 SQL 인젝션 차단 및 `#[derive(SqlRow)]` 자동 매핑 지원"
+    ],
+    "effects": [
+      "ffi",
+      "mem"
+    ],
+    "functions": [
+      {
+        "name": "sqlite_available",
+        "signature": "pub fn sqlite_available() -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "시스템에서 동적 SQLite3 라이브러리 로드 가능 여부 확인 (가용 시 1)"
+      },
+      {
+        "name": "sqlite_open",
+        "signature": "pub fn sqlite_open(path: str) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "SQLite3 데이터베이스 파일 또는 `:memory:` 열기 (핸들 반환, 실패 시 0)"
+      },
+      {
+        "name": "sqlite_close",
+        "signature": "pub fn sqlite_close(db: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "열린 SQLite3 데이터베이스 핸들 닫기"
+      },
+      {
+        "name": "sqlite_exec",
+        "signature": "pub fn sqlite_exec(db: i64, sql: str) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "단일/다중 DDL·DML SQL 문 즉시 실행 (성공 시 0)"
+      },
+      {
+        "name": "sqlite_tx_begin",
+        "signature": "pub fn sqlite_tx_begin(db: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "트랜잭션 시작 (`BEGIN IMMEDIATE`)"
+      },
+      {
+        "name": "sqlite_tx_commit",
+        "signature": "pub fn sqlite_tx_commit(db: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "활성 트랜잭션 커밋 (`COMMIT`)"
+      },
+      {
+        "name": "sqlite_tx_rollback",
+        "signature": "pub fn sqlite_tx_rollback(db: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "활성 트랜잭션 롤백 (`ROLLBACK`)"
+      },
+      {
+        "name": "sqlite_changes",
+        "signature": "pub fn sqlite_changes(db: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "직전 INSERT/UPDATE/DELETE로 변경된 행 수 조회"
+      },
+      {
+        "name": "sqlite_last_insert_rowid",
+        "signature": "pub fn sqlite_last_insert_rowid(db: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "직전 INSERT로 생성된 ROWID 반환"
+      },
+      {
+        "name": "sqlite_prepare",
+        "signature": "pub fn sqlite_prepare(db: i64, sql: str) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "파라미터 바인딩용 Prepared Statement 컴파일 (`sqlite3_prepare_v2`)"
+      },
+      {
+        "name": "sqlite_bind_i64",
+        "signature": "pub fn sqlite_bind_i64(st: i64, idx: i64, val: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "1-기반 파라미터 슬롯에 64비트 정수 안전 바인딩"
+      },
+      {
+        "name": "sqlite_bind_null",
+        "signature": "pub fn sqlite_bind_null(st: i64, idx: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "1-기반 파라미터 슬롯에 SQL NULL 바인딩"
+      },
+      {
+        "name": "sqlite_bind_text",
+        "signature": "pub fn sqlite_bind_text(st: i64, idx: i64, txt: i64, nbytes: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "1-기반 파라미터 슬롯에 UTF-8 텍스트 안전 바인딩 (`SQLITE_TRANSIENT` 복사)"
+      },
+      {
+        "name": "sqlite_bind_f64",
+        "signature": "pub fn sqlite_bind_f64(st: i64, idx: i64, val: f64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "1-기반 파라미터 슬롯에 IEEE 754 `f64` 값 바인딩"
+      },
+      {
+        "name": "sqlite_step",
+        "signature": "pub fn sqlite_step(st: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "Statement 1행 전진 (`100`=SQLITE_ROW, `101`=SQLITE_DONE)"
+      },
+      {
+        "name": "sqlite_reset",
+        "signature": "pub fn sqlite_reset(st: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "Prepared Statement 재실행을 위해 초기 상태로 리셋"
+      },
+      {
+        "name": "sqlite_finalize",
+        "signature": "pub fn sqlite_finalize(st: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "Prepared Statement 리소스 해제"
+      },
+      {
+        "name": "sqlite_column_count",
+        "signature": "pub fn sqlite_column_count(st: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "결과 집합 컬럼 수 반환"
+      },
+      {
+        "name": "sqlite_column_i64",
+        "signature": "pub fn sqlite_column_i64(st: i64, col: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "0-기반 컬럼의 64비트 정수 값 읽기"
+      },
+      {
+        "name": "sqlite_column_text",
+        "signature": "pub fn sqlite_column_text(st: i64, col: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "0-기반 컬럼의 UTF-8 C 문자열 포인터 반환"
+      },
+      {
+        "name": "sqlite_column_f64",
+        "signature": "pub fn sqlite_column_f64(st: i64, col: i64) -> f64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "0-기반 컬럼의 `f64` 값 읽기"
+      },
+      {
+        "name": "sqlite_stmt_bind_row",
+        "signature": "pub fn sqlite_stmt_bind_row(st: i64, col_types: i64, ncols: i64, row_buf: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "`#[derive(SqlRow)]` 컬럼 타입 스키마에 따라 구조체 버퍼 전체 필드를 일괄 바인딩"
+      },
+      {
+        "name": "sqlite_stmt_read_row",
+        "signature": "pub fn sqlite_stmt_read_row(st: i64, col_types: i64, ncols: i64, row_buf: i64) -> i64 effects { ffi, mem }",
+        "effects": [
+          "ffi",
+          "mem"
+        ],
+        "doc": "현재 결과 행의 컬럼들을 `#[derive(SqlRow)]` 스키마에 따라 구조체 버퍼로 역직렬화"
+      }
+    ]
+  },
   "std.str": {
     "headerNotes": [
       "동적 바이트 문자열 Str",
@@ -7164,12 +7629,109 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
       }
     ]
   },
+  "std.time": {
+    "headerNotes": [
+      "크로스플랫폼 고해상도 단조 시계(QPC / clock_gettime / VM 가상 시계) 및 Unix Epoch API",
+      "Howard Hinnant 순수 정수 달력 알고리즘 기반 UTC 연·월·일·시·분·초 변환 및 ISO-8601 포맷·파싱"
+    ],
+    "effects": [
+      "pure",
+      "io",
+      "ffi",
+      "mem"
+    ],
+    "functions": [
+      {
+        "name": "time_now_ns",
+        "signature": "pub fn time_now_ns() -> i64 effects { io, ffi, mem }",
+        "effects": [
+          "io",
+          "ffi",
+          "mem"
+        ],
+        "doc": "단조 증가 고해상도 타이머(나노초) 조회"
+      },
+      {
+        "name": "time_unix_ms",
+        "signature": "pub fn time_unix_ms() -> i64 effects { io, ffi, mem }",
+        "effects": [
+          "io",
+          "ffi",
+          "mem"
+        ],
+        "doc": "현재 UTC Unix Epoch 밀리초 타임스탬프 조회"
+      },
+      {
+        "name": "time_unix_secs",
+        "signature": "pub fn time_unix_secs() -> i64 effects { io, ffi, mem }",
+        "effects": [
+          "io",
+          "ffi",
+          "mem"
+        ],
+        "doc": "현재 UTC Unix Epoch 초 타임스탬프 조회"
+      },
+      {
+        "name": "time_sleep_ms",
+        "signature": "pub fn time_sleep_ms(ms: i64) -> i64 effects { ffi }",
+        "effects": [
+          "ffi"
+        ],
+        "doc": "현재 스레드를 지정 밀리초 동안 대기"
+      },
+      {
+        "name": "time_days_from_civil",
+        "signature": "pub fn time_days_from_civil(year_in: i64, month: i64, day: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "그레고리력 (년, 월, 일)을 1970-01-01 기준 경과 일수로 순수 정수 변환"
+      },
+      {
+        "name": "time_civil_from_days",
+        "signature": "pub fn time_civil_from_days(z_in: i64, out_ymd: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "1970-01-01 기준 경과 일수를 [year, month, day] 3슬롯 배열로 변환"
+      },
+      {
+        "name": "time_from_unix_secs",
+        "signature": "pub fn time_from_unix_secs(unix_secs: i64, out_dt: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "Unix 초 타임스탬프를 UTC [year, month, day, hour, min, sec] 6슬롯 구조로 분해"
+      },
+      {
+        "name": "time_to_unix_secs",
+        "signature": "pub fn time_to_unix_secs(year: i64, month: i64, day: i64, hour: i64, min: i64, sec: i64) -> i64 effects { pure }",
+        "effects": [
+          "pure"
+        ],
+        "doc": "UTC 연·월·일·시·분·초를 Unix Epoch 초 타임스탬프로 변환"
+      },
+      {
+        "name": "time_format_iso8601",
+        "signature": "pub fn time_format_iso8601(unix_secs: i64, out_buf: i64, max_len: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "Unix 초 타임스탬프를 `YYYY-MM-DDTHH:MM:SSZ` 형식 ISO-8601 문자열로 포맷 (길이 20 반환)"
+      },
+      {
+        "name": "time_parse_iso8601",
+        "signature": "pub fn time_parse_iso8601(s: i64, out_secs: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "ISO-8601 UTC 문자열(`YYYY-MM-DDTHH:MM:SSZ`)을 파싱해 Unix 초를 기록 (성공 시 1)"
+      }
+    ]
+  },
   "std.ui_css": {
     "headerNotes": [
-      "- WebView/Node/PostCSS 없이 HTML class=\"...\" 및.css 파일을 직접 네이티브 스타일(UiStyle)로 컴파일",
-      "- 지원: :root { --var:... }, tag /.class / #id 셀렉터, :hover / :active / :focus 의사 클래스,",
-      "var(--token) 동적 해석, Tailwind 핵심 유틸리티 60+ 패턴 (flex, grid-cols-*, gap-*, p-*,",
-      "rounded-*, border-*, bg-*, text-*, tabular-nums, hover:*, active:*, focus:*)"
+      "Flexbox/Grid, CSS 변수, 의사클래스(:hover/:active/:focus) 및 #hex · rgb() · rgba() · hsl() · hsla() · 명명 색상 파싱 지원"
     ],
     "effects": [
       "mem"
@@ -7259,10 +7821,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
   },
   "std.ui_dom": {
     "headerNotes": [
-      "- 도메인 중립 100%: DSP·차트·3D 등 도메인 코드 0줄! 대신 범용 ui_dom_register_tag() + ui_dom_set_resource() 제공 (OCP/SRP)",
-      "- 하이브리드 마운트: 개발 중 로컬 HTML/CSS 파일 변경 시 5ms 실시간 핫리로드(상태 유지), 배포 시 내장 문자열 폴백",
-      "- 내장 인터랙션: <button>, <input type=\"text|range|checkbox\">, <svg>, {{state}} 보간, on:click/bind:value,",
-      "한글 IME 텍스트 입력, Tab/Shift+Tab 키보드 포커스 링 (접근성 준수)"
+      "플랫 아레나 DOM 트리, 인라인 <svg>(rect/circle/line/polyline) 벡터 렌더링, 마우스 휠 스크롤 및 커스텀 태그 레지스트리 ABI"
     ],
     "effects": [
       "mem",
@@ -9067,10 +9626,7 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
   },
   "std.ui_text": {
     "headerNotes": [
-      "- 계층 1 (0-Dep): 내장 5x7 비트맵 폰트 (ASCII + 기호 + tabular-nums, 헤드리스 CI 100% 결정적)",
-      "- 계층 2 (Windows 네이티브): gdi32.dll GetGlyphOutlineW(GGO_GRAY8_BITMAP) 기반",
-      "한글 완성형 11,172자 + UTF-8 유니코드 전체 온디맨드 래스터화 -> 1024x1024 알파 아틀라스 LRU 캐시",
-      "- 계층 2 비Windows/헤드리스: 내장 폰트 + 안전한 멀티바이트 폴백 (크래시 0%)"
+      "네이티브 폰트 백엔드: macOS CoreText, Linux FreeType(libfreetype.so.6), Win32, 내장 8×8 폴백 비트맵 글리프 아틀라스"
     ],
     "effects": [
       "mem",
@@ -9532,10 +10088,8 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
   },
   "std.ui_window": {
     "headerNotes": [
-      "- Windows: 순수 Win32 Unicode(W) user32.dll + gdi32.dll (CreateDIBSection 제로카피 + BitBlt + 한글 WM_CHAR IME + DPI 인식)",
-      "- Linux: libX11.so.6 폴링 백엔드 (미연결 시 안전 에러)",
-      "- WASM: 선형 메모리 RGBA 프레임버퍼 Export",
-      "- Headless: CI 자동화 테스트용 가상 창 + 합성 클릭/드래그/키보드/텍스트 입력 주입"
+      "네이티브 창 백엔드: Windows Win32+GDI32, macOS Cocoa(NSWindow/CoreGraphics), Linux Wayland/X11, Headless 가상 창",
+      "외부 WebView 의존성 0% — 32-bit BGRA/ARGB 프레임버퍼 직접 프레젠테이션 및 마우스 휠 이벤트 라우팅 지원"
     ],
     "effects": [
       "ffi",
@@ -9705,6 +10259,14 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
           "mem"
         ],
         "doc": "Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API"
+      },
+      {
+        "name": "ui_window_inject_wheel",
+        "signature": "pub fn ui_window_inject_wheel(win: i64, x: i64, y: i64, delta: i64) -> i64 effects { mem }",
+        "effects": [
+          "mem"
+        ],
+        "doc": "마우스 휠 스크롤 이벤트를 창 이벤트 큐에 주입 (헤드리스/GUI 스크롤 라우팅 테스트용)"
       }
     ]
   },
