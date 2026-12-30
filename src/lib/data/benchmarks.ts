@@ -107,8 +107,8 @@ export const BENCHMARK_SUITES: readonly BenchmarkSuite[] = [
   {
     id: 'vm-vs-interpreters',
     title: {
-      ko: '프로덕션 VM (`--vm`) vs 인터프리터 · JIT 비교',
-      en: 'Production VM (`--vm`) vs Interpreters & JITs'
+      ko: '프로덕션 VM (--vm) vs 인터프리터 · JIT 비교',
+      en: 'Production VM (--vm) vs Interpreters & JITs'
     },
     workload: {
       ko: '동일 4종 커널(2M 루프 + 500K 배열 읽기/쓰기 + fib(25) + 500K 꼬리합) 실측 합계',

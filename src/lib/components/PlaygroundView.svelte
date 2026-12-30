@@ -391,8 +391,8 @@
 
         <p class="m-0 max-w-[76ch] text-xs leading-[1.68] text-[var(--muted)]">
           {wikiStore.locale === 'ko'
-            ? '※ 웹 샌드박스는 코어 언어·SMT·OWN-ISLAND·provide/scope·std.algebra(8종)·std.prop을 지원합니다. 전체 std/*(63모듈)·외부 패키지(use dsp_ui;)·OS FFI는 로컬 snc CLI 또는 GitHub Codespaces에서 실행하세요.'
-            : 'Note: The browser sandbox supports core syntax, SMT, OWN-ISLAND, provide/scope, std.algebra (8 algebras), and std.prop. Full std/* (63 modules), external packages (use dsp_ui;), and OS FFI require the local snc CLI or GitHub Codespaces.'}
+            ? '※ 웹 샌드박스는 코어 언어·SMT·OWN-ISLAND·대수적 이펙트·CTFE·provide/scope·std.algebra(8종)·std.prop을 지원합니다. 전체 std/*(64모듈)·외부 패키지(use dsp_ui;)·OS FFI는 로컬 snc CLI 또는 GitHub Codespaces에서 실행하세요.'
+            : 'Note: The browser sandbox supports core syntax, SMT, OWN-ISLAND, algebraic effects, CTFE, provide/scope, std.algebra (8 algebras), and std.prop. Full std/* (64 modules), external packages (use dsp_ui;), and OS FFI require the local snc CLI or GitHub Codespaces.'}
         </p>
       </div>
 

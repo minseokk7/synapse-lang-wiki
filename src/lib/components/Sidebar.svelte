@@ -3,6 +3,7 @@
   import { SITE_CONFIG, TOP_NAV_ITEMS, UI_LABELS, WIKI_CATEGORIES, t } from '../config/site';
   import { MANUAL_META_BY_SLUG, getArticleMetasByCategory } from '../data/routeManifest';
   import { wikiStore } from '../stores/wiki.svelte';
+  import { renderInlineProse } from '../utils/snHighlight';
 
   const MANUAL_ITEMS = Array.from(MANUAL_META_BY_SLUG.values());
 
@@ -180,7 +181,7 @@
                     wikiStore.navigate(article.slug);
                   }}
                 >
-                  <span class="truncate">{t(article.title, wikiStore.locale)}</span>
+                  <span class="truncate">{@html renderInlineProse(t(article.title, wikiStore.locale))}</span>
                 </a>
               </li>
             {/each}

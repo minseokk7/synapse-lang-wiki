@@ -102,8 +102,8 @@
             class={[
               'dsp-btn flex flex-col items-start rounded-lg border p-3.5 text-left',
               activeTab === tab.id
-                ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-white'
-                : 'border-white/10 bg-[var(--bg-panel)] text-white/65 hover:border-white/20 hover:text-white/90'
+                ? 'border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--ink)]'
+                : 'border-[var(--border-fg)] bg-[var(--bg-panel)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]'
             ]}
             onclick={() => {
               activeTab = tab.id;

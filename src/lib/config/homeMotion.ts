@@ -73,12 +73,12 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'stdlib-targets',
     figCode: 'FIG. 04',
     label: { ko: '표준 모듈 / 타깃', en: 'Stdlib / Targets' },
-    targetValue: 64,
+    targetValue: 65,
     decimals: 0,
     suffix: ' / 8',
     detail: {
-      ko: 'std/* 63 + dsp_ui (1,107 API) · 8 타깃',
-      en: '63 std/* + dsp_ui (1,107 APIs) · 8 targets'
+      ko: 'std/* 64 + dsp_ui (1,127 API) · 8 타깃',
+      en: '64 std/* + dsp_ui (1,127 APIs) · 8 targets'
     }
   }
 ] as const;

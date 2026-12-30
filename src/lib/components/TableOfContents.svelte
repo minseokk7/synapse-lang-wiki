@@ -1,6 +1,7 @@
 <script lang="ts">
   import { UI_LABELS, t } from '../config/site';
   import { wikiStore } from '../stores/wiki.svelte';
+  import { renderInlineProse } from '../utils/snHighlight';
   import type { LocalizedText } from '../types/wiki';
 
   interface TocItem {
@@ -84,7 +85,7 @@
               wikiStore.scrollToSection(item.id);
             }}
           >
-            {t(item.title, wikiStore.locale)}
+            {@html renderInlineProse(t(item.title, wikiStore.locale))}
           </a>
         {/each}
       </nav>

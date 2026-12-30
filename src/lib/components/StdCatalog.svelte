@@ -251,11 +251,11 @@
   </div>
 
   <!-- High-Density Expandable API Matrix -->
-  <div class="grid gap-px bg-white/[0.08] md:grid-cols-2">
+  <div class="grid items-start gap-px bg-white/[0.08] md:grid-cols-2">
     {#each visibleCards as row (row.mod.name)}
       <article
         id={`std-mod-${row.mod.name}`}
-        class="flex flex-col justify-between bg-[var(--bg-panel)] p-3.5 transition-colors duration-150 hover:bg-[var(--bg-panel-hover)]"
+        class="flex flex-col justify-between border-b border-[var(--border-aux)] bg-[var(--bg-panel)] p-3.5 transition-colors duration-150 hover:bg-[var(--bg-panel-hover)]"
       >
         <div>
           <div class="flex flex-wrap items-baseline justify-between gap-2">

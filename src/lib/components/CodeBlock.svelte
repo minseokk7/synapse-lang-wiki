@@ -1,7 +1,7 @@
 <script lang="ts">
   import { UI_LABELS, t } from '../config/site';
   import { wikiStore } from '../stores/wiki.svelte';
-  import { highlightCode } from '../utils/snHighlight';
+  import { sanitizeHighlightedCode } from '../utils/snHighlight';
   import type { CodeLang, LocalizedText } from '../types/wiki';
 
   interface Props {
@@ -16,7 +16,7 @@
   let copyState = $state<'idle' | 'copied' | 'error'>('idle');
   let timer: ReturnType<typeof setTimeout> | null = null;
 
-  let highlighted = $derived(highlightCode(code, lang));
+  let sanitizedHtml = $derived(sanitizeHighlightedCode(code, lang));
 
   async function handleCopy(): Promise<void> {
     try {
@@ -78,7 +78,7 @@
   </div>
 
   <div class="overflow-x-auto px-4 py-4">
-    <pre class="m-0 text-[0.875rem] leading-[1.72] text-[var(--ink-code)]"><code>{@html highlighted}</code></pre>
+    <pre class="m-0 text-[0.875rem] leading-[1.72] text-[var(--ink-code)]"><code>{@html sanitizedHtml}</code></pre>
   </div>
 
   {#if caption}

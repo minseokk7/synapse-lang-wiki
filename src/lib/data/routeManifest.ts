@@ -371,12 +371,12 @@ export const ARTICLE_METAS: readonly ArticleMeta[] = [
     "slug": "stdlib-catalog",
     "category": "reference",
     "title": {
-      "ko": "표준 라이브러리 전체 API 카탈로그 (std/* 63종 + dsp_ui)",
-      "en": "Standard Library Full API Catalog (63 std/* Modules + dsp_ui)"
+      "ko": "표준 라이브러리 전체 API 카탈로그 (std/* 64종 + dsp_ui)",
+      "en": "Standard Library Full API Catalog (64 std/* Modules + dsp_ui)"
     },
     "summary": {
-      "ko": "실제 std/*.sn 63개 모듈(std.verify 형식 검증 스위트 포함)과 packages/synapse-dsp-ui에서 추출한 1,107개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.",
-      "en": "Browse and search 1,107 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 63 std/*.sn modules (including std.verify) and packages/synapse-dsp-ui."
+      "ko": "실제 std/*.sn 64개 모듈(std.effects 대수적 이펙트·std.verify 형식 검증 스위트 포함)과 packages/synapse-dsp-ui에서 추출한 1,127개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.",
+      "en": "Browse and search 1,127 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 64 std/*.sn modules (including std.effects and std.verify) and packages/synapse-dsp-ui."
     }
   },
   {

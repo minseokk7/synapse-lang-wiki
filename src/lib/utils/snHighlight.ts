@@ -300,6 +300,15 @@ export function highlightCode(code: string, lang: CodeLang): string {
 }
 
 /**
+ * Highlights source code and enforces a strict token-span allowlist so only
+ * `<span class="tok-*">` / `</span>` tags can reach `{@html ...}` sinks.
+ */
+export function sanitizeHighlightedCode(code: string, lang: CodeLang): string {
+  const html = highlightCode(code, lang);
+  return html.replace(/<(?!span class="tok-[a-z0-9-]+">|\/span>)/gi, '&lt;');
+}
+
+/**
  * Safely renders inline backtick code spans in prose without allowing arbitrary HTML.
  */
 export function renderInlineProse(text: string): string {

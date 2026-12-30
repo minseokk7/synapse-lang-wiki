@@ -8,7 +8,7 @@
   import { SITE_CONFIG, UI_LABELS, t } from '../config/site';
   import { wikiStore } from '../stores/wiki.svelte';
   import type { LocalizedText } from '../types/wiki';
-  import { highlightCode, renderInlineProse } from '../utils/snHighlight';
+  import { sanitizeHighlightedCode, renderInlineProse } from '../utils/snHighlight';
   import {
     encodeCodeToHash,
     executePlaygroundCode,
@@ -219,7 +219,7 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
   let activePipelineIdx = $state(0);
 
   let activeDemo = $derived(HERO_DEMOS[demoTab]);
-  let highlightedDemo = $derived(highlightCode(activeDemo.code, 'sn'));
+  let sanitizedDemoHtml = $derived(sanitizeHighlightedCode(activeDemo.code, 'sn'));
   let activePipelineStage = $derived(COMPILE_PIPELINE_STAGES[activePipelineIdx]);
 
   function formatKpiValue(metricIndex: number): string {
@@ -558,7 +558,7 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
             />
 
             <!-- Code Screen -->
-            <pre class="m-0 overflow-x-auto bg-[var(--screen-bg)] px-4 py-4 font-mono text-[0.86rem] leading-[1.7] text-[var(--screen-ink)]"><code>{@html highlightedDemo}</code></pre>
+            <pre class="m-0 overflow-x-auto bg-[var(--screen-bg)] px-4 py-4 font-mono text-[0.86rem] leading-[1.7] text-[var(--screen-ink)]"><code>{@html sanitizedDemoHtml}</code></pre>
 
             <!-- Terminal Output Strip -->
             {#key `${demoTab}-${wasmResult?.elapsedMs ?? 'idle'}-${wasmError ?? ''}`}

@@ -200,7 +200,7 @@
               {:else if block.kind === 'stdCatalog'}
                 {#await import('./StdCatalog.svelte')}
                   <div class="rounded-lg border border-[var(--border-fg)] bg-[var(--bg-panel)] p-6 text-xs text-[var(--muted)]">
-                    {wikiStore.locale === 'ko' ? '표준 라이브러리 API 카탈로그(1,107 API)를 불러오는 중…' : 'Loading Standard Library API Catalog (1,107 APIs)…'}
+                    {wikiStore.locale === 'ko' ? '표준 라이브러리 API 카탈로그(1,127 API)를 불러오는 중…' : 'Loading Standard Library API Catalog (1,127 APIs)…'}
                   </div>
                 {:then mod}
                   <mod.default />
