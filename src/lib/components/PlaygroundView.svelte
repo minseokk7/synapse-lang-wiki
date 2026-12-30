@@ -498,6 +498,22 @@
             <span>{wikiStore.locale === 'ko' ? '검증만 (Verify)' : 'Verify Only'}</span>
           </button>
 
+          {#if !sharedFromHash && activePreset.fixCode && code !== activePreset.fixCode}
+            <button
+              type="button"
+              disabled={running}
+              class="dsp-btn inline-flex h-9 items-center gap-1.5 rounded-md border border-[var(--ok)]/40 bg-[var(--ok)]/15 px-3.5 text-xs font-semibold text-[var(--ok)] hover:bg-[var(--ok)]/25 disabled:cursor-not-allowed disabled:opacity-60"
+              onclick={() => {
+                if (activePreset.fixCode) {
+                  code = activePreset.fixCode;
+                  void runCode('run');
+                }
+              }}
+            >
+              <span>{wikiStore.locale === 'ko' ? '✨ 보안 수정 코드 적용' : '✨ Apply Safe Fix'}</span>
+            </button>
+          {/if}
+
           <div class="ml-1 flex flex-wrap items-center gap-3 border-l border-white/10 pl-3">
             <label class="inline-flex cursor-pointer items-center gap-1.5 font-mono text-[11px] text-white/75 select-none">
               <input
@@ -720,13 +736,20 @@
               class={[
                 'tabular mt-0.5 font-mono text-sm font-semibold',
                 result
-                  ? result.stats.liveBlocks > 0
+                  ? result.stats.liveBlocks > 0 && !result.ok
                     ? 'text-[var(--err)]'
                     : 'text-[var(--ok)]'
                   : 'text-white/92'
               ]}
             >
-              {result ? result.stats.liveBlocks : '—'}
+              {#if result}
+                {result.stats.liveBlocks}
+                {#if result.ok && result.stats.liveBlocks > 0}
+                  <span class="ml-1 text-[10px] font-normal text-[var(--muted)]">(rodata)</span>
+                {/if}
+              {:else}
+                —
+              {/if}
             </div>
           </div>
           <div class="bg-[var(--bg-panel)] px-3 py-2.5">

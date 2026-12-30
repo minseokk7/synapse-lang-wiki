@@ -55,6 +55,21 @@ async function verifyWasmPresets(): Promise<number> {
     const parsed = JSON.parse(jsonText) as { ok: boolean; exitCode: number; stdout: string };
     if (preset.id === 'sandbox-uaf') {
       assert(parsed.exitCode === 107, `sandbox-uaf 기대 exitCode=107, 실측=${parsed.exitCode}`);
+    } else if (preset.id === 'security-ct-fix') {
+      assert(!parsed.ok && jsonText.includes('E82'), `security-ct-fix 기대 E82 정적 차단, 실측=${jsonText}`);
+      assert(preset.fixCode, 'security-ct-fix fixCode 누락');
+      const fixSrc = enc.encode(preset.fixCode);
+      const fixPtr = ex.sn_alloc(fixSrc.length);
+      assert(fixPtr > 0, 'security-ct-fix fixCode sn_alloc 실패');
+      new Uint8Array(ex.memory.buffer, fixPtr, fixSrc.length).set(fixSrc);
+      ex.sn_execute(fixPtr, fixSrc.length, 0, 3, 500_000);
+      const fixJson = dec.decode(new Uint8Array(ex.memory.buffer, ex.sn_result_ptr(), ex.sn_result_len()));
+      ex.sn_dealloc(fixPtr, fixSrc.length);
+      const fixParsed = JSON.parse(fixJson) as { ok: boolean; exitCode: number; stdout: string };
+      assert(
+        fixParsed.ok && fixParsed.exitCode === 0 && fixParsed.stdout.trim() === '1',
+        `security-ct-fix 수정 코드 실행 실패: ${fixJson}`
+      );
     } else {
       assert(
         parsed.ok && parsed.exitCode === 0,
@@ -144,6 +159,14 @@ function verifyPrerenderedRoutes(): number {
   // snn-dsp에 MDW/SNJV 코드 및 설명이 포함되어야 함
   const snnHtml = readFileSync(join(DIST, 'docs', 'snn-dsp.html'), 'utf8');
   assert(snnHtml.includes('MDW') && snnHtml.includes('SNJV') && snnHtml.includes('<pre><code>'), 'snn-dsp SSG 풍부 본문 검증 실패');
+
+  // AI 에이전트용 llms.txt / llms-full.txt 및 Atom 피드 feed.xml 검증
+  const llmsTxt = readFileSync(join(DIST, 'llms.txt'), 'utf8');
+  assert(llmsTxt.includes('v7.0.0') && llmsTxt.includes('llms-full.txt'), 'dist/llms.txt 내용 누락');
+  const llmsFull = readFileSync(join(DIST, 'llms-full.txt'), 'utf8');
+  assert(llmsFull.includes('std.sqlite') && llmsFull.includes('E104') && llmsFull.includes('SN-LIFE-001'), 'dist/llms-full.txt 내용 누락');
+  const feedXml = readFileSync(join(DIST, 'feed.xml'), 'utf8');
+  assert(feedXml.includes('<feed xmlns="http://www.w3.org/2005/Atom">') && feedXml.includes('v7.0.0'), 'dist/feed.xml Atom 검증 실패');
 
   return checked;
 }

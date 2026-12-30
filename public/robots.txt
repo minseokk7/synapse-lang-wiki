@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://sn.minseok.online/sitemap.xml
+# AI Agent Reference: https://sn.minseok.online/llms.txt
+# Full API & Diagnostics Reference: https://sn.minseok.online/llms-full.txt

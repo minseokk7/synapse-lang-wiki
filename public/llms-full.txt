@@ -1,0 +1,1398 @@
+# Synapse Lang (snc) v7.0.0 — Full Machine-Readable Reference
+Canonical: https://sn.minseok.online
+Repository: https://github.com/synapse-sn/synapse-lang
+Stdlib Modules: 68 std/*.sn + dsp_ui (1187 public APIs)
+Diagnostics: 47 codes (E10–E104)
+
+## 1. Core Syntax & Language Invariants
+- Entrypoint: `pub fn main() -> i32 effects { io, mem } { return 0; }`
+- Mutability: `let x = 1;` (immutable) vs `let mut x = 1;` (mutable, E45 otherwise).
+- Effects: explicit capability sets (`pure`, `io`, `mem`, `fs_read`, `fs_write`, `shell`, `ffi`, `gc`, user `effect`). Undeclared call fails with E47.
+- Contracts & Proofs: `requires { ... }`, `ensures { ... }`, `invariant { ... }`, `decreases { ... }`, `prove { ... }`, `#[never_panics]`, `#[total]`.
+- Ownership (OWN-ISLAND 5-tier): `let own p = mem_alloc(n);` (Tier 1), `island` / `region` (Tier 2), `cslab`/`gcdom` with `effects { gc }` (Tier 3), `island_freeze()` (Tier 4), `Secret<T>` / `Tainted<T>` information-flow & constant-time checks (E81/E82/E88).
+- Track C-1 (v7.0.0): multi-pass Generics v2 with `where T: Trait` bounds (E102), explicit `'a` lifetime outlives validation (E103), strict Trait contract validation & 0-leak static type-tag `dyn Trait` (E104).
+- Algebraic Effects & CTFE: `effect`, `eff fn`, `perform`, `handle ... with ...`, `resume`/`resume_clone`/`abort` (E97–E99); `const fn` & `const_table(N, f)` (E100–E101).
+
+## 2. Essential CLI Commands (snc v7.0.0)
+- `snc verify <file.sn> --strict --forbid-unsafe [--emit-snmir out.snmir] [--json]`
+- `snc run <file.sn> --vm | --sandbox --leak-fail [--check-ct] [--seed N]`
+- `snc build <file.sn> --release [--cpu avx2|sse2] [--hardened] [--target native|native-dll|elf64|elf64-dyn|arm64-linux|arm64-macos|wasm|bytecode] [--emit-wit] -o <out>`
+- `snc test <file.sn> [--vm] [--seed N] [--cases N]`
+- `snc eval "<expr>"` · `snc repl` · `snc lsp` · `snc dap` · `snc hash <file>`
+- `sn-sec <path> [--sarif out.sarif] [--strict]` (0-Dep pure .sn static & binary W^X/PIE/CodeSig scanner)
+
+## 3. Compiler Diagnostics (47 Codes: E10–E104)
+- `E10` (`SN-LEX-010`, stage=lexer): Token buffer overflow | Fix: Split oversized single source files into smaller modules via `use`.
+- `E20` (`SN-PARSE-020`, stage=parser): Unexpected token (syntax error) | Fix: Check semicolons (`;`), braces (`{}`), and function signatures (`-> T effects { ... }`).
+- `E30` (`SN-SYM-030`, stage=type): Symbol table capacity exceeded (8,192 limit) | Fix: Prune unused global symbols or isolate build units.
+- `E31` (`SN-LOC-031`, stage=type): Local variable limit exceeded (max 1,024) | Fix: Extract parts of the large function into smaller helper functions.
+- `E40` (`SN-RES-040`, stage=type): Undefined function or enum variant | Fix: Verify `use` imports, symbol spelling, and `pub` visibility.
+- `E41` (`SN-RES-041`, stage=type): Undefined variable or struct field | Fix: Verify variable scope and struct field name.
+- `E42` (`SN-PARSE-042`, stage=parser): Unexpected expression or invalid break/continue outside loop | Fix: Use `break`/`continue` only inside a `while` or `loop` body.
+- `E43` (`SN-ASSIGN-043`, stage=type): Undefined assignment target | Fix: Declare the variable first with `let mut x = ...;`.
+- `E44` (`SN-ARITY-044`, stage=type): Function argument count mismatch | Fix: Match call argument count to the function signature.
+- `E45` (`SN-MUT-001`, stage=type): Cannot assign to immutable variable | Fix: Declare the binding with `let mut` if mutation is intended.
+- `E46` (`SN-DIV0-001`, stage=contract): Division or modulo by zero | Fix: Add an `if d != 0` guard or a `requires { d != 0 }` precondition.
+- `E47` (`SN-EFF-001`, stage=effect): Undeclared capability effect | Fix: Declare the required capability (`io`, `fs_read`, `fs_write`, `shell`, `ffi`, `mem`, `gc`, etc.) in `effects { ... }`.
+- `E48` (`SN-OWN-001`, stage=ownership): Use after move or drop (Use-After-Move) | Fix: Borrow via `borrow(x)` instead of moving, or rebind before reuse.
+- `E49` (`SN-TYPE-001`, stage=type): Static type mismatch | Fix: Use explicit conversions such as `f64_from_i64` or `f64_to_i64`.
+- `E50` (`SN-CG-050`, stage=codegen): Unresolved codegen label | Fix: Run `snc check --strict` to inspect control-flow diagnostics first.
+- `E66` (`SN-FFI-066`, stage=codegen): Invalid extern library declaration | Fix: Verify `extern "C" from "lib" { fn ...; }` syntax and ABI signatures.
+- `E67` (`SN-FFI-067`, stage=codegen): Extern function limit or arity (>12) exceeded | Fix: Pack >12 FFI arguments into a struct pointer.
+- `E71` (`SN-DIV0-001`, stage=contract): Static division by zero detected by SMT | Fix: Provide a branch guard or `requires` contract proving the divisor is non-zero.
+- `E72` (`SN-CONTRACT-001`, stage=contract): ensures postcondition violation or unproved | Fix: Ensure every return path satisfies `ensures` with provable bounds.
+- `E73` (`SN-CONTRACT-002`, stage=contract): requires precondition violation at call site | Fix: Validate arguments before calling so the callee `requires` clause holds.
+- `E74` (`SN-INV-001`, stage=contract): while loop invariant violation or unproved | Fix: Ensure loop entry state and body updates preserve the `invariant { ... }` clause.
+- `E75` (`SN-TOTAL-001`, stage=contract): #[never_panics] violation (panic/assert, unproven division, or non-never_panics callee) | Fix: Remove `panic`/`assert`, prove divisors non-zero via `requires`/`prove`, and call only `#[never_panics]` functions.
+- `E76` (`SN-TOTAL-002`, stage=contract): #[total] totality violation (forbidden effect, unbounded loop, or unproven termination) | Fix: Remove IO/FS/Shell/FFI effects and `loop`, and prove termination with `while ... decreases { ... }` or decreasing recursion.
+- `E77` (`SN-PROVE-001`, stage=contract): prove { ... } static lemma could not be proved | Fix: Inspect `knownFacts` and `suggestedContract` via `snc verify --json` and add the missing guard or `requires`.
+- `E81` (`SN-TAINT-001`, stage=security): Tainted value flows to sensitive sink without sanitization | Fix: Pass the value through `std/sanitize.sn` before reaching a sink.
+- `E82` (`SN-SECRET-001`, stage=security): Secret value flows to output or log sink | Fix: Never print or log `Secret` values; hash or redact first.
+- `E83` (`SN-MATCH-001`, stage=type): Non-exhaustive enum match (missing variant or `_`) | Fix: Handle all enum variants explicitly or add a `_ => ...` arm.
+- `E84` (`SN-TRAIT-001`, stage=type): impl missing required trait method | Fix: Implement every required trait method inside the `impl` block.
+- `E86` (`SN-UNSAFE-001`, stage=security): unsafe block forbidden under --forbid-unsafe policy | Fix: Remove the `unsafe { ... }` block and use safe OWN-ISLAND or standard library APIs.
+- `E87` (`SN-ASYNC-001`, stage=ownership): Borrow cannot live across .await suspension point | Fix: End the borrow scope or clone/own the needed value before `.await`.
+- `E88` (`SN-CT-001`, stage=security): Secret<T> value used in branch, memory index, or variable-time division (timing side-channel) | Fix: Replace secret-dependent branches, indexing, or division with constant-time bitwise masks (`--check-ct` VM exit 114).
+- `E89` (`SN-DEADLOCK-001`, stage=contract): Leveled lock acquisition order violation (static deadlock risk) | Fix: Always call `lock_acquire_level(mtx, LEVEL)` with a constant level strictly less than the currently held top level.
+- `E90` (`E_OWN_ISLAND_ESCAPE`, stage=island): Short-lived island pointer escapes outer scope | Fix: Return a copied value, a frozen snapshot (`island_freeze()`), or allocate in an outer island.
+- `E91` (`E_OWN_FROZEN_MUTATE`, stage=island): Cannot mutate or allocate inside frozen island | Fix: Finish all allocations and mutations before calling `island_freeze(isl)`.
+- `E92` (`E_OWN_GC_EFFECT_MISSING`, stage=island): Cyclic GC requires effects { gc } | Fix: Add `gc` to the function signature (`effects { mem, gc }`).
+- `E93` (`E_OWN_GC_LEAK_TO_OWN`, stage=island): Raw GC pointer cannot escape into own or another thread | Fix: Keep references as 64-bit generational handles (`cslab`/`gcdom`) or serialize into a Frozen Island.
+- `E94` (`E_OWN_FBIP_NOT_UNIQUE`, stage=island): @fbip function requires statically unique owned parameter | Fix: Pass a statically unique `let own` binding so in-place reuse is sound.
+- `E95` (`E_OWN_CYCLIC_IN_ACYCLIC`, stage=island): @acyclic struct contains cyclic type edge | Fix: Remove `@acyclic` and manage cycles in Tier 2 `island` or Tier 3 `cslab`/`gcdom`.
+- `E96` (`SN-LIMIT-001`, stage=codegen): Function parameter limit (>16) exceeded | Fix: Functions support up to 16 parameters across x86-64, ARM64, and VM. Group extras into a config struct.
+- `E97` (`SN-EFF-002`, stage=effect): Unhandled algebraic effect or perform outside eff fn | Fix: Call `perform E::op(...)` only inside an `eff fn ... effects { E }` and handle every declared effect with `handle { ... } with { ... }`.
+- `E98` (`SN-EFF-003`, stage=ownership): Borrow cannot live across perform suspension point | Fix: Copy or move the needed value and end the borrow scope before `perform`.
+- `E99` (`SN-EFF-004`, stage=effect): Linear continuation k resumed multiple times | Fix: Use explicit `resume_clone(k, val)` when multi-shot backtracking resumption is intended.
+- `E100` (`SN-CTFE-001`, stage=effect): Impure effect disallowed inside const fn CTFE evaluation | Fix: `const fn` only permits `pure` or local `mem` effects. Remove I/O, filesystem, shell, or FFI operations.
+- `E101` (`SN-CTFE-002`, stage=codegen): const fn CTFE trapped or exceeded step (2M) / memory (4 MiB) / table limit | Fix: Check for infinite loops, division by zero, or OOB accesses, and ensure `const_table(N, f)` has `1 <= N <= 65536`.
+- `E102` (`SN-GEN-001`, stage=type): Generic where trait bound unsatisfied (type argument does not implement required trait) | Fix: Implement `impl <Trait> for <Type>` for the concrete type argument passed to the generic function or struct.
+- `E103` (`SN-LIFE-001`, stage=ownership): Explicit lifetime 'a outlives violation (short-lived borrow or local reference escapes) | Fix: Ensure returned `-> &'a T` references derive from input parameters outliving `'a`, and never return references to locals or shorter-lived borrows.
+- `E104` (`SN-TRAIT-002`, stage=type): Trait impl method signature mismatch (arity, return type, or effect contract violation) | Fix: Match the trait method parameter count and return type in `impl Trait for Type`, and keep declared `effects { ... }` within the trait contract.
+
+## 4. Standard Library API Signatures (68 std/* + dsp_ui = 1187 APIs)
+### dsp_ui (32 APIs, effects: pure, mem, ffi)
+  - `pub fn dsp_col_bg() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_surface() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_track() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_dial() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_accent() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_ok() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_warn() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_clip() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_border() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_border_sub() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_text() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_col_muted() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn dsp_theme_apply(th: i64) -> i64 effects { mem }` — 지정된 UiTheme 인스턴스에 Vesper DSP 시맨틱 토큰과 CSS 커스텀 변수 적용
+  - `pub fn dsp_ui_register_all(dom: i64) -> i64 effects { mem }` — 5종 DSP 커스텀 태그(<dsp-knob>, <dsp-fader>, <dsp-meter>, <dsp-scope>, <dsp-eq>) 일괄 등록 + Vesper DSP 다크 토큰 적용
+  - `pub fn dsp_ui_bind_ring(dom: i64, name_cstr: i64, ring_ptr: i64) -> i64 effects { mem }` — 오디오 스레드 락프리 링버퍼(std/ring.sn)를 UI 커스텀 태그 source="name" 에 바인딩
+  - `pub fn dsp_eq_measure(dom: i64, idx: i64, avail_w: i64, out_wh: i64) -> i64 effects { mem }` — 요소의 고유 폭/높이를 out_wh[0..1]에 계산
+  - `pub fn dsp_eq_paint(dom: i64, idx: i64, scene: i64, rect: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn dsp_eq_event(dom: i64, idx: i64, ev: i64, rect: i64) -> i64 effects { ffi, mem }` — 입력 이벤트(마우스/키보드) 처리 후 리페인트 필요 여부(1/0) 반환
+  - `pub fn dsp_fader_measure(dom: i64, idx: i64, avail_w: i64, out_wh: i64) -> i64 effects { mem }` — 요소의 고유 폭/높이를 out_wh[0..1]에 계산
+  - `pub fn dsp_fader_paint(dom: i64, idx: i64, scene: i64, rect: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn dsp_fader_event(dom: i64, idx: i64, ev: i64, rect: i64) -> i64 effects { ffi, mem }` — 입력 이벤트(마우스/키보드) 처리 후 리페인트 필요 여부(1/0) 반환
+  - `pub fn dsp_knob_drop(dom: i64, idx: i64, st: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn dsp_knob_measure(dom: i64, idx: i64, avail_w: i64, out_wh: i64) -> i64 effects { mem }` — 요소의 고유 폭/높이를 out_wh[0..1]에 계산
+  - `pub fn dsp_knob_paint(dom: i64, idx: i64, scene: i64, rect: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn dsp_knob_event(dom: i64, idx: i64, ev: i64, rect: i64) -> i64 effects { ffi, mem }` — 입력 이벤트(마우스/키보드) 처리 후 리페인트 필요 여부(1/0) 반환
+  - `pub fn dsp_meter_pack(l_milli: i64, r_milli: i64) -> i64 effects { pure }` — 오디오 스레드 전용 락프리 패킹: L(0..1000) | R(0..1000) -> 64비트 1슬롯
+  - `pub fn dsp_meter_drop(dom: i64, idx: i64, st: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn dsp_meter_measure(dom: i64, idx: i64, avail_w: i64, out_wh: i64) -> i64 effects { mem }` — 요소의 고유 폭/높이를 out_wh[0..1]에 계산
+  - `pub fn dsp_meter_paint(dom: i64, idx: i64, scene: i64, rect: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn dsp_scope_drop(dom: i64, idx: i64, st: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn dsp_scope_measure(dom: i64, idx: i64, avail_w: i64, out_wh: i64) -> i64 effects { mem }` — 요소의 고유 폭/높이를 out_wh[0..1]에 계산
+  - `pub fn dsp_scope_paint(dom: i64, idx: i64, scene: i64, rect: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+
+### std.algebra (62 APIs, effects: pure, mem)
+  - `pub fn cx_q16_one() -> i64 effects { pure }` — cx_q16_one 표준 API 함수
+  - `pub fn cx_q16_cos45() -> i64 effects { pure }` — cx_q16_cos45 표준 API 함수
+  - `pub fn trop_inf() -> i64 effects { pure }` — trop_inf 표준 API 함수
+  - `pub fn alg_gcd(a_in: i64, b_in: i64) -> i64 effects { pure }` — alg_gcd 표준 API 함수
+  - `pub fn proj_inf() -> i64 effects { pure }` — [1 : 0] = 사영 무한대(Infinity, 1/0 == -1/0) · [N : D] = D > 0, gcd(|N|, D) == 1
+  - `pub fn proj_indet() -> i64 effects { pure }` — proj_indet 표준 API 함수
+  - `pub fn proj_zero() -> i64 effects { pure }` — proj_zero 표준 API 함수
+  - `pub fn proj_new(n_in: i64, d_in: i64) -> i64 effects { pure }` — proj_new 표준 API 함수
+  - `pub fn proj_num(r: i64) -> i64 effects { pure }` — proj_num 표준 API 함수
+  - `pub fn proj_den(r: i64) -> i64 effects { pure }` — proj_den 표준 API 함수
+  - `pub fn proj_is_inf(r: i64) -> i64 effects { pure }` — proj_is_inf 표준 API 함수
+  - `pub fn proj_is_indet(r: i64) -> i64 effects { pure }` — proj_is_indet 표준 API 함수
+  - `pub fn proj_add(a: i64, b: i64) -> i64 effects { pure }` — proj_add 표준 API 함수
+  - `pub fn proj_sub(a: i64, b: i64) -> i64 effects { pure }` — proj_sub 표준 API 함수
+  - `pub fn proj_mul(a: i64, b: i64) -> i64 effects { pure }` — proj_mul 표준 API 함수
+  - `pub fn proj_div(a: i64, b: i64) -> i64 effects { pure }` — 0으로 나누어도 절대 트랩되지 않음: [n:d] / [0:1] == [n:0] -> proj_inf()!
+  - `pub fn proj_inv(a: i64) -> i64 effects { pure }` — proj_inv 표준 API 함수
+  - `pub fn proj_eq(a: i64, b: i64) -> i64 effects { pure }` — proj_eq 표준 API 함수
+  - `pub fn cx_new(re_q16: i64, im_q16: i64) -> i64 effects { pure }` — cx_new 표준 API 함수
+  - `pub fn cx_re(z: i64) -> i64 effects { pure }` — cx_re 표준 API 함수
+  - `pub fn cx_im(z: i64) -> i64 effects { pure }` — cx_im 표준 API 함수
+  - `pub fn cx_add(a: i64, b: i64) -> i64 effects { pure }` — cx_add 표준 API 함수
+  - `pub fn cx_sub(a: i64, b: i64) -> i64 effects { pure }` — cx_sub 표준 API 함수
+  - `pub fn cx_mul(a: i64, b: i64) -> i64 effects { pure }` — cx_mul 표준 API 함수
+  - `pub fn cx_conj(z: i64) -> i64 effects { pure }` — cx_conj 표준 API 함수
+  - `pub fn cx_norm2_q16(z: i64) -> i64 effects { pure }` — cx_norm2_q16 표준 API 함수
+  - `pub fn cx_rot90(z: i64) -> i64 effects { pure }` — 정확한 90도 반시계 회전 (z * i = (-im, re), 반올림 오차 0!)
+  - `pub fn cx_rot45(z: i64) -> i64 effects { pure }` — 45도 반시계 회전
+  - `pub fn mod_norm(a: i64, m: i64) -> i64 effects { pure }` — mod_norm 표준 API 함수
+  - `pub fn mod_add(a: i64, b: i64, m: i64) -> i64 effects { pure }` — mod_add 표준 API 함수
+  - `pub fn mod_sub(a: i64, b: i64, m: i64) -> i64 effects { pure }` — mod_sub 표준 API 함수
+  - `pub fn mod_mul(a: i64, b: i64, m: i64) -> i64 effects { pure }` — mod_mul 표준 API 함수
+  - `pub fn mod_pow(base: i64, exp: i64, m: i64) -> i64 effects { pure }` — mod_pow 표준 API 함수
+  - `pub fn mod_inv(a: i64, m: i64) -> i64 effects { pure }` — 확장 유클리드 역원 (gcd(a, m) != 1이면 -1 반환)
+  - `pub fn trop_add(a: i64, b: i64) -> i64 effects { pure }` — trop_add 표준 API 함수
+  - `pub fn trop_mul(a: i64, b: i64) -> i64 effects { pure }` — trop_mul 표준 API 함수
+  - `pub fn trop_mat_mul(a: i64, b: i64, out: i64, n: i64) -> i64 effects { mem }` — N x N 트로피컬 행렬곱: out[i*n + j] = min_k (a[i*n + k] + b[k*n + j])
+  - `pub fn trop_shortest_paths(adj: i64, dist_out: i64, n: i64) -> i64 effects { mem }` — 모든 쌍 최단 경로 (트로피컬 폐포 / Floyd-Warshall)
+  - `pub fn alg_tzcnt(x_in: i64) -> i64 effects { pure }` — alg_tzcnt 표준 API 함수
+  - `pub fn padic_val_2(x: i64) -> i64 effects { pure }` — padic_val_2 표준 API 함수
+  - `pub fn padic_dist_2_exp(x: i64, y: i64) -> i64 effects { pure }` — 2-진 초거리 지수: v_2(x ^ y) (클수록 가까움, 동일 시 64; 실제 초거리 = 2^(-exp))
+  - `pub fn padic_val_p(x_in: i64, p: i64) -> i64 effects { pure }` — 임의 소수 p에 대한 p-진 부치 v_p(x) (0이면 64)
+  - `pub fn padic_ultrametric_holds(x: i64, y: i64, z: i64) -> i64 effects { pure }` — 초거리 강삼각부등식 검증: v_2(x^z) >= min(v_2(x^y), v_2(y^z))
+  - `pub fn dual_new(val_q16: i64, deriv_q16: i64) -> i64 effects { pure }` — dual_new 표준 API 함수
+  - `pub fn dual_val(d: i64) -> i64 effects { pure }` — dual_val 표준 API 함수
+  - `pub fn dual_deriv(d: i64) -> i64 effects { pure }` — dual_deriv 표준 API 함수
+  - `pub fn dual_add(a: i64, b: i64) -> i64 effects { pure }` — dual_add 표준 API 함수
+  - `pub fn dual_sub(a: i64, b: i64) -> i64 effects { pure }` — dual_sub 표준 API 함수
+  - `pub fn dual_mul(a: i64, b: i64) -> i64 effects { pure }` — (u + u'e)(v + v'e) = uv + (u'v + uv')e
+  - `pub fn dual_div(a: i64, b: i64) -> i64 effects { pure }` — (u + u'e)/(v + v'e) = (u/v) + ((u'v - uv') / v^2)e (v==0 안전 폴백 0)
+  - `pub fn iv_new(lo_q16: i64, hi_q16: i64) -> i64 effects { pure }` — iv_new 표준 API 함수
+  - `pub fn iv_lo(iv: i64) -> i64 effects { pure }` — iv_lo 표준 API 함수
+  - `pub fn iv_hi(iv: i64) -> i64 effects { pure }` — iv_hi 표준 API 함수
+  - `pub fn iv_add(a: i64, b: i64) -> i64 effects { pure }` — iv_add 표준 API 함수
+  - `pub fn iv_sub(a: i64, b: i64) -> i64 effects { pure }` — iv_sub 표준 API 함수
+  - `pub fn iv_mul(a: i64, b: i64) -> i64 effects { pure }` — iv_mul 표준 API 함수
+  - `pub fn iv_contains(iv: i64, x_q16: i64) -> i64 effects { pure }` — iv_contains 표준 API 함수
+  - `pub fn iv_width(iv: i64) -> i64 effects { pure }` — iv_width 표준 API 함수
+  - `pub fn gf256_add(a: i64, b: i64) -> i64 effects { pure }` — gf256_add 표준 API 함수
+  - `pub fn gf256_mul(a_in: i64, b_in: i64) -> i64 effects { pure }` — gf256_mul 표준 API 함수
+  - `pub fn gf256_pow(base: i64, exp: i64) -> i64 effects { pure }` — gf256_pow 표준 API 함수
+  - `pub fn gf256_inv(a: i64) -> i64 effects { pure }` — 페르마 소정리: GF(2^8)에서 a^(-1) = a^254 (a==0이면 0 반환)
+
+### std.alloc (8 APIs, effects: pure, mem)
+  - `pub fn slab_class_of(sz: i64) -> i64 effects { pure }` — 7-클래스 O(1) 세그리게이트 슬랩 할당기 조회/통계 연산
+  - `pub fn slab_class_bytes(cls: i64) -> i64 effects { pure }` — 7-클래스 O(1) 세그리게이트 슬랩 할당기 조회/통계 연산
+  - `pub fn slab_new() -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn slab_alloc(a: i64, sz: i64) -> i64 effects { mem }` — 지정 크기 슬롯/메모리 할당 후 포인터/핸들 반환 (실패 시 0)
+  - `pub fn slab_free(a: i64, ptr: i64, sz: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn slab_stats_live(a: i64) -> i64 effects { mem }` — 7-클래스 O(1) 세그리게이트 슬랩 할당기 조회/통계 연산
+  - `pub fn slab_stats_slabs(a: i64) -> i64 effects { mem }` — 7-클래스 O(1) 세그리게이트 슬랩 할당기 조회/통계 연산
+  - `pub fn slab_destroy(a: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.arena (5 APIs, effects: mem)
+  - `pub fn arena_new(cap: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn arena_alloc(a: i64, size: i64) -> i64 effects { mem }` — 지정 크기 슬롯/메모리 할당 후 포인터/핸들 반환 (실패 시 0)
+  - `pub fn arena_used(a: i64) -> i64 effects { mem }` — O(1) 선형 범프 아레나/리전 상태 조회 또는 관리
+  - `pub fn arena_reset(a: i64) -> i64 effects { mem }` — 할당 메모리를 유지한 채 내부 상태·커서를 초기 위치로 재설정
+  - `pub fn arena_free(a: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.async_io (4 APIs, effects: io, mem)
+  - `pub fn fut_sleep_ms(ms: i64) -> i64 effects { io, mem }` — 지정된 ms 이후 Ready가 되는 0-Dep 크로스플랫폼 비동기 타이머 Future
+  - `pub fn fut_chan_recv(ch: i64) -> i64 effects { mem }` — std.sync Channel에서 메시지가 도착할 때까지 논블로킹 양보(Pending)하는 Future
+  - `pub fn fut_sock_readable(sock_fd: i64) -> i64 effects { mem }` — 스택리스 Async/Await Future 폴링·조합·협력적 런타임 제어
+  - `pub fn fut_timeout(inner_fut: i64, ms: i64) -> i64 effects { io, mem }` — 타임아웃 조합기: inner가 ms 내 완료되면 inner 결과, 초과 시 1(타이머) 반환
+
+### std.async_rt (26 APIs, effects: mem, ffi)
+  - `pub fn fut_ready(val: i64) -> i64 effects { mem }` — [3] = poll_fn_ptr (`fn(fut: i64) -> i64`, 0이면 즉시 Ready) · [4..] = 캡처된 상태 머신 변수 및 자식 Future 포인터
+  - `pub fn fut_yield_n(n: i64, val: i64) -> i64 effects { mem }` — n회 Pending 양보(yield) 후 val로 완료되는 협력적 비동기 Future
+  - `pub fn fut_poll(f: i64) -> i64 effects { mem, ffi }` — fut_poll 표준 API 함수
+  - `pub fn fut_result(f: i64) -> i64 effects { mem }` — fut_result 표준 API 함수
+  - `pub fn fut_free(f: i64) -> i64 effects { mem }` — - async fn(state bit 30 = 0x40000000): 활성 자식 Future([4]) 재귀 해제 · - 소유 원시 버퍼(bit 28 = 0x10000000 -> [4], bit 29 = 0x20000000 -> [5]): 안전 mem_free
+  - `pub fn block_on(f: i64) -> i64 effects { mem, ffi }` — 단일 Future를 완료까지 구동 후 결과 반환 및 프레임 해제 (적응형 백오프 적용)
+  - `pub fn rt_new(cap: i64) -> i64 effects { mem }` — rt 헤더 (48B): [0]=tasks_arr, [1]=cnt, [2]=cap, [3]=total_polls, [4]=det_mode(0|1), [5]=virtual_ticks
+  - `pub fn rt_new_deterministic(cap: i64) -> i64 effects { mem }` — 결정론적 가상-틱 스케줄러: OS 백오프/슬립 없이 라운드당 정확히 1 가상 틱 전진 (재현 가능한 테스트/시뮬레이션용)
+  - `pub fn rt_virtual_ticks(rt: i64) -> i64 effects { mem }` — rt_virtual_ticks 표준 API 함수
+  - `pub fn rt_tick(rt: i64) -> i64 effects { mem, ffi }` — 결정론적 스케줄러 1 가상 틱(1 라운드) 수동 전진: 미완료 잔여 태스크 수 반환
+  - `pub fn rt_spawn(rt: i64, fut: i64) -> i64 effects { mem }` — rt_spawn 표준 API 함수
+  - `pub fn rt_run_all_sum(rt: i64) -> i64 effects { mem, ffi }` — 등록된 모든 Future를 인터리빙(라운드-로빈)으로 완료까지 구동 후 결과 합계 반환
+  - `pub fn rt_total_polls(rt: i64) -> i64 effects { mem }` — rt_total_polls 표준 API 함수
+  - `pub fn rt_free(rt: i64) -> i64 effects { mem }` — rt_free 표준 API 함수
+  - `pub fn fut_join2(fa: i64, fb: i64) -> i64 effects { mem }` — 두 Future를 동시 폴링하여 모두 완료되면 결과 합을 반환하는 join 조합기
+  - `pub fn fut_select2(fa: i64, fb: i64) -> i64 effects { mem }` — 두 Future 중 먼저 완료되는 쪽의 결과를 즉시 반환하고 나머지 취소(해제)하는 select 조합기
+  - `pub fn fut_select2_winner(f: i64) -> i64 effects { mem }` — fut_select2_winner 표준 API 함수
+  - `pub fn fut_timeout_ticks(child: i64, max_ticks: i64, fallback_val: i64) -> i64 effects { mem }` — max_ticks 이내에 child가 완료되지 않으면 즉시 자식 Future를 취소(0-leak)하고 fallback_val 반환
+  - `pub fn fut_timeout_ticks_expired(f: i64) -> i64 effects { mem }` — fut_timeout_ticks_expired 표준 API 함수
+  - `pub fn fut_scope_new() -> i64 effects { mem }` — Scope 헤더 (40B): [0]=tasks_arr, [1]=cnt, [2]=cap, [3]=polls, [4]=winner_idx
+  - `pub fn fut_scope_spawn(sc: i64, fut: i64) -> i64 effects { mem }` — fut_scope_spawn 표준 API 함수
+  - `pub fn fut_scope_wait_all(sc: i64) -> i64 effects { mem, ffi }` — 스코프 내 모든 태스크를 결정론적 라운드-로빈으로 완료까지 실행 후 합계 반환 (종료 시 전부 해제)
+  - `pub fn fut_scope_race(sc: i64) -> i64 effects { mem, ffi }` — 스코프 내 최초 완료 태스크의 결과를 반환하고 나머지 미완료 태스크 전부 즉시 취소(0-leak)
+  - `pub fn fut_scope_winner(sc: i64) -> i64 effects { mem }` — fut_scope_winner 표준 API 함수
+  - `pub fn fut_scope_polls(sc: i64) -> i64 effects { mem }` — fut_scope_polls 표준 API 함수
+  - `pub fn fut_scope_free(sc: i64) -> i64 effects { mem }` — fut_scope_free 표준 API 함수
+
+### std.atomic (7 APIs, effects: mem)
+  - `pub fn atomic_i64_new(init_val: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn atomic_i64_free(p: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn spsc_new(cap_in: i64) -> i64 effects { mem }` — 2의 거듭제곱 용량 Lock-free SPSC 링버퍼 생성 (오디오 스레드 <-> UI 스레드 무잠금 통신)
+  - `pub fn spsc_push(q: i64, val: i64) -> i64 effects { mem }` — Producer 전용 무잠금 삽입: 성공 시 1, 가득 차면 0 반환
+  - `pub fn spsc_pop(q: i64, out_ptr: i64) -> i64 effects { mem }` — Consumer 전용 무잠금 추출: 성공 시 1 (out_ptr[0]에 값 저장), 비어 있으면 0 반환
+  - `pub fn spsc_len(q: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn spsc_free(q: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.audio (18 APIs, effects: ffi, mem)
+  - `pub fn audio_lock_ram(ptr: i64, bytes: i64) -> i64 effects { ffi, mem }` — 오디오 버퍼를 물리 RAM에 고정 (성공 시 != 0)
+  - `pub fn audio_unlock_ram(ptr: i64, bytes: i64) -> i64 effects { ffi, mem }` — 48kHz 실시간 오디오 RAM 락·Pro Audio 스레드·IIR 필터 DSP 처리
+  - `pub fn audio_enter_pro_audio(task_idx_box: i64) -> i64 effects { ffi, mem }` — 현재 스레드를 Windows MMCSS "Pro Audio" 실시간 스케줄러에 등록 (핸들 반환)
+  - `pub fn audio_leave_pro_audio(handle: i64) -> i64 effects { ffi, mem }` — 48kHz 실시간 오디오 RAM 락·Pro Audio 스레드·IIR 필터 DSP 처리
+  - `pub fn biquad_new(b0: f64, b1: f64, b2: f64, a1: f64, a2: f64) -> i64 effects { mem }` — Biquad IIR 필터 상태 (64B = 8 * f64): · [0]=b0, [1]=b1, [2]=b2, [3]=a1, [4]=a2, [5]=z1, [6]=z2
+  - `pub fn biquad_process_f32(bq: i64, buf: i64, len: i64) -> i64 effects { mem }` — 48kHz 실시간 오디오 RAM 락·Pro Audio 스레드·IIR 필터 DSP 처리
+  - `pub fn biquad_free(bq: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn audio_stream_new(sample_rate: i64, channels: i64, frames_per_buf: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 실시간 오디오 출력 스트림 생성 (Win32 WASAPI · macOS CoreAudio · Linux ALSA · VM 헤드리스 자동 선택)
+  - `pub fn audio_stream_new_headless(sample_rate: i64, channels: i64, frames_per_buf: i64) -> i64 effects { mem }` — OS 오디오 장치 없이 결정론적 링버퍼 기반 헤드리스 스트림 생성 (CI/테스트용)
+  - `pub fn audio_stream_backend(s: i64) -> i64 effects { mem }` — 활성 오디오 백엔드 식별자 조회 (0=Headless, 1=WASAPI, 2=CoreAudio, 3=ALSA)
+  - `pub fn audio_stream_start(s: i64) -> i64 effects { ffi, mem }` — 오디오 스트림 재생 시작
+  - `pub fn audio_stream_write_f32(s: i64, f32_ptr: i64, frames: i64) -> i64 effects { ffi, mem }` — 인터리브드 f32 PCM 프레임을 스트림 링버퍼/장치로 무할당 기록 (기록된 프레임 수 반환)
+  - `pub fn audio_stream_read_f32(s: i64, out_f32_ptr: i64, frames: i64) -> i64 effects { mem }` — 스트림 내부 링버퍼에서 f32 PCM 프레임 읽기 (헤드리스 검증 및 루프백용)
+  - `pub fn audio_stream_queued_frames(s: i64) -> i64 effects { mem }` — 현재 스트림 링버퍼에 대기 중인 프레임 수 반환
+  - `pub fn audio_stream_frames_written(s: i64) -> i64 effects { mem }` — 누적 기록된 총 오디오 프레임 수 반환
+  - `pub fn audio_stream_frames_dropped(s: i64) -> i64 effects { mem }` — 버퍼 포화로 드롭된 총 프레임 수 반환
+  - `pub fn audio_stream_stop(s: i64) -> i64 effects { ffi, mem }` — 오디오 스트림 재생 중지
+  - `pub fn audio_stream_close(s: i64) -> i64 effects { ffi, mem }` — OS 오디오 핸들 및 스트림 버퍼 해제 (0-Leak)
+
+### std.audio_posix (2 APIs, effects: ffi, mem)
+  - `pub fn audio_posix_lock_ram(ptr: i64, bytes: i64) -> i64 effects { ffi, mem }` — 48kHz 실시간 오디오 RAM 락·Pro Audio 스레드·IIR 필터 DSP 처리
+  - `pub fn audio_posix_unlock_ram(ptr: i64, bytes: i64) -> i64 effects { ffi, mem }` — 48kHz 실시간 오디오 RAM 락·Pro Audio 스레드·IIR 필터 DSP 처리
+
+### std.cell (13 APIs, effects: mem)
+  - `pub fn cell_new(val: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn cell_get(c: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn cell_set(c: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn cell_replace(c: i64, val: i64) -> i64 effects { mem }` — 내부 가변성 컨테이너(Cell/RefCell) 런타임 대여·갱신 연산
+  - `pub fn cell_free(c: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn refcell_new(val: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn refcell_borrow(rc: i64) -> i64 effects { mem }` — 공유 대여 획득: 배타 대여 중(-1)이면 -1 반환, 성공 시 현재 공유 대여 수 반환
+  - `pub fn refcell_release(rc: i64) -> i64 effects { mem }` — 참조 카운트 감소 (0 도달 시 자동 해제)
+  - `pub fn refcell_borrow_mut(rc: i64) -> i64 effects { mem }` — 배타 가변 대여 획득: 이미 대여 중(st != 0)이면 -1 반환, 성공 시 1 반환
+  - `pub fn refcell_release_mut(rc: i64) -> i64 effects { mem }` — 내부 가변성 컨테이너(Cell/RefCell) 런타임 대여·갱신 연산
+  - `pub fn refcell_get(rc: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn refcell_set(rc: i64, val: i64) -> i64 effects { mem }` — 배타 대여(-1) 상태일 때만 쓰기 허용
+  - `pub fn refcell_free(rc: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.collections (16 APIs, effects: mem)
+  - `pub fn strmap_cstr_len(s: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn strmap_cstr_eq(a: i64, b: i64) -> i64 effects { mem }` — 두 대상의 동등성 비교 (같으면 1, 다르면 0)
+  - `pub fn strmap_cstr_dup(s: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn strmap_hash(s: i64) -> i64 effects { mem }` — FNV-1a 64-bit 변형 해시 (비음수 62비트 반환)
+  - `pub fn strmap_new(init_cap: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn strmap_len(m: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn strmap_rehash(m: i64, ncap: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn strmap_set(m: i64, key: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn strmap_get(m: i64, key: i64, out_val_ptr: i64) -> i64 effects { mem }` — 조회: 존재 시 out_val_ptr[0]에 값 기록 후 1 반환, 미존재 시 0
+  - `pub fn strmap_del(m: i64, key: i64) -> i64 effects { mem }` — 지정 키/항목을 제거하고 제거 성공 여부(1/0) 반환
+  - `pub fn strmap_free(m: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn sort_i64_range(arr: i64, lo: i64, hi: i64) -> i64 effects { mem }` — 제자리 Introsort O(n log n) 오름차순 정렬
+  - `pub fn sort_i64(arr: i64, len: i64) -> i64 effects { mem }` — 제자리 Introsort O(n log n) 오름차순 정렬
+  - `pub fn bsearch_i64(arr: i64, len: i64, target: i64) -> i64 effects { mem }` — 정렬된 배열/벡터에서 O(log n) 이진 탐색 (미발견 시 -1)
+  - `pub fn vec_sort_i64(v: i64) -> i64 effects { mem }` — std/vec.sn Vec<i64> 호환 래퍼 ([0]=data, [1]=len)
+  - `pub fn vec_bsearch_i64(v: i64, target: i64) -> i64 effects { mem }` — 정렬된 배열/벡터에서 O(log n) 이진 탐색 (미발견 시 -1)
+
+### std.effects (13 APIs, effects: Choice, FiberYield, State, Yield, mem)
+  - `effect Yield { fn emit(val: i64) -> i64; }` — 재개 가능한 제너레이터 이펙트 연산: 값을 핸들러에 방출하고 `resume(k, v)`로 재개
+  - `effect State { fn get() -> i64; }` — 재개 가능한 상태 이펙트 연산: 현재 상태 값을 조회
+  - `effect State { fn put(val: i64) -> i64; }` — 재개 가능한 상태 이펙트 연산: 새 상태 값을 기록
+  - `effect Choice { fn flip() -> i64; }` — 다중 재개(`resume_clone`) 백트래킹 이펙트 연산: 0/1 분기를 탐색
+  - `effect Choice { fn fail() -> i64; }` — 백트래킹 현재 분기를 즉시 중단(`abort`)하는 이펙트 연산
+  - `effect FiberYield { fn coop_yield(val: i64) -> i64; }` — 협력적 유저 레벨 파이버가 제어권을 스케줄러에 양보하는 이펙트 연산
+  - `pub fn fiber_sched_new() -> i64 effects { mem }` — 최대 64개 동시 파이버를 추적하는 라운드-로빈 협력적 스케줄러 생성
+  - `pub fn fiber_sched_spawn(sc: i64, frame: i64) -> i64 effects { mem }` — 생성된 이펙트 프레임(`eff fn` 코루틴)을 파이버 스케줄러 슬롯에 등록
+  - `pub fn fiber_sched_yields(sc: i64) -> i64 effects { mem }` — 스케줄러가 처리한 총 `coop_yield` 횟수 조회
+  - `pub fn fiber_sched_result_sum(sc: i64) -> i64 effects { mem }` — 완료된 모든 파이버의 반환값 누적 합계 조회
+  - `pub fn fiber_sched_alive(sc: i64) -> i64 effects { mem }` — 현재 아직 종료되지 않고 실행 대기 중인 활성 파이버 개수 조회
+  - `pub fn fiber_sched_clear(sc: i64, slot: i64) -> i64 effects { mem }` — 지정 슬롯의 파이버 참조를 정리
+  - `pub fn fiber_sched_free(sc: i64) -> i64 effects { mem }` — 스케줄러 및 잔여 파이버 프레임을 누수 없이 모두 해제
+
+### std.env (4 APIs, effects: io, mem, ffi)
+  - `pub fn env_arg_count() -> i64 effects { io, mem }` — 크로스플랫폼 CLI 인자 개수 조회 (argv[0] 포함)
+  - `pub fn env_arg_at(idx: i64, out_buf: i64, max_len: i64) -> i64 effects { io, mem }` — 크로스플랫폼 idx번째 CLI 인자 복사 (없으면 -1)
+  - `pub fn env_get_win(name_cstr: i64, out_buf: i64, max_len: i64) -> i64 effects { ffi, mem }` — 조회 결과를 out 버퍼/포인터에 기록하고 성공 여부 반환
+  - `pub fn env_get(name_cstr: i64, out_buf: i64, max_len: i64) -> i64 effects { ffi, mem }` — 조회 결과를 out 버퍼/포인터에 기록하고 성공 여부 반환
+
+### std.env_posix (1 APIs, effects: ffi, mem)
+  - `pub fn env_get_posix(name_cstr: i64, out_buf: i64, max_len: i64) -> i64 effects { ffi, mem }` — 조회 결과를 out 버퍼/포인터에 기록하고 성공 여부 반환
+
+### std.f128 (14 APIs, effects: mem)
+  - `pub fn dd128_new() -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn dd128_set_f64(out: i64, x: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn dd128_set_pair(out: i64, hi: i64, lo: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn dd128_set_i64(out: i64, n: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn dd128_hi(a: i64) -> i64 effects { mem }` — 106-bit Double-Double(16B [hi,lo]) 고정밀 연산/필터 처리
+  - `pub fn dd128_lo(a: i64) -> i64 effects { mem }` — 106-bit Double-Double(16B [hi,lo]) 고정밀 연산/필터 처리
+  - `pub fn dd128_add(out: i64, a: i64, b: i64) -> i64 effects { mem }` — Knuth TwoSum + 재정규화: out = a + b (106-bit 정밀도)
+  - `pub fn dd128_sub(out: i64, a: i64, b: i64) -> i64 effects { mem }` — 106-bit Double-Double(16B [hi,lo]) 고정밀 연산/필터 처리
+  - `pub fn dd128_mul(out: i64, a: i64, b: i64) -> i64 effects { mem }` — 하드웨어 FMA3 TwoProd: out = a * b (단일 반올림 FMA로 106-bit 정확 곱셈)
+  - `pub fn dd128_div(out: i64, a: i64, b: i64) -> i64 effects { mem }` — 128-bit 고정밀 나눗셈: out = a / b (0-Heap-Alloc 실시간 DSP 호환, 3-term 보정, 106-bit 정밀도)
+  - `pub fn dd128_biquad_slot_new() -> i64 effects { mem }` — 128-bit 스테레오 Biquad 슬롯 (256B = 32 * f64) 초기화 · 계수: [0..9] = (b0_hi,b0_lo, b1_hi,b1_lo, b2_hi,b2_lo, a1_hi,a1_lo, a2_hi,a2_lo) · 상태: [10..25] = x1/x2/y1/y2 (좌+우 인접 페어 128-bit)
+  - `pub fn dd128_biquad_set_f64(slot: i64, b0: i64, b1: i64, b2: i64, a1: i64, a2: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn dd128_biquad_set_dd(slot: i64, b0: i64, b1: i64, b2: i64, a1: i64, a2: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn dd128_biquad_process_stereo(slot: i64, pcm_ptr: i64, frames: i64) -> i64 effects { mem }` — 106-bit Double-Double(16B [hi,lo]) 고정밀 연산/필터 처리
+
+### std.ffi (24 APIs, effects: pure, ffi, mem)
+  - `pub fn ffi_is_valid(ptr: i64) -> i32 effects { pure }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn ffi_call0_or(fn_ptr: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call1_or(fn_ptr: i64, a0: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call2_or(fn_ptr: i64, a0: i64, a1: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call3_or(fn_ptr: i64, a0: i64, a1: i64, a2: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call4_or(fn_ptr: i64, a0: i64, a1: i64, a2: i64, a3: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call5_or(fn_ptr: i64, a0: i64, a1: i64, a2: i64, a3: i64, a4: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call6_or(fn_ptr: i64, a0: i64, a1: i64, a2: i64, a3: i64, a4: i64, a5: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call7_or(fn_ptr: i64, a0: i64, a1: i64, a2: i64, a3: i64, a4: i64, a5: i64, a6: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call8_or(fn_ptr: i64, a0: i64, a1: i64, a2: i64, a3: i64, a4: i64, a5: i64, a6: i64, a7: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call9_or(fn_ptr: i64, a0: i64, a1: i64, a2: i64, a3: i64, a4: i64, a5: i64, a6: i64, a7: i64, a8: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call10_or(fn_ptr: i64, a0: i64, a1: i64, a2: i64, a3: i64, a4: i64, a5: i64, a6: i64, a7: i64, a8: i64, a9: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call11_or(fn_ptr: i64, a0: i64, a1: i64, a2: i64, a3: i64, a4: i64, a5: i64, a6: i64, a7: i64, a8: i64, a9: i64, a10: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call12_or(fn_ptr: i64, a0: i64, a1: i64, a2: i64, a3: i64, a4: i64, a5: i64, a6: i64, a7: i64, a8: i64, a9: i64, a10: i64, a11: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_zero(ptr: i64, bytes: i64) -> i64 effects { mem }` — C 구조체 리틀엔디안 필드 패킹/언패킹 및 제로 초기화 헬퍼 (Win32/X11/OpenGL FFI용)
+  - `pub fn ffi_put_u16(ptr: i64, off: i64, v: i64) -> i64 effects { mem }` — C 구조체 버퍼 지정 오프셋에 리틀엔디안 정수/필드 기록
+  - `pub fn ffi_get_u16(ptr: i64, off: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ffi_put_u32(ptr: i64, off: i64, v: i64) -> i64 effects { mem }` — C 구조체 버퍼 지정 오프셋에 리틀엔디안 정수/필드 기록
+  - `pub fn ffi_get_u32(ptr: i64, off: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ffi_get_i32(ptr: i64, off: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ffi_put_i64(ptr: i64, off: i64, v: i64) -> i64 effects { mem }` — C 구조체 버퍼 지정 오프셋에 리틀엔디안 정수/필드 기록
+  - `pub fn ffi_get_i64(ptr: i64, off: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ffi_call_f64_1_or(fn_ptr: i64, x0: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+  - `pub fn ffi_call_f64_2_or(fn_ptr: i64, x0: i64, x1: i64, fallback: i64) -> i64 effects { ffi }` — 함수 포인터 NULL 안전 검사 후 동적 FFI 호출 (NULL 시 fallback 반환)
+
+### std.float (9 APIs, effects: pure)
+  - `pub fn f64_is_nan(x: i64) -> i64 effects { pure }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn f64_from_ratio(num: i64, den: i64) -> i64 requires { den != 0 } effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+  - `pub fn f64_abs(x: i64) -> i64 effects { pure }` — IEEE-754 부호 비트 마스킹 (-0.0 -> +0.0 정확 변환, 분기 0)
+  - `pub fn f64_min(a: i64, b: i64) -> i64 effects { pure }` — NaN 안전 최소값 (한쪽이 NaN이면 유효값 반환)
+  - `pub fn f64_max(a: i64, b: i64) -> i64 effects { pure }` — NaN 안전 최대값 (한쪽이 NaN이면 유효값 반환)
+  - `pub fn f64_min_precise(a: i64, b: i64) -> i64 effects { pure }` — x86-64 / ARM64 NEON(fminnm/fmaxnm) 완전 결정론적 IEEE 754-2008 정밀 min/max · - 한쪽이 NaN이면 비-NaN 반환, 양쪽 모두 ±0.0이면 min은 -0.0 / max는 +0.0 반환
+  - `pub fn f64_max_precise(a: i64, b: i64) -> i64 effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+  - `pub fn f64_clamp(x: i64, lo: i64, hi: i64) -> i64 effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+  - `pub fn f64_round_i64(x: i64) -> i64 effects { pure }` — 0.49999999999999994 경계 오차 없는 정확한 반올림(round-half-away-from-zero)
+
+### std.fs_ext (8 APIs, effects: mem, ffi, fs_read, fs_write)
+  - `pub fn fs_safe_join(base_dir: i64, rel_path: i64, out_buf: i64, max_len: i64) -> i64 effects { mem }` — `..` 상위 이탈 및 절대 경로 주입을 차단하며 안전하게 경로 결합 (위반 시 -1)
+  - `pub fn fs_stat(path: i64, out_info: i64) -> i64 effects { ffi, mem }` — 파일/디렉터리 메타데이터([exists, is_dir, size_bytes, mtime_secs]) 조회
+  - `pub fn fs_exists(path: i64) -> i64 effects { ffi, mem }` — 경로 존재 여부 확인 (존재 시 1, 없으면 0)
+  - `pub fn fs_is_dir(path: i64) -> i64 effects { ffi, mem }` — 경로가 디렉터리인지 확인 (디렉터리면 1)
+  - `pub fn fs_mkdir_all(path: i64) -> i64 effects { fs_write, mem }` — 중간 부모 디렉터리를 포함해 재귀적으로 디렉터리 생성
+  - `pub fn fs_list_dir(path: i64, out_buf: i64, max_len: i64) -> i64 effects { ffi, mem }` — 디렉터리 엔트리 이름들을 개행(`\n`) 구분 문자열로 나열 (엔트리 개수 반환)
+  - `pub fn fs_copy_file(src_path: i64, dst_path: i64) -> i64 effects { fs_read, fs_write, ffi, mem }` — 원본 파일을 대상 경로로 복사 (성공 시 복사 바이트 수 반환)
+  - `pub fn fs_remove_all(path: i64) -> i64 effects { fs_write, ffi, mem }` — 파일 또는 비어있지 않은 디렉터리 트리를 재귀적으로 삭제
+
+### std.handle (12 APIs, effects: pure, mem)
+  - `pub fn gen_handle_pack(gen: i64, kind: i64, slot: i64) -> i64 effects { pure }` — 다중 필드를 단일 64비트 워드로 비트 패킹/언패킹
+  - `pub fn gen_handle_gen(h: i64) -> i64 effects { pure }` — 64비트 세대 핸들(24b gen | 8b kind | 32b slot) 비트 추출/풀 연산
+  - `pub fn gen_handle_kind(h: i64) -> i64 effects { pure }` — 64비트 세대 핸들(24b gen | 8b kind | 32b slot) 비트 추출/풀 연산
+  - `pub fn gen_handle_slot(h: i64) -> i64 effects { pure }` — 64비트 세대 핸들(24b gen | 8b kind | 32b slot) 비트 추출/풀 연산
+  - `pub fn slot_pool_new(cap: i64, kind: i64) -> i64 effects { mem }` — SlotPool 헤더 (56B): · [0]=cap, [1]=kind(1..255), [2]=live_cnt, [3]=free_top, · [4]=gens(cap*8), [5]=vals(cap*8), [6]=free_stack(cap*8)
+  - `pub fn slot_pool_len(p: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn slot_pool_cap(p: i64) -> i64 effects { mem }` — 현재 할당된 최대 수용 용량 반환
+  - `pub fn slot_pool_alloc(p: i64, val: i64) -> i64 effects { mem }` — O(1) 핸들 할당 (풀 포화 시 크래시 없이 0 반환 -> No-OOM)
+  - `pub fn slot_pool_get(p: i64, h: i64, out_val: i64) -> i64 effects { mem }` — O(1) 유효성 검증 + 값 조회 (유효하면 out_val[0] 기록 후 1, UAF/ABA/오종 핸들이면 0 반환)
+  - `pub fn slot_pool_set(p: i64, h: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn slot_pool_free(p: i64, h: i64) -> i64 effects { mem }` — O(1) 해제 + 세대 증가 (이중 해제 및 해제 후 재사용 UAF 100% 차단)
+  - `pub fn slot_pool_destroy(p: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.https (14 APIs, effects: mem, ffi)
+  - `pub fn wh_open(agent_w: i64, access: i32, proxy_w: i64, bypass_w: i64, flags: i32) -> i64 as "WinHttpOpen"; pub fn wh_set_timeouts(handle: i64, resolve_ms: i32, connect_ms: i32, send_ms: i32, recv_ms: i32) -> i32 as "WinHttpSetTimeouts"; pub fn wh_connect(h_sess: i64, host_w: i64, port: i32, reserved: i32) -> i64 as "WinHttpConnect"; pub fn wh_open_req(h_conn: i64, verb_w: i64, path_w: i64, ver_w: i64, ref_w: i64, acc_w: i64, flags: i32) -> i64 as "WinHttpOpenRequest"; pub fn wh_send_req(h_req: i64, hdr_w: i64, hdr_len: i32, opt: i64, opt_len: i32, total_len: i32, ctx: i64) -> i32 as "WinHttpSendRequest"; pub fn wh_recv_resp(h_req: i64, reserved: i64) -> i32 as "WinHttpReceiveResponse"; pub fn wh_query_hdrs(h_req: i64, info_lvl: i32, name_w: i64, buf: i64, len_ptr: i64, idx_ptr: i64) -> i32 as "WinHttpQueryHeaders"; pub fn wh_read_data(h_req: i64, buf: i64, to_read: i32, read_out: i64) -> i32 as "WinHttpReadData"; pub fn wh_close(handle: i64) -> i32 as "WinHttpCloseHandle"; } // ASCII C 문자열을 WinHTTP용 UTF-16LE 버퍼로 변환 pub fn https_to_utf16(ascii_ptr: i64) -> i64 effects { mem }` — Windows WinHTTP 네이티브 HTTPS 세션/연결/요청 저수준 래퍼
+  - `pub fn wh_set_timeouts(handle: i64, resolve_ms: i32, connect_ms: i32, send_ms: i32, recv_ms: i32) -> i32 as "WinHttpSetTimeouts"; pub fn wh_connect(h_sess: i64, host_w: i64, port: i32, reserved: i32) -> i64 as "WinHttpConnect"; pub fn wh_open_req(h_conn: i64, verb_w: i64, path_w: i64, ver_w: i64, ref_w: i64, acc_w: i64, flags: i32) -> i64 as "WinHttpOpenRequest"; pub fn wh_send_req(h_req: i64, hdr_w: i64, hdr_len: i32, opt: i64, opt_len: i32, total_len: i32, ctx: i64) -> i32 as "WinHttpSendRequest"; pub fn wh_recv_resp(h_req: i64, reserved: i64) -> i32 as "WinHttpReceiveResponse"; pub fn wh_query_hdrs(h_req: i64, info_lvl: i32, name_w: i64, buf: i64, len_ptr: i64, idx_ptr: i64) -> i32 as "WinHttpQueryHeaders"; pub fn wh_read_data(h_req: i64, buf: i64, to_read: i32, read_out: i64) -> i32 as "WinHttpReadData"; pub fn wh_close(handle: i64) -> i32 as "WinHttpCloseHandle"; } // ASCII C 문자열을 WinHTTP용 UTF-16LE 버퍼로 변환 pub fn https_to_utf16(ascii_ptr: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn wh_connect(h_sess: i64, host_w: i64, port: i32, reserved: i32) -> i64 as "WinHttpConnect"; pub fn wh_open_req(h_conn: i64, verb_w: i64, path_w: i64, ver_w: i64, ref_w: i64, acc_w: i64, flags: i32) -> i64 as "WinHttpOpenRequest"; pub fn wh_send_req(h_req: i64, hdr_w: i64, hdr_len: i32, opt: i64, opt_len: i32, total_len: i32, ctx: i64) -> i32 as "WinHttpSendRequest"; pub fn wh_recv_resp(h_req: i64, reserved: i64) -> i32 as "WinHttpReceiveResponse"; pub fn wh_query_hdrs(h_req: i64, info_lvl: i32, name_w: i64, buf: i64, len_ptr: i64, idx_ptr: i64) -> i32 as "WinHttpQueryHeaders"; pub fn wh_read_data(h_req: i64, buf: i64, to_read: i32, read_out: i64) -> i32 as "WinHttpReadData"; pub fn wh_close(handle: i64) -> i32 as "WinHttpCloseHandle"; } // ASCII C 문자열을 WinHTTP용 UTF-16LE 버퍼로 변환 pub fn https_to_utf16(ascii_ptr: i64) -> i64 effects { mem }` — Windows WinHTTP 네이티브 HTTPS 세션/연결/요청 저수준 래퍼
+  - `pub fn wh_open_req(h_conn: i64, verb_w: i64, path_w: i64, ver_w: i64, ref_w: i64, acc_w: i64, flags: i32) -> i64 as "WinHttpOpenRequest"; pub fn wh_send_req(h_req: i64, hdr_w: i64, hdr_len: i32, opt: i64, opt_len: i32, total_len: i32, ctx: i64) -> i32 as "WinHttpSendRequest"; pub fn wh_recv_resp(h_req: i64, reserved: i64) -> i32 as "WinHttpReceiveResponse"; pub fn wh_query_hdrs(h_req: i64, info_lvl: i32, name_w: i64, buf: i64, len_ptr: i64, idx_ptr: i64) -> i32 as "WinHttpQueryHeaders"; pub fn wh_read_data(h_req: i64, buf: i64, to_read: i32, read_out: i64) -> i32 as "WinHttpReadData"; pub fn wh_close(handle: i64) -> i32 as "WinHttpCloseHandle"; } // ASCII C 문자열을 WinHTTP용 UTF-16LE 버퍼로 변환 pub fn https_to_utf16(ascii_ptr: i64) -> i64 effects { mem }` — Windows WinHTTP 네이티브 HTTPS 세션/연결/요청 저수준 래퍼
+  - `pub fn wh_send_req(h_req: i64, hdr_w: i64, hdr_len: i32, opt: i64, opt_len: i32, total_len: i32, ctx: i64) -> i32 as "WinHttpSendRequest"; pub fn wh_recv_resp(h_req: i64, reserved: i64) -> i32 as "WinHttpReceiveResponse"; pub fn wh_query_hdrs(h_req: i64, info_lvl: i32, name_w: i64, buf: i64, len_ptr: i64, idx_ptr: i64) -> i32 as "WinHttpQueryHeaders"; pub fn wh_read_data(h_req: i64, buf: i64, to_read: i32, read_out: i64) -> i32 as "WinHttpReadData"; pub fn wh_close(handle: i64) -> i32 as "WinHttpCloseHandle"; } // ASCII C 문자열을 WinHTTP용 UTF-16LE 버퍼로 변환 pub fn https_to_utf16(ascii_ptr: i64) -> i64 effects { mem }` — Windows WinHTTP 네이티브 HTTPS 세션/연결/요청 저수준 래퍼
+  - `pub fn wh_recv_resp(h_req: i64, reserved: i64) -> i32 as "WinHttpReceiveResponse"; pub fn wh_query_hdrs(h_req: i64, info_lvl: i32, name_w: i64, buf: i64, len_ptr: i64, idx_ptr: i64) -> i32 as "WinHttpQueryHeaders"; pub fn wh_read_data(h_req: i64, buf: i64, to_read: i32, read_out: i64) -> i32 as "WinHttpReadData"; pub fn wh_close(handle: i64) -> i32 as "WinHttpCloseHandle"; } // ASCII C 문자열을 WinHTTP용 UTF-16LE 버퍼로 변환 pub fn https_to_utf16(ascii_ptr: i64) -> i64 effects { mem }` — Windows WinHTTP 네이티브 HTTPS 세션/연결/요청 저수준 래퍼
+  - `pub fn wh_query_hdrs(h_req: i64, info_lvl: i32, name_w: i64, buf: i64, len_ptr: i64, idx_ptr: i64) -> i32 as "WinHttpQueryHeaders"; pub fn wh_read_data(h_req: i64, buf: i64, to_read: i32, read_out: i64) -> i32 as "WinHttpReadData"; pub fn wh_close(handle: i64) -> i32 as "WinHttpCloseHandle"; } // ASCII C 문자열을 WinHTTP용 UTF-16LE 버퍼로 변환 pub fn https_to_utf16(ascii_ptr: i64) -> i64 effects { mem }` — Windows WinHTTP 네이티브 HTTPS 세션/연결/요청 저수준 래퍼
+  - `pub fn wh_read_data(h_req: i64, buf: i64, to_read: i32, read_out: i64) -> i32 as "WinHttpReadData"; pub fn wh_close(handle: i64) -> i32 as "WinHttpCloseHandle"; } // ASCII C 문자열을 WinHTTP용 UTF-16LE 버퍼로 변환 pub fn https_to_utf16(ascii_ptr: i64) -> i64 effects { mem }` — Windows WinHTTP 네이티브 HTTPS 세션/연결/요청 저수준 래퍼
+  - `pub fn wh_close(handle: i64) -> i32 as "WinHttpCloseHandle"; } // ASCII C 문자열을 WinHTTP용 UTF-16LE 버퍼로 변환 pub fn https_to_utf16(ascii_ptr: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn https_to_utf16(ascii_ptr: i64) -> i64 effects { mem }` — ASCII C 문자열을 WinHTTP용 UTF-16LE 버퍼로 변환
+  - `pub fn https_request_ex(method_ascii: i64, host_ascii: i64, port: i64, path_ascii: i64, headers_ascii: i64, body_ptr: i64, body_len: i64, timeout_ms: i64, out_status_ptr: i64, out_buf: i64, max_bytes: i64) -> i64 effects { ffi, mem }` — 확장 HTTPS 요청 (커스텀 헤더 + 타임아웃 + HTTP 상태 코드 출력)
+  - `pub fn https_request(method_ascii: i64, host_ascii: i64, port: i64, path_ascii: i64, body_ptr: i64, body_len: i64, out_buf: i64, max_bytes: i64) -> i64 effects { ffi, mem }` — 범용 HTTPS 요청 (기존 호환 래퍼)
+  - `pub fn https_get(host_ascii: i64, path_ascii: i64, out_buf: i64, max_bytes: i64) -> i64 effects { ffi, mem }` — HTTPS GET 요청 수행 후 응답 바이트 수 반환 (실패 시 음수)
+  - `pub fn https_get_status(host_ascii: i64, path_ascii: i64, out_status_ptr: i64, out_buf: i64, max_bytes: i64) -> i64 effects { ffi, mem }` — HTTPS GET + HTTP 상태 코드 동시 조회
+
+### std.https_posix (3 APIs, effects: mem, ffi, fs_read, fs_write, shell)
+  - `pub fn https_posix_build_url(host: i64, port: i64, path: i64, out_url: i64, cap: i64) -> i64 effects { mem }` — OS 네이티브 TLS 1.2/1.3 HTTPS 요청 수행 및 응답 바이트 수 반환
+  - `pub fn https_posix_available() -> i64 effects { ffi, mem }` — 시스템 `libcurl.so.4` / `libcurl.4.dylib` 프로브 (사용 가능 시 1, 미설치 시 0)
+  - `pub fn https_posix_get(host_ascii: i64, port: i64, path_ascii: i64, out_buf: i64, max_bytes: i64) -> i64 effects { ffi, fs_read, fs_write, shell, mem }` — POSIX HTTPS GET 요청 (TLS 검증 기본 활성, 실패 시 음수 코드)
+
+### std.island (65 APIs, effects: pure, mem, gc)
+  - `pub fn island_fin_kind_mem_free() -> i64 effects { pure }` — 소멸자 자원 종류 상수 (Tier 2/4 비-메모리 자원 누수 방지)
+  - `pub fn island_fin_kind_cslab() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn island_fin_kind_island() -> i64 effects { pure }` — 상수 값 3 반환
+  - `pub fn island_fin_kind_custom() -> i64 effects { pure }` — 상수 값 4 반환
+  - `pub fn isl_make_handle(gen: i64, slab_id: i64, idx: i64) -> i64 effects { pure }` — 통일 64-bit 양수 세대 핸들 인코딩: [0:1 | gen:23 | slab_id:8 | idx:32] · (비트 63은 항상 0이므로 유효 핸들은 항상 >= 0, NONE은 항상 -1)
+  - `pub fn cslab_handle_idx(h: i64) -> i64 effects { pure }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn cslab_handle_slab(h: i64) -> i64 effects { pure }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn cslab_handle_gen(h: i64) -> i64 effects { pure }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn fbip_pool_free(p: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn fbip_pool_new(elem_bytes: i64, cap: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn fbip_acquire(p: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn fbip_reuse_inplace(p: i64, ptr: i64) -> i64 effects { mem }` — 정적 유일소유(own)가 증명된 슬롯의 0-비용 제자리 재사용 (분기 0, malloc/free 0, RC 0)
+  - `pub fn fbip_release(p: i64, ptr: i64) -> i64 effects { mem }` — 참조 카운트 감소 (0 도달 시 자동 해제)
+  - `pub fn fbip_stats_reuses(p: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn island_new(initial_chunk_bytes: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn island_set_limit(isl: i64, max_bytes: i64) -> i64 effects { mem }` — OOM 안전 상한 설정: 현재 청크의 eff_cap을 즉시 클램핑하여 핫 패스 추가 분기 0회 달성!
+  - `pub fn island_register_finalizer(isl: i64, kind: i64, resource: i64) -> i64 effects { mem }` — 비-메모리 자원 소멸자 등록 (지연 할당: 미사용 시 오버헤드 0B / 0사이클)
+  - `pub fn island_pop_finalizer(isl: i64, out_pair2: i64) -> i64 effects { mem }` — 사용자 커스텀 자원 소멸자 1개 LIFO 팝 (out_pair2[0]=kind, out_pair2[1]=resource; 비면 0)
+  - `pub fn island_alloc(isl: i64, size: i64) -> i64 effects { mem }` — O(1) 초고속 범프 할당 (핫 패스 3명령, OOM 상한은 eff_cap 클램핑으로 추가 분기 0회!)
+  - `pub fn island_stats_bytes(isl: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn island_stats_chunks(isl: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn island_stats_peak_bytes(isl: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn island_stats_finalizers_ran(isl: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn cslab_free(s: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn island_reset(isl: i64) -> i64 effects { mem }` — 프레임/요청 단위 0-syscall 즉시 리셋 (피크 기록 + 소멸자 자동 실행 + 청크 통째 재사용)
+  - `pub fn island_drop(isl: i64) -> i64 effects { mem }` — O(chunks) 벌크 증발 (소멸자 LIFO 실행 + 전체 청크 즉시 회수)
+  - `pub fn island_freeze(isl: i64) -> i64 effects { mem }` — Tier 4: Frozen Island (동결 시 현재 청크 eff_cap=used로 클램핑하여 인라인 fast-path도 즉시 slow-path 차단!)
+  - `pub fn island_share_clone(isl: i64) -> i64 effects { mem }` — 참조 카운트 증가 또는 복제 핸들 반환
+  - `pub fn island_share_release(isl: i64) -> i64 effects { mem }` — 참조 카운트 감소 (0 도달 시 자동 해제)
+  - `pub fn cslab_new(cap_req: i64, elem_bytes: i64) -> i64 effects { mem, gc }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn cslab_add_edge_field(s: i64, field_i64_idx: i64) -> i64 effects { mem }` — 고정 엣지 필드 등록 (최대 8개)
+  - `pub fn cslab_add_dyn_edge_field(s: i64, ptr_i64_idx: i64, len_i64_idx: i64) -> i64 effects { mem }` — 가변 자식 배열 트레이서 등록: 객체의 (ptr_i64_idx, len_i64_idx) 슬롯에 저장된 Gc 핸들 배열 전체 자동 추적!
+  - `pub fn cslab_set_auto_gc(s: i64, pct_threshold: i64, budget_steps: i64) -> i64 effects { mem }` — 할당 비례 자동 점진 GC 설정 (예: pct=75, budget=128)
+  - `pub fn cslab_set_auto_grow(s: i64, enabled: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn cslab_get_ptr(s: i64, h: i64) -> i64 effects { mem }` — O(1) 세대·슬랩ID·생존비트 검증 포함 페이로드 포인터 조회 (해제된 Dangling 핸들은 0 차단!)
+  - `pub fn cslab_pin(s: i64, h: i64) -> i64 effects { mem }` — Multi-Pin 참조 카운트 기반 루트 고정 (중첩 스코프에서 1회 unpin으로 생존 루트 조기 해제 원천 차단!)
+  - `pub fn cslab_unpin(s: i64, h: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn cslab_pin_count(s: i64, h: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn cslab_set_edge(s: i64, parent_h: i64, field_i64_idx: i64, child_h: i64) -> i64 effects { mem }` — 엣지 설정 + 하이브리드 SATB(Yuasa) / Dijkstra 점진 쓰기 가드 (Lost Object 100% 차단!)
+  - `pub fn cslab_set_dyn_edge(s: i64, arr_ptr: i64, elem_idx: i64, child_h: i64) -> i64 effects { mem }` — 가변 자식 배열(Vec<Gc<T>>) 원소 설정 + 점진 쓰기 가드
+  - `pub fn cslab_grow(s: i64) -> i64 effects { mem, gc }` — 슬랩 2배 자동 확장 (기존 모든 64-bit 세대 핸들 100% 보존!)
+  - `pub fn cslab_shrink(s: i64) -> i64 effects { mem, gc }` — 유휴 슬랩 메모리 OS 반환 (Handle-Stable Tail Shrink: 생존 핸들 100% 무변경 보존 + 피크 후 RAM 즉시 회수!)
+  - `pub fn cslab_collect_budget(s: i64, budget_steps: i64) -> i64 effects { mem, gc }` — 점진적 예산제 사이드-비트맵 수거기 (AVX2 vpandn 256객체/명령 + ARM64 NEON BIC 128객체/명령 SIMD 스위핑!)
+  - `pub fn cslab_collect_full(s: i64) -> i64 effects { mem, gc }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn cslab_alloc(s: i64) -> i64 effects { mem, gc }` — O(1) 무헤더 할당 + 할당 비례 자동 점진 GC + 공간 부족 시 자동 수거/2배 확장!
+  - `pub fn cslab_live_count(s: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn cslab_cap(s: i64) -> i64 effects { mem }` — 현재 할당된 최대 수용 용량 반환
+  - `pub fn cslab_phase(s: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn cslab_stats(s: i64, out6: i64) -> i64 effects { mem }` — 관측성/진단 스냅샷: out6 = [live_cnt, pinned_slots, total_swept, collect_cycles, quarantined_cnt, satb_marks]
+  - `pub fn gcdom_free(dom: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn gcdom_new() -> i64 effects { mem, gc }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn gcdom_register_type(dom: i64, init_cap: i64, elem_bytes: i64) -> i64 effects { mem, gc }` — 도메인에 새 구조체 타입 등록 -> slab_id 반환 (실패 시 -1)
+  - `pub fn gcdom_add_edge_field(dom: i64, sid: i64, field_i64_idx: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn gcdom_add_dyn_edge_field(dom: i64, sid: i64, ptr_i64_idx: i64, len_i64_idx: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn gcdom_set_auto_gc(dom: i64, pct_threshold: i64, budget_steps: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn gcdom_shrink(dom: i64) -> i64 effects { mem, gc }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn gcdom_alloc(dom: i64, sid: i64) -> i64 effects { mem, gc }` — 지정 크기 슬롯/메모리 할당 후 포인터/핸들 반환 (실패 시 0)
+  - `pub fn gcdom_get_ptr(dom: i64, h: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn gcdom_pin(dom: i64, h: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn gcdom_unpin(dom: i64, h: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn gcdom_set_edge(dom: i64, parent_h: i64, field_i64_idx: i64, child_h: i64) -> i64 effects { mem }` — 이종 간 엣지 설정 (TypeA -> TypeB 순환 자유 연결 + 도메인 SATB/Dijkstra 점진 쓰기 가드!)
+  - `pub fn gcdom_collect_budget(dom: i64, budget_steps: i64) -> i64 effects { mem, gc }` — 이종 도메인 통합 점진 수거기 (모든 등록 타입의 상호 순환 그래프를 0B 헤더 + SIMD 스위핑으로 완전 추적!)
+  - `pub fn gcdom_collect_full(dom: i64) -> i64 effects { mem, gc }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+  - `pub fn gcdom_live_count(dom: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn gcdom_phase(dom: i64) -> i64 effects { mem }` — OWN-ISLAND 5계층 하이브리드 메모리/Micro-GC 관리 연산
+
+### std.iter (6 APIs, effects: mem)
+  - `pub fn range_iter_new(start: i64, end_v: i64, step: i64) -> i64 effects { mem }` — RangeIter 레이아웃 (24B): [0]=cur, [1]=end, [2]=step
+  - `pub fn range_iter_next(it: i64) -> i64 effects { mem }` — 
+  - `pub fn range_iter_free(it: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn slice_iter_new(buf: i64, len: i64) -> i64 effects { mem }` — SliceIter 레이아웃 (24B): [0]=buf, [1]=idx, [2]=len
+  - `pub fn slice_iter_next(it: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn slice_iter_free(it: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.json (17 APIs, effects: mem)
+  - `pub fn json_skip_ws(buf: i64, len: i64, pos: i64) -> i64 effects { mem }` — Synapse Lang 표준 라이브러리 — 0-Dep 순수 .sn JSON 파서(중첩 객체/배열/f64) & 직렬화 빌더 (std/json.sn) · Windows / Linux / macOS / VM 전 플랫폼 100% 호환
+  - `pub fn json_skip_value(buf: i64, len: i64, pos: i64) -> i64 effects { mem }` — 현재 위치(pos)의 JSON 값(객체/배열/문자열/숫자/리터럴)의 끝 오프셋 반환
+  - `pub fn json_find_key_val(buf: i64, len: i64, key_cstr: i64) -> i64 effects { mem }` — json_find_key_val 표준 API 함수
+  - `pub fn json_get_i64(buf: i64, len: i64, key_cstr: i64, def: i64) -> i64 effects { mem }` — json_get_i64 표준 API 함수
+  - `pub fn json_get_f64(buf: i64, len: i64, key_cstr: i64, def: f64) -> f64 effects { mem }` — IEEE-754 f64 실수 파싱 (부호 + 정수부 + 소수부 + 선택적 지수부 e/E)
+  - `pub fn json_get_bool(buf: i64, len: i64, key_cstr: i64, def: i64) -> i64 effects { mem }` — json_get_bool 표준 API 함수
+  - `pub fn json_get_str(buf: i64, len: i64, key_cstr: i64, out: i64, max_out: i64) -> i64 effects { mem }` — json_get_str 표준 API 함수
+  - `pub fn json_get_slice(buf: i64, len: i64, key_cstr: i64, out_off_box: i64, out_len_box: i64) -> i64 effects { mem }` — 중첩 객체/배열 슬라이스 추출: out_off_box[0]=시작 오프셋, out_len_box[0]=길이 (성공=1, 실패=0)
+  - `pub fn json_arr_len(buf: i64, len: i64) -> i64 effects { mem }` — JSON 배열 원소 개수 반환
+  - `pub fn json_arr_get(buf: i64, len: i64, idx: i64, out_off_box: i64, out_len_box: i64) -> i64 effects { mem }` — JSON 배열 idx번째 원소 슬라이스 추출 (성공=1, 실패=0)
+  - `pub fn json_b_ch(out: i64, pos: i64, cap: i64, ch: i64) -> i64 effects { mem }` — json_b_ch 표준 API 함수
+  - `pub fn json_b_raw(out: i64, pos: i64, cap: i64, cstr: i64) -> i64 effects { mem }` — json_b_raw 표준 API 함수
+  - `pub fn json_b_str(out: i64, pos: i64, cap: i64, cstr: i64) -> i64 effects { mem }` — json_b_str 표준 API 함수
+  - `pub fn json_b_i64(out: i64, pos: i64, cap: i64, val: i64) -> i64 effects { mem }` — json_b_i64 표준 API 함수
+  - `pub fn json_b_bool(out: i64, pos: i64, cap: i64, b: i64) -> i64 effects { mem }` — json_b_bool 표준 API 함수
+  - `pub fn json_b_f64(out: i64, pos: i64, cap: i64, val: f64) -> i64 effects { mem }` — IEEE-754 f64 실수 직렬화 (소수점 이하 최대 6자리, 후행 0 자동 절삭)
+  - `pub fn json_b_key(out: i64, pos: i64, cap: i64, key_cstr: i64, need_comma: i64) -> i64 effects { mem }` — json_b_key 표준 API 함수
+
+### std.map (12 APIs, effects: pure, mem)
+  - `pub fn map_slot(k: i64, cap: i64) -> i64 requires { cap > 0 } effects { pure }` — 
+  - `pub fn map_new(init_cap: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn map_len(m: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn map_insert_raw(ent: i64, cap: i64, k: i64, v: i64) -> i64 requires { cap > 0 } effects { mem }` — 
+  - `pub fn map_rehash(m: i64, ncap: i64) -> i64 requires { ncap > 0 } effects { mem }` — 
+  - `pub fn map_put(m: i64, k: i64, v: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn map_find_idx(m: i64, k: i64) -> i64 effects { mem }` — 
+  - `pub fn map_has(m: i64, k: i64) -> i64 effects { mem }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn map_get(m: i64, k: i64, def: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn map_try_get(m: i64, k: i64, out_val: i64) -> i64 effects { mem }` — 모호성 없는 조회: 존재하면 out_val[0]에 기록 후 1 반환, 미존재 시 0 반환
+  - `pub fn map_del(m: i64, k: i64) -> i64 effects { mem }` — 지정 키/항목을 제거하고 제거 성공 여부(1/0) 반환
+  - `pub fn map_free(m: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.math (13 APIs, effects: pure)
+  - `pub fn abs_i32(v: i32) -> i32 requires { v >= -1000000000 && v <= 1000000000 } ensures { result >= 0 } effects { pure }` — 
+  - `pub fn min_i32(a: i32, b: i32) -> i32 requires { a >= -1000000000 && a <= 1000000000 && b >= -1000000000 && b <= 1000000000 } ensures { result >= -1000000000 && result <= 1000000000 } effects { pure }` — 
+  - `pub fn max_i32(a: i32, b: i32) -> i32 requires { a >= -1000000000 && a <= 1000000000 && b >= -1000000000 && b <= 1000000000 } ensures { result >= -1000000000 && result <= 1000000000 } effects { pure }` — 
+  - `pub fn clamp_i32(v: i32, lo: i32, hi: i32) -> i32 requires { lo >= -1000000000 && hi <= 1000000000 && lo <= hi } ensures { result >= -1000000000 && result <= 1000000000 } effects { pure }` — 
+  - `pub fn sum_range(n: i32) -> i32 requires { n >= 0 && n <= 40000 } effects { pure }` — 
+  - `pub fn f64_sin(x: f64) -> f64 effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+  - `pub fn f64_cos(x: f64) -> f64 effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+  - `pub fn f64_tan(x: f64) -> f64 effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+  - `pub fn f64_exp(x: f64) -> f64 effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+  - `pub fn f64_log(x: f64) -> f64 effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+  - `pub fn f64_pow(base: f64, exp: f64) -> f64 effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+  - `pub fn f64_atan(x: f64) -> f64 effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+  - `pub fn f64_atan2(y: f64, x: f64) -> f64 effects { pure }` — 0-Dep IEEE-754 배정밀도(f64) 순수 수학 연산
+
+### std.net (12 APIs, effects: ffi, mem, pure)
+  - `pub fn net_sext_i32(v: i64) -> i64 effects { pure }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_ws2_open() -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_init() -> i64 effects { ffi, mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn net_cleanup() -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_tcp_connect_ipv4(a: i64, b: i64, c: i64, d: i64, port: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_send(sock: i64, buf: i64, len: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_recv(sock: i64, buf: i64, max_len: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_close(sock: i64) -> i64 effects { ffi, mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn net_http_get_localhost(port: i64, out_buf: i64, max_len: i64) -> i64 effects { ffi, mem }` — 조회 결과를 out 버퍼/포인터에 기록하고 성공 여부 반환
+  - `pub fn net_tcp_listen_ipv4(a: i64, b: i64, c: i64, d: i64, port: i64, backlog: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_tcp_accept(listen_sock: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_dns_resolve_ipv4(host_cstr: i64, out_4bytes: i64) -> i64 effects { ffi, mem }` — 호스트명을 IPv4 주소(`packed u32`)로 해석(Win32 `getaddrinfo` / Linux glibc `getaddrinfo` / macOS `libSystem.B.dylib`)
+
+### std.net_posix (8 APIs, effects: mem, pure, ffi)
+  - `pub fn net_posix_make_addr(a: i64, b: i64, c: i64, d: i64, port: i64) -> i64 effects { mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_posix_sext_i32(v: i64) -> i64 effects { pure }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_posix_connect_ipv4(a: i64, b: i64, c: i64, d: i64, port: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_posix_listen_ipv4(a: i64, b: i64, c: i64, d: i64, port: i64, backlog: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_posix_accept(listen_fd: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_posix_send(fd: i64, buf: i64, len: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_posix_recv(fd: i64, buf: i64, max_len: i64) -> i64 effects { ffi, mem }` — 크로스플랫폼 TCP 소켓/DNS/HTTP 통신 연산 (실패 시 < 0)
+  - `pub fn net_posix_close(fd: i64) -> i64 effects { ffi, mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.option (7 APIs, effects: pure, mem)
+  - `pub fn opt_none() -> i64 effects { pure }` — 상수 값 0 반환
+  - `pub fn opt_some(val: i64) -> i64 effects { mem }` — 태그드 Option/Result 값 생성·검사·언래핑 헬퍼
+  - `pub fn opt_is_some(o: i64) -> i64 effects { mem }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn opt_is_none(o: i64) -> i64 effects { mem }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn opt_unwrap(o: i64) -> i64 effects { mem }` — 태그드 Option/Result 값 생성·검사·언래핑 헬퍼
+  - `pub fn opt_unwrap_or(o: i64, def: i64) -> i64 effects { mem }` — 태그드 Option/Result 값 생성·검사·언래핑 헬퍼
+  - `pub fn opt_free(o: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.own (21 APIs, effects: mem)
+  - `pub fn own_box_new(size: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn own_box_ptr(b: i64) -> i64 effects { mem }` — 1급 소유권(OwnBox/Rc/Arc) 포인터 조회 및 수명 관리
+  - `pub fn own_box_size(b: i64) -> i64 effects { mem }` — 1급 소유권(OwnBox/Rc/Arc) 포인터 조회 및 수명 관리
+  - `pub fn own_box_is_alive(b: i64) -> i64 effects { mem }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn own_box_take(b: i64) -> i64 effects { mem }` — 소유권 이전: 내부 포인터를 반환하고 원본 박스를 즉시 무효화(alive=0, ptr=0)
+  - `pub fn own_box_drop(b: i64) -> i64 effects { mem }` — 안전 해제: 이미 take 또는 drop된 경우에도 Double-Free 없이 안전하게 헤더만 정리
+  - `pub fn rc_new(size: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn rc_clone(r: i64) -> i64 effects { mem }` — 참조 카운트 증가 또는 복제 핸들 반환
+  - `pub fn rc_count(r: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn rc_ptr(r: i64) -> i64 effects { mem }` — 1급 소유권(OwnBox/Rc/Arc) 포인터 조회 및 수명 관리
+  - `pub fn rc_release(r: i64) -> i64 effects { mem }` — 참조 카운트 감소: 0에 도달하면 내부 데이터와 헤더를 자동 해제하고 0 반환
+  - `pub fn region_enter(cap: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn region_used(r: i64) -> i64 effects { mem }` — O(1) 선형 범프 아레나/리전 상태 조회 또는 관리
+  - `pub fn region_count(r: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn region_reset(r: i64) -> i64 effects { mem }` — 할당 메모리를 유지한 채 내부 상태·커서를 초기 위치로 재설정
+  - `pub fn region_exit(r: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn arc_new(size: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn arc_clone(a: i64) -> i64 effects { mem }` — 참조 카운트 증가 또는 복제 핸들 반환
+  - `pub fn arc_count(a: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn arc_ptr(a: i64) -> i64 effects { mem }` — 1급 소유권(OwnBox/Rc/Arc) 포인터 조회 및 수명 관리
+  - `pub fn arc_release(a: i64) -> i64 effects { mem }` — 참조 카운트 감소 (0 도달 시 자동 해제)
+
+### std.path (7 APIs, effects: mem, pure)
+  - `pub fn path_cstr_len(p: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn path_is_sep(ch: i64) -> i64 effects { pure }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn path_is_safe_rel(p: i64) -> i64 effects { mem }` — 안전한 상대 경로 여부 검증 (Path Traversal `..`, 절대경로, 드라이브/ADS `:`, Windows 예약 장치명, 제어문자/DEL 차단)
+  - `pub fn path_join(a: i64, b: i64, out: i64, max_len: i64) -> i64 effects { mem }` — 두 경로를 `/`로 정규화하여 out에 결합 (반환: 길이, 버퍼 부족 시 -1)
+  - `pub fn path_basename(p: i64, out: i64, max_len: i64) -> i64 effects { mem }` — 파일명(basename) 추출
+  - `pub fn path_dirname(p: i64, out: i64, max_len: i64) -> i64 effects { mem }` — 상위 디렉토리(dirname) 추출
+  - `pub fn path_ext(p: i64, out: i64, max_len: i64) -> i64 effects { mem }` — 확장자(ext, `.` 제외) 추출 (없으면 빈 문자열 길이 0)
+
+### std.policy (0 APIs, effects: pure)
+
+
+### std.prop (13 APIs, effects: mem, io, ffi)
+  - `pub fn prop_tape_new(seed: i64) -> i64 effects { mem }` — 3: override_idx 4: override_val 5: first_val · 6: first_lo 7: first_hi 8: init_seed
+  - `pub fn prop_tape_free(t: i64) -> i64 effects { mem }` — prop_tape_free 표준 API 함수
+  - `pub fn prop_tape_reset(t: i64, seed: i64) -> i64 effects { mem }` — prop_tape_reset 표준 API 함수
+  - `pub fn prop_tape_set_override(t: i64, idx: i64, val: i64) -> i64 effects { mem }` — prop_tape_set_override 표준 API 함수
+  - `pub fn prop_next_u64(t: i64) -> i64 effects { mem }` — prop_next_u64 표준 API 함수
+  - `pub fn prop_i64(t: i64, lo: i64, hi: i64) -> i64 effects { mem }` — [lo, hi] 범위의 결정론적 정수 생성 (첫 번째 추출값 자동 기록 -> 실패 시 이진 축소 지원!)
+  - `pub fn prop_u64(t: i64, max_val: i64) -> i64 effects { mem }` — prop_u64 표준 API 함수
+  - `pub fn prop_bool(t: i64) -> i64 effects { mem }` — prop_bool 표준 API 함수
+  - `pub fn prop_bytes(t: i64, out_buf: i64, min_len: i64, max_len: i64) -> i64 effects { mem }` — 결정론적 바이트 시퀀스 생성기: [min_len, max_len] 길이의 랜덤 바이트를 out_buf에 채우고 실제 길이 반환
+  - `pub fn prop_cegar_hint(near_pass: i64, min_fail: i64, has_pass: i64, out_buf: i64, cap: i64) -> i64 effects { mem }` — CEGAR 경계 쌍(near_pass, min_fail)으로부터 `requires` 후보 제약 문자열을 out_buf에 생성하고 길이 반환
+  - `pub fn prop_print_cegar_report(name: i64, seed: i64, raw_fail: i64, min_fail: i64, near_pass: i64, has_pass: i64) -> i64 effects { io, mem }` — prop_print_cegar_report 표준 API 함수
+  - `pub fn prop_check_i64(pred_fn: i64, seed: i64, cases_in: i64, lo: i64, hi: i64, out_res5: i64) -> i64 effects { mem, ffi }` — pred_fn: fn(x: i64) -> i64 (0=통과, 0이 아니면 실패) · out_res5 (40B): [0]=failed(0|1), [1]=raw_fail, [2]=min_fail, [3]=near_pass, [4]=has_pass
+  - `pub fn prop_run_tape_fn(prop_fn: i64, name: i64, seed_base: i64, cases_in: i64) -> i64 effects { io, mem, ffi }` — prop_run_tape_fn 표준 API 함수
+
+### std.provide (42 APIs, effects: mem, ffi, pure, fs_read, fs_write, io)
+  - `pub fn memfs_new() -> i64 effects { mem }` — 레이아웃 (40B = 5*8B): [0]=cap, [1]=cnt, [2]=paths_arr, [3]=datas_arr, [4]=lens_arr
+  - `pub fn memfs_free(fs: i64) -> i64 effects { mem }` — memfs_free 표준 API 함수
+  - `pub fn memfs_write(fs: i64, path: i64, buf: i64, len: i64) -> i64 effects { mem }` — memfs_write 표준 API 함수
+  - `pub fn memfs_write_cstr(fs: i64, path: i64, text: i64) -> i64 effects { mem }` — memfs_write_cstr 표준 API 함수
+  - `pub fn memfs_read(fs: i64, path: i64, out_buf: i64, max_len: i64) -> i64 effects { mem }` — memfs_read 표준 API 함수
+  - `pub fn memfs_exists(fs: i64, path: i64) -> i64 effects { mem }` — memfs_exists 표준 API 함수
+  - `pub fn memfs_delete(fs: i64, path: i64) -> i64 effects { mem }` — memfs_delete 표준 API 함수
+  - `pub fn memfs_count(fs: i64) -> i64 effects { mem }` — memfs_count 표준 API 함수
+  - `pub fn clock_mock_new(init_ms: i64) -> i64 effects { mem }` — 레이아웃 (16B = 2*8B): [0]=now_ms, [1]=auto_step_ms
+  - `pub fn clock_mock_free(clk: i64) -> i64 effects { mem }` — clock_mock_free 표준 API 함수
+  - `pub fn clock_mock_set(clk: i64, ms: i64) -> i64 effects { mem }` — clock_mock_set 표준 API 함수
+  - `pub fn clock_mock_advance(clk: i64, delta_ms: i64) -> i64 effects { mem }` — clock_mock_advance 표준 API 함수
+  - `pub fn clock_mock_set_auto_step(clk: i64, step_ms: i64) -> i64 effects { mem }` — clock_mock_set_auto_step 표준 API 함수
+  - `pub fn clock_mock_now(clk: i64) -> i64 effects { mem }` — clock_mock_now 표준 API 함수
+  - `pub fn loopback_new() -> i64 effects { mem }` — 레이아웃 (32B = 4*8B): [0]=cap, [1]=cnt, [2]=paths_arr, [3]=handlers_arr · 핸들러 시그니처: fn(path: i64, out_buf: i64, out_cap: i64) -> i64 (응답 바이트 수, <0이면 오류)
+  - `pub fn loopback_free(lb: i64) -> i64 effects { mem }` — loopback_free 표준 API 함수
+  - `pub fn loopback_register(lb: i64, path: i64, handler_fn: i64) -> i64 effects { mem }` — loopback_register 표준 API 함수
+  - `pub fn loopback_register_method(lb: i64, method: i64, path: i64, handler_fn: i64) -> i64 effects { mem }` — loopback_register_method 표준 API 함수
+  - `pub fn loopback_call(lb: i64, path: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }` — loopback_call 표준 API 함수
+  - `pub fn prov_live() -> i64 effects { pure }` — 5: fs_calls 6: clock_calls 7: http_calls · 8..11: custom_slot[0..3]
+  - `pub fn prov_new() -> i64 effects { mem }` — prov_new 표준 API 함수
+  - `pub fn prov_derive(parent: i64) -> i64 effects { mem }` — 부모 Provider의 핸들러를 상속(비소유)하여 특정 서비스만 오버라이드하는 중첩 컨텍스트 생성
+  - `pub fn prov_set_memfs(p: i64, fs: i64, owned: i64) -> i64 effects { mem }` — prov_set_memfs 표준 API 함수
+  - `pub fn prov_set_clock(p: i64, clk: i64, owned: i64) -> i64 effects { mem }` — prov_set_clock 표준 API 함수
+  - `pub fn prov_set_http(p: i64, lb: i64, owned: i64) -> i64 effects { mem }` — prov_set_http 표준 API 함수
+  - `pub fn prov_set_custom(p: i64, slot: i64, handler: i64) -> i64 effects { mem }` — prov_set_custom 표준 API 함수
+  - `pub fn prov_get_memfs(p: i64) -> i64 effects { mem }` — prov_get_memfs 표준 API 함수
+  - `pub fn prov_get_clock(p: i64) -> i64 effects { mem }` — prov_get_clock 표준 API 함수
+  - `pub fn prov_get_http(p: i64) -> i64 effects { mem }` — prov_get_http 표준 API 함수
+  - `pub fn prov_get_custom(p: i64, slot: i64) -> i64 effects { mem }` — prov_get_custom 표준 API 함수
+  - `pub fn prov_drop(p: i64) -> i64 effects { mem }` — prov_drop 표준 API 함수
+  - `pub fn prov_set_strict_sandbox(p: i64, on: i64) -> i64 effects { mem }` — prov_set_strict_sandbox 표준 API 함수
+  - `pub fn svc_fs_read(p: i64, path: i64, out_buf: i64, max_len: i64) -> i64 effects { fs_read, mem }` — svc_fs_read 표준 API 함수
+  - `pub fn svc_fs_write(p: i64, path: i64, buf: i64, len: i64) -> i64 effects { fs_write, mem }` — svc_fs_write 표준 API 함수
+  - `pub fn svc_fs_exists(p: i64, path: i64) -> i64 effects { fs_read, mem }` — svc_fs_exists 표준 API 함수
+  - `pub fn svc_time_ms(p: i64) -> i64 effects { io, mem }` — svc_time_ms 표준 API 함수
+  - `pub fn prov_set_http_live_hook(p: i64, live_fn: i64) -> i64 effects { mem }` — Live HTTP 폴백 훅 주입 (Custom 슬롯 3에 fn(path, out_buf, out_cap)->i64 등록, 순환 의존 0)
+  - `pub fn svc_http_get(p: i64, path: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }` — svc_http_get 표준 API 함수
+  - `pub fn svc_http_post(p: i64, path: i64, body: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem, ffi }` — POST 요청 루프백 (핸들러 시그니처: fn(body: i64, out_buf: i64, out_cap: i64) -> i64)
+  - `pub fn prov_stats_fs_calls(p: i64) -> i64 effects { mem }` — prov_stats_fs_calls 표준 API 함수
+  - `pub fn prov_stats_clock_calls(p: i64) -> i64 effects { mem }` — prov_stats_clock_calls 표준 API 함수
+  - `pub fn prov_stats_http_calls(p: i64) -> i64 effects { mem }` — prov_stats_http_calls 표준 API 함수
+
+### std.rand (7 APIs, effects: ffi, fs_read, io, mem)
+  - `pub fn rng_new(seed: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn rng_next(r: i64) -> i64 effects { mem }` — 크로스플랫폼 경로·환경변수·난수·UTF-8 표준 유틸리티
+  - `pub fn rng_range(r: i64, lo: i64, hi_excl: i64) -> i64 effects { mem }` — 기각 샘플링(Rejection Sampling) 기반 무편향 범위 난수 [lo, hi_excl)
+  - `pub fn rng_csprng_try(out_box: i64) -> i64 effects { fs_read, ffi, mem }` — OS CSPRNG(`BCryptGenRandom` / `getrandom` / `arc4random_buf`)에서 지정 바이트 안전 채우기
+  - `pub fn rng_os_u64_strict(out_box: i64) -> i64 effects { fs_read, ffi, mem }` — Fail-Closed OS CSPRNG 64비트 난수 생성(엔트로피 실패 시 결정론 폴백 금지, 0 반환)
+  - `pub fn rng_os_u64() -> i64 effects { io, fs_read, ffi, mem }` — OS CSPRNG 64비트 엔트로피 (Windows bcrypt.dll BCryptGenRandom, 폴백 시 SplitMix64)
+  - `pub fn rng_free(r: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.regex (7 APIs, effects: mem)
+  - `pub fn regex_compile(pat: i64) -> i64 effects { mem }` — 정규 표현식 패턴 문자열을 Thompson NFA 바이트코드 프로그램으로 컴파일 (실패 시 0)
+  - `pub fn regex_free(re: i64) -> i64 effects { mem }` — 컴파일된 정규 표현식 핸들 메모리 해제
+  - `pub fn regex_is_match(re: i64, text: i64) -> i64 effects { mem }` — 대상 문자열에 매칭이 존재하면 1, 아니면 0 반환 (O(n·m) 보장)
+  - `pub fn regex_find(re: i64, text: i64, out_start: i64, out_end: i64) -> i64 effects { mem }` — 첫 번째 매칭의 시작·끝 바이트 오프셋을 기록 (매칭 시 1 반환)
+  - `pub fn regex_captures(re: i64, text: i64, caps_out: i64, max_slots: i64) -> i64 effects { mem }` — 전체 매칭(그룹 0) 및 괄호 캡처 그룹(1..N)의 [start, end] 오프셋 쌍 추출
+  - `pub fn regex_replace_all(re: i64, text: i64, repl: i64, out_buf: i64, max_len: i64) -> i64 effects { mem }` — 겹치지 않는 모든 매칭을 치환 문자열로 교체해 출력 버퍼에 기록 (기록 바이트 수 반환)
+  - `pub fn regex_match_quick(pat: i64, text: i64) -> i64 effects { mem }` — 일회성 컴파일·매칭·자동 해제 원샷 헬퍼 (0-Leak)
+
+### std.result (9 APIs, effects: mem)
+  - `pub fn res_ok(v: i64) -> i64 effects { mem }` — 태그드 Option/Result 값 생성·검사·언래핑 헬퍼
+  - `pub fn res_err(code: i64) -> i64 effects { mem }` — 태그드 Option/Result 값 생성·검사·언래핑 헬퍼
+  - `pub fn res_is_ok(r: i64) -> i64 effects { mem }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn res_is_err(r: i64) -> i64 effects { mem }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn res_unwrap(r: i64) -> i64 effects { mem }` — 태그드 Option/Result 값 생성·검사·언래핑 헬퍼
+  - `pub fn res_unwrap_or(r: i64, def: i64) -> i64 effects { mem }` — 태그드 Option/Result 값 생성·검사·언래핑 헬퍼
+  - `pub fn res_err_code(r: i64) -> i64 effects { mem }` — 태그드 Option/Result 값 생성·검사·언래핑 헬퍼
+  - `pub fn res_unwrap_err(r: i64) -> i64 effects { mem }` — 태그드 Option/Result 값 생성·검사·언래핑 헬퍼
+  - `pub fn res_free(r: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.ring (8 APIs, effects: mem, ffi)
+  - `pub fn ring_new(min_cap: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ring_cap(r: i64) -> i64 effects { mem }` — 현재 할당된 최대 수용 용량 반환
+  - `pub fn ring_len(r: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn ring_help_count(r: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn ring_try_push(r: i64, val: i64) -> i64 effects { mem }` — Lock-Free MPMC Push: 성공 시 1, 링 포화 시 0 반환 (비블로킹, 할당 0회)
+  - `pub fn ring_try_pop(r: i64, out_val: i64) -> i64 effects { mem }` — Lock-Free MPMC Pop: 성공 시 out_val[0] 기록 후 1, 링이 비어 있으면 0 반환
+  - `pub fn ring_push_or_help(r: i64, val: i64, work_fn: i64) -> i64 effects { mem, ffi }` — 비재귀(Iterative) "Join the Party" 배압 처리: · 링이 가득 차면 생산자가 직접 1개 항목을 pop하여 `work_fn(item)`을 실행(스택 O(1))한 뒤 재삽입
+  - `pub fn ring_free(r: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.sanitize (2 APIs, effects: pure)
+  - `pub fn bounded_score(raw: Tainted<i32>) -> Result<i32, Str> ensures { result >= 0 && result <= 100 } effects { pure }` — 
+  - `pub fn positive_id(raw: Tainted<i32>) -> Result<i32, Str> ensures { result >= 1 && result <= 1000000 } effects { pure }` — 
+
+### std.simd (16 APIs, effects: mem, pure)
+  - `pub fn f32_buf_new(len: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn f32_buf_set(buf: i64, idx: i64, v_f64: f64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn f32_buf_get(buf: i64, idx: i64) -> f64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn f32_buf_fill(buf: i64, len: i64, v_f64: f64) -> i64 effects { mem }` — 
+  - `pub fn simd_vec_add(dst: i64, a: i64, b: i64, len: i64) -> i64 effects { mem }` — 8-lane AVX2 -> 4-lane SSE -> 스칼라 꼬리 벡터 덧셈 (dst[i] = a[i] + b[i])
+  - `pub fn simd_vec_mul(dst: i64, a: i64, b: i64, len: i64) -> i64 effects { mem }` — 8-lane AVX2 -> 4-lane SSE -> 스칼라 꼬리 벡터 곱셈 (dst[i] = a[i] * b[i])
+  - `pub fn simd_fir_dot(a: i64, b: i64, len: i64) -> f64 effects { mem }` — AVX2 FMA 내적 (FIR 컨볼루션 핵심)
+  - `pub fn simd_apply_gain(dst: i64, src: i64, gain_f64: f64, len: i64) -> i64 effects { mem }` — AVX2 브로드캐스트 게인 적용 (dst[i] = src[i] * gain)
+  - `pub fn simd_mix_add(acc: i64, src: i64, gain_f64: f64, len: i64) -> i64 effects { mem }` — AVX2 FMA 버퍼 누적 믹싱 (acc[i] += src[i] * gain)
+  - `pub fn cpu_has_avx() -> i64 effects { pure }` — 런타임 CPUID 기능 조회 (bit0=SSE2, bit1=AVX, bit2=FMA3, bit3=AVX2)
+  - `pub fn cpu_has_fma3() -> i64 effects { pure }` — 
+  - `pub fn cpu_has_avx2() -> i64 effects { pure }` — 
+  - `pub fn simd_q16_dot(a: i64, b: i64, len: i64) -> i64 effects { mem }` — Q16.16 정확 내적: sar(sum(a[i] * b[i]), 16) (AVX2 vpmuldq 4-lane + i32 가드 + 스칼라 폴백)
+  - `pub fn simd_q16_axpy(dst: i64, src: i64, scale_q16: i64, len: i64) -> i64 effects { mem }` — Q16.16 벡터 스케일 누적: dst[i] += sar(src[i] * scale_q16, 16)
+  - `pub fn simd_i64_vec_add(dst: i64, src: i64, len: i64) -> i64 effects { mem }` — 64비트 정수 벡터 누적: dst[i] += src[i] (희소 이벤트 드리븐 스파이크 전파 핵심)
+  - `pub fn simd_i8_dot_vec(a: i64, b: i64, len: i64) -> i64 effects { mem }` — 8비트 부호 정수 벡터 내적: sum(sext64(a[i]) * sext64(b[i])) (AVX2 16-lane vpmovsxbw+vpmaddwd / SSE2·ARM64·WASM·VM 비트 일치)
+
+### std.slice (10 APIs, effects: mem)
+  - `pub fn slice_new(ptr: i64, len: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn slice_len(s: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn slice_ptr(s: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn slice_get(s: i64, idx: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn slice_set(s: i64, idx: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn slice_sub(s: i64, lo: i64, hi: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn slice_free(s: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn tup2(a: i64, b: i64) -> i64 effects { mem }` — 1급 튜플 생성자 (`t.0`, `t.1`, `t.2` 구문과 직결!)
+  - `pub fn tup3(a: i64, b: i64, c: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn tup_free(t: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.snn (32 APIs, effects: pure, mem, fs_write, fs_read)
+  - `pub fn snn_q16_clamp(v: i64, lo: i64, hi: i64) -> i64 effects { pure }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn snn_sar(v: i64, k: i64) -> i64 effects { pure }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn snn_q16_mul(a: i64, b: i64) -> i64 effects { pure }` — 부호 안전 1-사이클 산술 우시프트(sar 16): x86 분기·idiv 완전 제거
+  - `pub fn snn_put_i64(buf: i64, pos: i64, v: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn snn_get_i64(buf: i64, pos: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_fnv64(buf: i64, start: i64, len: i64) -> i64 effects { mem }` — 표준 64비트 FNV-1a 체크섬 (구 SNS2 호환용 32비트 상수 버전 별도 유지)
+  - `pub fn snn_new(n_in: i64, n_hid: i64, n_out: i64, seed: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn snn_set_config(net: i64, leak_q16: i64, theta_q16: i64, refract_ticks: i64, adapt_inc_q16: i64) -> i64 effects { mem }` — 런타임 신경 파라미터 설정 (leak, theta, refract_ticks, adapt_inc)
+  - `pub fn snn_init_balanced(net: i64, seed: i64) -> i64 effects { mem }` — 균형 초기화 (Zero-Mean Xavier 근사: W1/W2 대칭 분포 + 다양한 은닉 바이어스 b1 -> XOR·다중분류 고속 수렴)
+  - `pub fn snn_set_dynamics(net: i64, soft_reset: i64, wta_inhib_q16: i64) -> i64 effects { mem }` — 고급 역학 설정: Soft-Reset(1=잔여전위 보존) + 출력층 측면 억제 WTA 강도(Q16)
+  - `pub fn snn_reset_state(net: i64) -> i64 effects { mem }` — 막전위·불응기·적응 임계치·시간 흔적·적격성 흔적(e1, e2)·대리 도함수 완전 초기화 (가중치/바이어스 유지)
+  - `pub fn snn_set_input(net: i64, idx: i64, q16_val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn snn_get_out(net: i64, idx: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_get_out_score(net: i64, idx: i64) -> i64 effects { mem }` — 스파이크 수 + 잔여 막전위 기반 연속 신뢰도 점수 (동점 해소용)
+  - `pub fn snn_predict_class(net: i64) -> i64 effects { mem }` — Argmax 출력 클래스 예측 (0..n_out-1)
+  - `pub fn snn_get_v_hid(net: i64, h: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_get_th_hid(net: i64, h: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_get_w1(net: i64, i: i64, h: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_get_w2(net: i64, h: i64, o: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_get_b1(net: i64, h: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_get_b2(net: i64, o: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_encode_rate(val_q16: i64, lo_q16: i64, hi_q16: i64) -> i64 effects { pure }` — 1) Rate Coding: 연속값 val_q16 in [lo_q16, hi_q16] -> [0, 65536] 발화율 전류
+  - `pub fn snn_encode_delta(cur_q16: i64, prev_q16: i64, thresh_q16: i64, out_on_off: i64) -> i64 effects { mem }` — 2) Delta Modulation (ON/OFF 뉴로모픽 변화량 스파이크 인코더): · out_on_off[0]=ON 스파이크(상승 변화), out_on_off[1]=OFF 스파이크(하강 변화)
+  - `pub fn snn_encode_population(val_q16: i64, n_neurons: i64, out_buf: i64) -> i64 effects { mem }` — 3) Population Coding: 정규화된 스칼라 val_q16(0..65536) -> n_neurons 개 중첩 삼각 수용장 인코딩
+  - `pub fn snn_step_stream(net: i64, ticks: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn snn_step(net: i64, ticks: i64) -> i64 effects { mem }` — 단발 T 틱 시뮬레이션 (호출 시 막전위 + e1/e2 완전 초기화 후 실행)
+  - `pub fn snn_train_supervised(net: i64, target_class: i64, ticks: i64, lr_q16: i64) -> i64 effects { mem }` — 반환: 1이면 현재 예측 정답, 0이면 오답 (가중치 W1/W2 및 바이어스 b1/b2 즉시 갱신)
+  - `pub fn snn_reward_stdp(net: i64, reward_q16: i64, lr_q16: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn snn_reward_stdp_target(net: i64, target_class: i64, lr_q16: i64) -> i64 effects { mem }` — 출력 뉴런별 차등 보상 STDP: 정답 출력 뉴런만 강화(+), 오답 발화 출력 뉴런만 억제(-)
+  - `pub fn snn_save(net: i64, path: i64) -> i64 effects { fs_write, mem }` — 상태/모델을 바이너리 포맷으로 직렬화 저장
+  - `pub fn snn_load(path: i64) -> i64 effects { fs_read, mem }` — 파일/버퍼에서 무결성 검증 후 모델/데이터 로드 (실패 시 0)
+  - `pub fn snn_free(net: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.snn_deep (35 APIs, effects: pure, mem, fs_write, fs_read)
+  - `pub fn dsnn_clamp(v: i64, lo: i64, hi: i64) -> i64 effects { pure }` — 
+  - `pub fn dsnn_q16_mul(a: i64, b: i64) -> i64 effects { pure }` — 
+  - `pub fn dsnn_fnv64(buf: i64, start: i64, len: i64) -> i64 effects { mem }` — 
+  - `pub fn dsnn_free(net: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn dsnn_estimate_ram_bytes(net: i64) -> i64 effects { mem }` — 네트워크 현재 상주 힙 메모리(바이트) 실측 산출 (Q16 학습형 vs INT8 추론 전용 비교용)
+  - `pub fn dsnn_init_he(net: i64, seed: i64) -> i64 effects { mem }` — He-Q16 영평균 균형 초기화 (깊은 층에서도 15~30% 적정 발화율 확보)
+  - `pub fn dsnn_new(dims_ptr: i64, n_layers: i64, seed: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn dsnn_set_layer_cfg(net: i64, layer: i64, leak_q16: i64, theta_q16: i64, refract: i64, adapt_beta: i64, adapt_rho: i64, soft_reset: i64, wta_inhib: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn dsnn_set_layer_frozen(net: i64, layer: i64, frozen: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn dsnn_set_homeostasis(net: i64, lo_q16: i64, hi_q16: i64, lr_q16: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn dsnn_add_skip(net: i64, from_layer: i64, to_layer: i64, scale_q16: i64) -> i64 effects { mem }` — 잔차 Skip Connection 추가: from_layer -> to_layer (동일 차원이면 무행렬 항등 스킵, 다르면 고정 Q16 투영)
+  - `pub fn dsnn_enable_recurrent(net: i64, layer: i64, seed: i64, rec_scale_q16: i64) -> i64 effects { mem }` — Phase 2: 은닉층에 순환 연결 W_rec 활성화 (대각 성분 0 고정 + 스펙트럼 반경 제어)
+  - `pub fn dsnn_enable_online_eprop(net: i64) -> i64 effects { mem }` — Phase 2: O(1) 메모리 온라인 ALIF e-prop 적격성 흔적 버퍼 지연 할당
+  - `pub fn dsnn_reset_state(net: i64) -> i64 effects { mem }` — 
+  - `pub fn dsnn_set_input(net: i64, idx: i64, q16_val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn dsnn_set_input_buf(net: i64, src: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn dsnn_get_out(net: i64, o: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn dsnn_get_out_score(net: i64, o: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn dsnn_predict_class(net: i64) -> i64 effects { mem }` — 
+  - `pub fn dsnn_get_sparsity_q16(net: i64) -> i64 effects { mem }` — 직전 추론의 스파이크 희소도 (Q16: 65536 = 100% 희소/무발화, 0 = 100% 밀집 발화)
+  - `pub fn dsnn_step_stream(net: i64, ticks: i64, record_surr: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn dsnn_step_infer(net: i64, ticks: i64) -> i64 effects { mem }` — 고속 추론 API (상태 리셋 후 record_surr=0 실행)
+  - `pub fn dsnn_step_infer_early_exit(net: i64, max_ticks: i64, min_ticks: i64, margin_q16: i64, out_ticks_ptr: i64) -> i64 effects { mem }` — 동적 조기 종료 추론 (Early-Exit Confidence Gate): min_ticks 이후 1위-2위 점수 격차 >= margin_q16 시 즉시 중단!
+  - `pub fn dsnn_infer_batch(net: i64, in_batch: i64, out_preds: i64, batch_n: i64, ticks: i64) -> i64 effects { mem }` — 미니배치 추론: in_batch[b * n_in..] -> out_preds[b]
+  - `pub fn dsnn_zero_grad(net: i64) -> i64 effects { mem }` — 
+  - `pub fn dsnn_train_supervised(net: i64, target_class: i64, ticks: i64, lr_q16: i64) -> i64 effects { mem }` — 
+  - `pub fn dsnn_accum_grad(net: i64, target_class: i64, ticks: i64) -> i64 effects { mem }` — 
+  - `pub fn dsnn_step_opt(net: i64, lr_q16: i64, momentum_q16: i64, wd_q16: i64) -> i64 effects { mem }` — 미니배치 모멘텀 + L2 Weight Decay 옵티마이저 스텝
+  - `pub fn dsnn_step_online(net: i64, in_ptr: i64, target_class: i64, lr_q16: i64) -> i64 effects { mem }` — - 매 프레임(틱)마다 입력을 주입하고 RSNN+ALIF 상태를 1틱 전진시키며 적격성 흔적(e_in, eps_a_in, e_rec, eps_a_rec)을 O(1) 메모리로 갱신! · - target_class < 0 이면 추론/기억 유지 단계(가중치 불변), target_class >= 0 이면 즉시 시간축 지연 신용 할당 수행! · - 반환: 현재 틱의 출력층 argmax 예측 클래스
+  - `pub fn dsnn_save(net: i64, path: i64) -> i64 effects { fs_write, mem }` — 전체 Q16.16 심층·순환 모델 저장 ("SNS4")
+  - `pub fn dsnn_load(path: i64) -> i64 effects { fs_read, mem }` — 파일/버퍼에서 무결성 검증 후 모델/데이터 로드 (실패 시 0)
+  - `pub fn dsnn_load_quant_i8_infer(path: i64) -> i64 effects { fs_read, mem }` — 추론 전용 초경량 INT8 로더 ("SNQ4" -> 시냅스당 1B, 학습 버퍼 0B -> RAM ~25배 절감 + L1 AVX2 simd_i8_dot!)
+  - `pub fn dsnn_save_quant_i8_sparse(net: i64, path: i64, prune_abs: i64) -> i64 effects { fs_write, mem }` — 희소 프루닝 INT8 저장 포맷 ("SNQS"): |q| <= prune_abs 가중치를 제거해 초압축 배포!
+  - `pub fn dsnn_save_quant_i8(net: i64, path: i64) -> i64 effects { fs_write, mem }` — 초경량 INT8 대칭 양자화 배포 포맷 ("SNS4Q"): 가중치 8B -> 1B (~8배 파일 축소!)
+  - `pub fn dsnn_load_quant_i8(path: i64) -> i64 effects { fs_read, mem }` — INT8 양자화 모델("SNQ4") 로드 -> 역양자화 가중치 + INT8 버퍼 동시 적재 (AVX2 초고속 추론 가능!)
+
+### std.snn_dsp (17 APIs, effects: pure, mem)
+  - `pub fn snn_dsp_log_compress(x_q16: i64) -> i64 effects { pure }` — Q16 빠른 조각선형 로그 근사 압축: [0, 65536+] -> [0, 65536] (약신호/강신호 동적 범위 확장)
+  - `pub fn snn_dsp_f32_to_q16(pcm_f32: i64, out_q16: i64, n_samples: i64) -> i64 effects { mem }` — f32 PCM 버퍼 -> Q16.16 정수 버퍼 변환 (외부 오디오 인터페이스 연결용, 무할당)
+  - `pub fn snn_dsp_fe_free(fe: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn snn_dsp_fe_reset(fe: i64) -> i64 effects { mem }` — 할당 메모리를 유지한 채 내부 상태·커서를 초기 위치로 재설정
+  - `pub fn snn_dsp_fe_new(sample_rate: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn snn_dsp_fe_process(fe: i64, pcm_q16: i64, n_samples: i64, out_feat16: i64) -> i64 effects { mem }` — 무할당 오디오 블록 특징 추출 -> out_feat16[0..15] (Q16.16 스파이크 전류 [0, 65536])
+  - `pub fn snn_dsp_detector_free(det: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn snn_dsp_detector_new(sample_rate: i64, n_classes: i64, seed: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn snn_dsp_detector_reset(det: i64) -> i64 effects { mem }` — 할당 메모리를 유지한 채 내부 상태·커서를 초기 위치로 재설정
+  - `pub fn snn_dsp_detector_train_block(det: i64, pcm_q16: i64, n_samples: i64, target_class: i64, lr_q16: i64) -> i64 effects { mem }` — 오디오 블록 지도 학습 (128-샘플 블록 -> 16채널 추출 -> RSNN 지도 갱신)
+  - `pub fn snn_dsp_detector_step(det: i64, pcm_q16: i64, n_samples: i64) -> i64 effects { mem }` — 실시간 무할당 추론 스텝 (48kHz / 128-샘플 콜백 직접 호출 가능!)
+  - `pub fn snn_dsp_process_gate_inplace(det: i64, pcm_q16: i64, n_samples: i64, noise_class: i64) -> i64 effects { mem }` — 실시간 RSNN 스마트 노이즈 게이트 (클릭 없는 부드러운 어택/릴리즈 게인 램핑, 무할당)
+  - `pub fn snn_dsp_get_band_q16(det: i64, band: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_dsp_get_onset_q16(det: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_dsp_get_env_q16(det: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_dsp_get_gate_gain_q16(det: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn snn_dsp_get_sparsity_q16(det: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+
+### std.snn_jev (48 APIs, effects: pure, mem, fs_read, fs_write)
+  - `pub fn jev_kind_noul() -> i64 effects { pure }` — 상수 값 0 반환
+  - `pub fn jev_kind_choice() -> i64 effects { pure }` — 상수 값 1 반환
+  - `pub fn jev_kind_score() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn jev_status_local() -> i64 effects { pure }` — 상수 값 0 반환
+  - `pub fn jev_status_escalate() -> i64 effects { pure }` — 상수 값 1 반환
+  - `pub fn jev_clamp(v: i64, lo: i64, hi: i64) -> i64 effects { pure }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_q16_mul(a: i64, b: i64) -> i64 effects { pure }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_sigmoid_q16(x_q16: i64) -> i64 effects { pure }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_exp_neg_q16(x_q16: i64) -> i64 effects { pure }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_isqrt_u64(n: i64) -> i64 effects { pure }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_softmax_q16(pots_q16: i64, n: i64, temp_q16: i64, out_probs: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_ordinal_probs_q16(scalar_q16: i64, slope_q16: i64, cuts_q16: i64, n_cuts: i64, out_probs: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_fnv64(buf: i64, start: i64, len: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_fnv1a20(buf: i64, start: i64, len: i64, dim: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_ct_eq_32(a32: i64, b32: i64) -> i64 effects { mem }` — 상수시간 32바이트 비교 (공개키 피닝 검증용, 타이밍 부채널 방지)
+  - `pub fn jev_ed25519_verify(sig64: i64, msg: i64, mlen: i64, pk32: i64) -> i64 effects { mem }` — 순수.sn 0-리터럴 RFC 8032 Ed25519 서명 검증 (유효=1, 위조/비정규/소위수=0)
+  - `pub fn jev_state_new() -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn jev_state_free(st: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn jev_state_set_i64(st: i64, key_cstr: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn jev_state_set_q16(st: i64, key_cstr: i64, val_q16: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn jev_state_set_bool(st: i64, key_cstr: i64, val_bool: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn jev_state_set_str(st: i64, key_cstr: i64, val_cstr: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn jev_free(model: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn jev_estimate_ram_bytes(model: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_load_bytes_pinned(buf: i64, len: i64, require_signed: i64, pk32: i64) -> i64 effects { mem }` — 공개키 피닝 + RFC 8032 Ed25519 Fail-Closed 검증 로더 · - require_signed != 0 또는 pk32 != 0 이면 서명 없는 바이너리 즉시 거부 · - HAS_ED25519_SIG(bit 7=128) 플래그 설정 시 항상 실제 암호학적 Ed25519 검증 실행
+  - `pub fn jev_load_bytes(buf: i64, len: i64) -> i64 effects { mem }` — 파일/버퍼에서 무결성 검증 후 모델/데이터 로드 (실패 시 0)
+  - `pub fn jev_load_file_pinned(path: i64, require_signed: i64, pk32: i64) -> i64 effects { fs_read, mem }` — 파일/버퍼에서 무결성 검증 후 모델/데이터 로드 (실패 시 0)
+  - `pub fn jev_load_file(path: i64) -> i64 effects { fs_read, mem }` — 파일/버퍼에서 무결성 검증 후 모델/데이터 로드 (실패 시 0)
+  - `pub fn jev_alloc(sz: i64) -> i64 effects { mem }` — 지정 크기 슬롯/메모리 할당 후 포인터/핸들 반환 (실패 시 0)
+  - `pub fn jev_free_buf(ptr: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_model_version(model: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_model_flags(model: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_unit_count(model: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn jev_unit_kind(model: i64, unit_idx: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_find_unit(model: i64, id_cstr: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_eval_neuron_spikes(model: i64, unit_idx: i64, neuron_idx: i64, spike_idxs: i64, spike_w_q16: i64, n_spikes: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn jev_eval_branches_q16(model: i64, nptr: i64, spike_idxs: i64, spike_w_q16: i64, n_spikes: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn jev_eval_dendritic_q16(model: i64, nptr: i64, input_proto_q: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn jev_eval_guard_bc(raw: i64, bc_off: i64, bc_len: i64, state: i64, stk: i64, arr_buf: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn jev_encode_text_spikes(text_cstr: i64, dim: i64, out_idxs: i64, out_w_q16: i64, max_spikes: i64) -> i64 effects { mem }` — 하위 호환 공개 인코더 (독립 호출용)
+  - `pub fn jev_eval_noul_ex(model: i64, unit_idx: i64, text_cstr: i64, state: i64, out_verdict: i64, out_status: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn jev_eval_noul_text(model: i64, unit_idx: i64, text_cstr: i64, out_verdict: i64, out_status: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn jev_eval_choice_ex(model: i64, unit_idx: i64, text_cstr: i64, state: i64, out_probs_q16: i64, out_status: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn jev_eval_choice_text(model: i64, unit_idx: i64, text_cstr: i64, out_probs_q16: i64, out_status: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn jev_eval_score_ex(model: i64, unit_idx: i64, text_cstr: i64, state: i64, out_probs_q16: i64, out_status: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn jev_eval_score_text(model: i64, unit_idx: i64, text_cstr: i64, out_probs_q16: i64, out_status: i64) -> i64 effects { mem }` — 결정론적 Q16.16/스파이크 추론 또는 1스텝 상태 갱신 수행
+  - `pub fn jev_apply_feedback(model: i64, unit_idx: i64, neuron_idx: i64, text_cstr: i64, direction: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn jev_save_raw_snjv(model: i64, path: i64) -> i64 effects { fs_write, mem }` — 상태/모델을 바이너리 포맷으로 직렬화 저장
+
+### std.snn_md (12 APIs, effects: pure, mem, fs_read, fs_write)
+  - `pub fn md_sec_ok() -> i64 effects { pure }` — 상수 값 0 반환
+  - `pub fn md_sec_err_unicode() -> i64 effects { pure }` — 상수 값 -10 반환
+  - `pub fn md_sec_err_injection() -> i64 effects { pure }` — 상수 값 -11 반환
+  - `pub fn md_sec_err_secret() -> i64 effects { pure }` — 상수 값 -12 반환
+  - `pub fn snn_md_security_gate(buf: i64, len: i64) -> i64 effects { mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn snn_md_compile_guard_expr(buf: i64, start: i64, len: i64, out: i64, cap: i64) -> i64 effects { mem }` — 입력을 바이트코드/바이너리 포맷으로 컴파일하고 출력 바이트 수 반환
+  - `pub fn snn_md_compile_bytes(md_buf: i64, md_len: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem }` — 입력을 바이트코드/바이너리 포맷으로 컴파일하고 출력 바이트 수 반환
+  - `pub fn snn_md_compile_vault_bufs(buf_ptrs: i64, buf_lens: i64, file_cnt: i64, out_buf: i64, out_cap: i64) -> i64 effects { mem }` — 멀티.md 볼트 메모리 버퍼 일괄 컴파일 -> 단일 다중 유닛 SNJV v2 바이너리 · Fail-Closed: 어느 1개 문서라도 보안 게이트를 위반하면 전체 컴파일 즉시 거부
+  - `pub fn snn_md_compile_file(in_md_path: i64, out_snjv_path: i64) -> i64 effects { fs_read, fs_write, mem }` — 입력을 바이트코드/바이너리 포맷으로 컴파일하고 출력 바이트 수 반환
+  - `pub fn snn_md_compile_vault_files(path_ptrs: i64, file_cnt: i64, out_snjv_path: i64) -> i64 effects { fs_read, fs_write, mem }` — 입력을 바이트코드/바이너리 포맷으로 컴파일하고 출력 바이트 수 반환
+  - `pub fn snn_md_export_deep_card(bin_path: i64, md_path: i64, acc_pct: i64) -> i64 effects { fs_read, fs_write, mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+  - `pub fn snn_md_verify_deep_card(md_path: i64, bin_path: i64) -> i64 effects { fs_read, mem }` — 결정론 Q16.16 SNN / MDW / SNJV 모델 학습·추론·상태 제어
+
+### std.snn_mx (25 APIs, effects: pure, mem)
+  - `pub fn mx_block_size() -> i64 effects { pure }` — - O(1) Zero-KV Memory: 시퀀스 길이 T가 무한히 증가해도 동적 할당 0회, 메모리 증가 0바이트 · - Top-1 Spiking MoE: 선택된 단 1명의 전문가만 활성화하고 나머지 전문가는 연산 완전 스킵
+  - `pub fn mx_state8_to_weight(idx: i64) -> i64 effects { pure }` — bank == 0 (inner): code2 0..3 -> [-3, -1, +1, +3] · bank == 1 (outer): code2 0..3 -> [-7, -5, +5, +7]
+  - `pub fn mx_weight_to_state8(w: i64) -> i64 effects { pure }` — mx_weight_to_state8 표준 API 함수
+  - `pub fn mx_code2_decode(code2: i64, bank: i64) -> i64 effects { pure }` — mx_code2_decode 표준 API 함수
+  - `pub fn mx_pack4_u8(c0: i64, c1: i64, c2: i64, c3: i64) -> i64 effects { pure }` — 4개 2-bit 코드를 1바이트에 초고밀도 패킹 (4 weights / byte)
+  - `pub fn mx_unpack4_u8(packed: i64, lane: i64) -> i64 effects { pure }` — mx_unpack4_u8 표준 API 함수
+  - `pub fn mx_block_pack(weights16: i64, shift_exp: i64, decay_shift: i64) -> i64 effects { mem }` — [48..55] : biased shift_exp (raw - 128 in [-8..+8]) · [56..63] : decay_shift (0..15)
+  - `pub fn mx_block_unpack_weight(blk: i64, lane: i64) -> i64 effects { pure }` — mx_block_unpack_weight 표준 API 함수
+  - `pub fn mx_block_shift_exp(blk: i64) -> i64 effects { pure }` — mx_block_shift_exp 표준 API 함수
+  - `pub fn mx_block_decay_shift(blk: i64) -> i64 effects { pure }` — mx_block_decay_shift 표준 API 함수
+  - `pub fn mx_shift_scale(val: i64, shift_exp: i64) -> i64 effects { pure }` — 부호 안전 산술 시프트 스케일링 (Zero-MAC: 곱셈기 0회!)
+  - `pub fn mx_block_dot_spikes(blk: i64, spike_mask16: i64) -> i64 effects { pure }` — Zero-MAC 스파이크 내적: 입력 스파이크 비트마스크에서 1인 뉴런만 시프트 가산
+  - `pub fn mx_alif_new(base_thresh: i64, decay_shift: i64, adapt_inc: i64, adapt_decay: i64) -> i64 effects { mem }` — [0]=v_arr(128B) [1]=a_arr(128B) [2]=base_thresh [3]=decay_shift · [4]=adapt_inc [5]=adapt_decay [6]=steps_done [7]=total_spikes
+  - `pub fn mx_alif_step_block(layer: i64, blk: i64, in_spike_mask16: i64) -> i64 effects { mem }` — mx_alif_step_block 표준 API 함수
+  - `pub fn mx_alif_steps(layer: i64) -> i64 effects { mem }` — mx_alif_steps 표준 API 함수
+  - `pub fn mx_alif_total_spikes(layer: i64) -> i64 effects { mem }` — mx_alif_total_spikes 표준 API 함수
+  - `pub fn mx_alif_mem_bytes(layer: i64) -> i64 effects { pure }` — mx_alif_mem_bytes 표준 API 함수
+  - `pub fn mx_alif_free(layer: i64) -> i64 effects { mem }` — mx_alif_free 표준 API 함수
+  - `pub fn mx_moe_new(n_experts: i64, base_thresh: i64, decay_shift: i64, adapt_inc: i64, adapt_decay: i64) -> i64 effects { mem }` — 레이아웃 (56B): [0]=n_exp, [1]=gate_blks(128B), [2]=exp_blks(128B), [3]=alif_layers(128B), · [4]=total_steps, [5]=skipped_experts, [6]=last_expert
+  - `pub fn mx_moe_set_expert(moe: i64, eid: i64, gate_blk: i64, expert_blk: i64) -> i64 effects { mem }` — mx_moe_set_expert 표준 API 함수
+  - `pub fn mx_moe_route_top1(moe: i64, in_spike_mask16: i64) -> i64 effects { mem }` — mx_moe_route_top1 표준 API 함수
+  - `pub fn mx_moe_step(moe: i64, in_spike_mask16: i64) -> i64 effects { mem }` — mx_moe_step 표준 API 함수
+  - `pub fn mx_moe_last_expert(moe: i64) -> i64 effects { mem }` — mx_moe_last_expert 표준 API 함수
+  - `pub fn mx_moe_skipped_experts(moe: i64) -> i64 effects { mem }` — mx_moe_skipped_experts 표준 API 함수
+  - `pub fn mx_moe_free(moe: i64) -> i64 effects { mem }` — mx_moe_free 표준 API 함수
+
+### std.snn_stream (13 APIs, effects: pure, mem, fs_write, fs_read)
+  - `pub fn stream_encode_rate(val: i64, min_v: i64, max_v: i64, window_bits: i64) -> i64 effects { pure }` — Rate Encoding: [min_v, max_v] 구간 값을 균일 분산된 window_bits(1..60) 스파이크 비트열로 변환
+  - `pub fn stream_encode_latency(val: i64, min_v: i64, max_v: i64, max_lat: i64) -> i64 effects { pure }` — Latency Encoding (Time-To-First-Spike): 큰 자극일수록 빠른 지연(0=즉시, max_lat=무발화/최대지연)
+  - `pub fn snn_stream_new(init_baseline: i64, init_dev: i64, warmup_samples: i64, sigma_mult: i64) -> i64 effects { mem }` — [4]=stdp_w_q8 [5]=drift_shift [6]=decay_shift [7]=warmup_left · [8]=samples_seen [9]=anomalies [10]=last_err_q8 [11]=sigma_mult
+  - `pub fn snn_stream_step(det: i64, sample: i64) -> i64 effects { mem }` — 1 샘플 실시간 스텝 (0 dynamic allocs, Zero-MAC 시프트 연산 중심): · 반환값: 0=정상(또는 워밍업/드리프트 적응), 1=이상 스파이크 발화!
+  - `pub fn snn_stream_baseline(det: i64) -> i64 effects { mem }` — snn_stream_baseline 표준 API 함수
+  - `pub fn snn_stream_anomalies(det: i64) -> i64 effects { mem }` — snn_stream_anomalies 표준 API 함수
+  - `pub fn snn_stream_samples(det: i64) -> i64 effects { mem }` — snn_stream_samples 표준 API 함수
+  - `pub fn snn_stream_stdp_weight(det: i64) -> i64 effects { mem }` — snn_stream_stdp_weight 표준 API 함수
+  - `pub fn snn_stream_free(det: i64) -> i64 effects { mem }` — snn_stream_free 표준 API 함수
+  - `pub fn causal_store_save(det: i64, path: i64) -> i64 effects { fs_write, mem }` — 감지기 전체 상태(기준선, 편차, ALIF 막전위, 적응 임계치, STDP 가중치, 통계)를 FNV-64 체크섬과 함께 저장
+  - `pub fn causal_store_load(path: i64) -> i64 effects { fs_read, mem }` — 저장된 인과 규칙 파일 검증 후 비트-정확 즉각 복원 (손상/변조 시 0 반환)
+  - `pub fn causal_store_export_text(det: i64, out_buf: i64, cap: i64) -> i64 effects { mem }` — 사람이 감사·리뷰 가능한 Markdown/텍스트 인과 규칙 카드 직렬화 (경계 안전)
+  - `pub fn causal_store_save_text(det: i64, path: i64) -> i64 effects { fs_write, mem }` — causal_store_save_text 표준 API 함수
+
+### std.sqlite (23 APIs, effects: ffi, mem)
+  - `pub fn sqlite_available() -> i64 effects { ffi, mem }` — 시스템에서 동적 SQLite3 라이브러리 로드 가능 여부 확인 (가용 시 1)
+  - `pub fn sqlite_open(path: str) -> i64 effects { ffi, mem }` — SQLite3 데이터베이스 파일 또는 `:memory:` 열기 (핸들 반환, 실패 시 0)
+  - `pub fn sqlite_close(db: i64) -> i64 effects { ffi, mem }` — 열린 SQLite3 데이터베이스 핸들 닫기
+  - `pub fn sqlite_exec(db: i64, sql: str) -> i64 effects { ffi, mem }` — 단일/다중 DDL·DML SQL 문 즉시 실행 (성공 시 0)
+  - `pub fn sqlite_tx_begin(db: i64) -> i64 effects { ffi, mem }` — 트랜잭션 시작 (`BEGIN IMMEDIATE`)
+  - `pub fn sqlite_tx_commit(db: i64) -> i64 effects { ffi, mem }` — 활성 트랜잭션 커밋 (`COMMIT`)
+  - `pub fn sqlite_tx_rollback(db: i64) -> i64 effects { ffi, mem }` — 활성 트랜잭션 롤백 (`ROLLBACK`)
+  - `pub fn sqlite_changes(db: i64) -> i64 effects { ffi, mem }` — 직전 INSERT/UPDATE/DELETE로 변경된 행 수 조회
+  - `pub fn sqlite_last_insert_rowid(db: i64) -> i64 effects { ffi, mem }` — 직전 INSERT로 생성된 ROWID 반환
+  - `pub fn sqlite_prepare(db: i64, sql: str) -> i64 effects { ffi, mem }` — 파라미터 바인딩용 Prepared Statement 컴파일 (`sqlite3_prepare_v2`)
+  - `pub fn sqlite_bind_i64(st: i64, idx: i64, val: i64) -> i64 effects { ffi, mem }` — 1-기반 파라미터 슬롯에 64비트 정수 안전 바인딩
+  - `pub fn sqlite_bind_null(st: i64, idx: i64) -> i64 effects { ffi, mem }` — 1-기반 파라미터 슬롯에 SQL NULL 바인딩
+  - `pub fn sqlite_bind_text(st: i64, idx: i64, txt: i64, nbytes: i64) -> i64 effects { ffi, mem }` — 1-기반 파라미터 슬롯에 UTF-8 텍스트 안전 바인딩 (`SQLITE_TRANSIENT` 복사)
+  - `pub fn sqlite_bind_f64(st: i64, idx: i64, val: f64) -> i64 effects { ffi, mem }` — 1-기반 파라미터 슬롯에 IEEE 754 `f64` 값 바인딩
+  - `pub fn sqlite_step(st: i64) -> i64 effects { ffi, mem }` — Statement 1행 전진 (`100`=SQLITE_ROW, `101`=SQLITE_DONE)
+  - `pub fn sqlite_reset(st: i64) -> i64 effects { ffi, mem }` — Prepared Statement 재실행을 위해 초기 상태로 리셋
+  - `pub fn sqlite_finalize(st: i64) -> i64 effects { ffi, mem }` — Prepared Statement 리소스 해제
+  - `pub fn sqlite_column_count(st: i64) -> i64 effects { ffi, mem }` — 결과 집합 컬럼 수 반환
+  - `pub fn sqlite_column_i64(st: i64, col: i64) -> i64 effects { ffi, mem }` — 0-기반 컬럼의 64비트 정수 값 읽기
+  - `pub fn sqlite_column_text(st: i64, col: i64) -> i64 effects { ffi, mem }` — 0-기반 컬럼의 UTF-8 C 문자열 포인터 반환
+  - `pub fn sqlite_column_f64(st: i64, col: i64) -> f64 effects { ffi, mem }` — 0-기반 컬럼의 `f64` 값 읽기
+  - `pub fn sqlite_stmt_bind_row(st: i64, col_types: i64, ncols: i64, row_buf: i64) -> i64 effects { ffi, mem }` — `#[derive(SqlRow)]` 컬럼 타입 스키마에 따라 구조체 버퍼 전체 필드를 일괄 바인딩
+  - `pub fn sqlite_stmt_read_row(st: i64, col_types: i64, ncols: i64, row_buf: i64) -> i64 effects { ffi, mem }` — 현재 결과 행의 컬럼들을 `#[derive(SqlRow)]` 스키마에 따라 구조체 버퍼로 역직렬화
+
+### std.str (15 APIs, effects: mem)
+  - `pub fn str_new(init_cap: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn str_len(s: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn str_push_byte(s: i64, b: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn str_get_byte(s: i64, idx: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn str_eq(a: i64, b: i64) -> i64 effects { mem }` — 두 대상의 동등성 비교 (같으면 1, 다르면 0)
+  - `pub fn str_concat(a: i64, b: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn str_slice(s: i64, start: i64, slen: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn str_find_byte(s: i64, b: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn str_free(s: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn str_as_cstr(s: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn str_push_cstr(s: i64, cstr: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn str_from_cstr(cstr: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn str_starts_with(s: i64, prefix_cstr: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn str_trim(s: i64) -> i64 effects { mem }` — 동적 문자열/해시맵/슬라이스/튜플 유틸리티 연산
+  - `pub fn str_parse_i64(s: i64, def: i64) -> i64 effects { mem }` — 입력 버퍼를 파싱해 내부 구조에 반영하고 상태/개수 반환
+
+### std.sync (26 APIs, effects: ffi, mem)
+  - `pub fn mutex_new(init_val: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn mutex_lock(m: i64) -> i64 effects { mem }` — 동기화 잠금 획득
+  - `pub fn mutex_unlock(m: i64) -> i64 effects { mem }` — 획득한 동기화 잠금 해제
+  - `pub fn mutex_get(m: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn mutex_set(m: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn mutex_free(m: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn rwlock_new(init_val: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn rwlock_read_lock(rw: i64) -> i64 effects { mem }` — 동기화 잠금 획득
+  - `pub fn rwlock_read_unlock(rw: i64) -> i64 effects { mem }` — 획득한 동기화 잠금 해제
+  - `pub fn rwlock_write_lock(rw: i64) -> i64 effects { mem }` — 동기화 잠금 획득
+  - `pub fn rwlock_write_unlock(rw: i64) -> i64 effects { mem }` — 획득한 동기화 잠금 해제
+  - `pub fn rwlock_get(rw: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn rwlock_set(rw: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn rwlock_free(rw: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn chan_new(min_cap: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn chan_send(ch: i64, val: i64) -> i64 effects { mem }` — 원자적 동기화·락프리 큐·OS 멀티스레드 제어 연산
+  - `pub fn chan_try_recv(ch: i64, out_ptr: i64) -> i64 effects { mem }` — 경계 안전 조회/추출: 성공 시 out 포인터에 기록 후 1 반환, 실패/비어 있으면 0
+  - `pub fn chan_len(ch: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn chan_free(ch: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn sync_yield() -> i64 effects { ffi, mem }` — 현재 OS 스레드 타임슬라이스를 양보(Win32 `SwitchToThread` / POSIX `sched_yield`)
+  - `pub fn sync_wait_on_addr(addr: i64, expected: i64, timeout_ms: i64) -> i64 effects { ffi, mem }` — 주소 값이 기대값과 같을 동안 커널 파킹 대기(Win32 `WaitOnAddress` + 크로스플랫폼 안전 폴백)
+  - `pub fn sync_wake_one(addr: i64) -> i64 effects { ffi, mem }` — `sync_wait_on_addr`로 대기 중인 스레드 1개를 깨움(Win32 `WakeByAddressSingle`)
+  - `pub fn mutex_lock_wait(m: i64) -> i64 effects { ffi, mem }` — 지수 백오프 스핀 후 OS 파킹(`sync_wait_on_addr`)으로 CPU 낭비를 억제하는 Mutex 잠금
+  - `pub fn mutex_unlock_wake(m: i64) -> i64 effects { ffi, mem }` — Mutex 잠금 해제 후 대기 스레드를 깨움(`sync_wake_one`)
+  - `pub fn sync_thread_id() -> i64 effects { ffi, mem }` — 현재 실행 스레드의 OS 스레드 ID 조회
+  - `pub fn sync_sleep_ms(ms: i64) -> i64 effects { ffi, mem }` — 지정 밀리초(ms) 동안 현재 스레드 절전 대기
+
+### std.thread (13 APIs, effects: pure, ffi, mem)
+  - `pub fn win_create_thread(attr: i64, stack_sz: i64, start_fn: i64, param: i64, flags: i32, tid_out: i64) -> i64 as "CreateThread"; pub fn win_wait_single(handle: i64, ms: i32) -> i32 as "WaitForSingleObject"; pub fn win_close_handle(handle: i64) -> i32 as "CloseHandle"; pub fn win_cs_init(cs_ptr: i64) -> i64 as "InitializeCriticalSection"; pub fn win_cs_enter(cs_ptr: i64) -> i64 as "EnterCriticalSection"; pub fn win_cs_leave(cs_ptr: i64) -> i64 as "LeaveCriticalSection"; pub fn win_cs_delete(cs_ptr: i64) -> i64 as "DeleteCriticalSection"; } #[cfg(all(target_os = "linux", target_env = "gnu"))] extern "C" from "libc.so.6"` — 
+  - `pub fn win_wait_single(handle: i64, ms: i32) -> i32 as "WaitForSingleObject"; pub fn win_close_handle(handle: i64) -> i32 as "CloseHandle"; pub fn win_cs_init(cs_ptr: i64) -> i64 as "InitializeCriticalSection"; pub fn win_cs_enter(cs_ptr: i64) -> i64 as "EnterCriticalSection"; pub fn win_cs_leave(cs_ptr: i64) -> i64 as "LeaveCriticalSection"; pub fn win_cs_delete(cs_ptr: i64) -> i64 as "DeleteCriticalSection"; } #[cfg(all(target_os = "linux", target_env = "gnu"))] extern "C" from "libc.so.6"` — 
+  - `pub fn win_close_handle(handle: i64) -> i32 as "CloseHandle"; pub fn win_cs_init(cs_ptr: i64) -> i64 as "InitializeCriticalSection"; pub fn win_cs_enter(cs_ptr: i64) -> i64 as "EnterCriticalSection"; pub fn win_cs_leave(cs_ptr: i64) -> i64 as "LeaveCriticalSection"; pub fn win_cs_delete(cs_ptr: i64) -> i64 as "DeleteCriticalSection"; } #[cfg(all(target_os = "linux", target_env = "gnu"))] extern "C" from "libc.so.6"` — 
+  - `pub fn win_cs_init(cs_ptr: i64) -> i64 as "InitializeCriticalSection"; pub fn win_cs_enter(cs_ptr: i64) -> i64 as "EnterCriticalSection"; pub fn win_cs_leave(cs_ptr: i64) -> i64 as "LeaveCriticalSection"; pub fn win_cs_delete(cs_ptr: i64) -> i64 as "DeleteCriticalSection"; } #[cfg(all(target_os = "linux", target_env = "gnu"))] extern "C" from "libc.so.6"` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn win_cs_enter(cs_ptr: i64) -> i64 as "EnterCriticalSection"; pub fn win_cs_leave(cs_ptr: i64) -> i64 as "LeaveCriticalSection"; pub fn win_cs_delete(cs_ptr: i64) -> i64 as "DeleteCriticalSection"; } #[cfg(all(target_os = "linux", target_env = "gnu"))] extern "C" from "libc.so.6"` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn win_cs_leave(cs_ptr: i64) -> i64 as "LeaveCriticalSection"; pub fn win_cs_delete(cs_ptr: i64) -> i64 as "DeleteCriticalSection"; } #[cfg(all(target_os = "linux", target_env = "gnu"))] extern "C" from "libc.so.6"` — 
+  - `pub fn win_cs_delete(cs_ptr: i64) -> i64 as "DeleteCriticalSection"; } #[cfg(all(target_os = "linux", target_env = "gnu"))] extern "C" from "libc.so.6"` — 
+  - `pub fn thread_spawn(entry_fn_ptr: i64, arg_ptr: i64) -> i64 effects { ffi, mem }` — 원자적 동기화·락프리 큐·OS 멀티스레드 제어 연산
+  - `pub fn thread_join(handle: i64) -> i64 effects { ffi }` — 원자적 동기화·락프리 큐·OS 멀티스레드 제어 연산
+  - `pub fn os_mutex_new() -> i64 effects { ffi, mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn os_mutex_lock(m: i64) -> i64 effects { ffi }` — 동기화 잠금 획득
+  - `pub fn os_mutex_unlock(m: i64) -> i64 effects { ffi }` — 획득한 동기화 잠금 해제
+  - `pub fn os_mutex_free(m: i64) -> i64 effects { ffi, mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.thread_posix (12 APIs, effects: ffi, mem)
+  - `pub fn posix_pthread_create(tid_out: i64, attr: i64, start_fn: i64, arg: i64) -> i32 as "pthread_create"; pub fn posix_pthread_join(tid: i64, retval_out: i64) -> i32 as "pthread_join"; pub fn posix_mutex_init(mtx: i64, attr: i64) -> i32 as "pthread_mutex_init"; pub fn posix_mutex_lock(mtx: i64) -> i32 as "pthread_mutex_lock"; pub fn posix_mutex_unlock(mtx: i64) -> i32 as "pthread_mutex_unlock"; pub fn posix_mutex_destroy(mtx: i64) -> i32 as "pthread_mutex_destroy"; } pub fn thread_posix_spawn(entry_fn_ptr: i64, arg_ptr: i64) -> i64 effects { ffi, mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn posix_pthread_join(tid: i64, retval_out: i64) -> i32 as "pthread_join"; pub fn posix_mutex_init(mtx: i64, attr: i64) -> i32 as "pthread_mutex_init"; pub fn posix_mutex_lock(mtx: i64) -> i32 as "pthread_mutex_lock"; pub fn posix_mutex_unlock(mtx: i64) -> i32 as "pthread_mutex_unlock"; pub fn posix_mutex_destroy(mtx: i64) -> i32 as "pthread_mutex_destroy"; } pub fn thread_posix_spawn(entry_fn_ptr: i64, arg_ptr: i64) -> i64 effects { ffi, mem }` — 
+  - `pub fn posix_mutex_init(mtx: i64, attr: i64) -> i32 as "pthread_mutex_init"; pub fn posix_mutex_lock(mtx: i64) -> i32 as "pthread_mutex_lock"; pub fn posix_mutex_unlock(mtx: i64) -> i32 as "pthread_mutex_unlock"; pub fn posix_mutex_destroy(mtx: i64) -> i32 as "pthread_mutex_destroy"; } pub fn thread_posix_spawn(entry_fn_ptr: i64, arg_ptr: i64) -> i64 effects { ffi, mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn posix_mutex_lock(mtx: i64) -> i32 as "pthread_mutex_lock"; pub fn posix_mutex_unlock(mtx: i64) -> i32 as "pthread_mutex_unlock"; pub fn posix_mutex_destroy(mtx: i64) -> i32 as "pthread_mutex_destroy"; } pub fn thread_posix_spawn(entry_fn_ptr: i64, arg_ptr: i64) -> i64 effects { ffi, mem }` — 동기화 잠금 획득
+  - `pub fn posix_mutex_unlock(mtx: i64) -> i32 as "pthread_mutex_unlock"; pub fn posix_mutex_destroy(mtx: i64) -> i32 as "pthread_mutex_destroy"; } pub fn thread_posix_spawn(entry_fn_ptr: i64, arg_ptr: i64) -> i64 effects { ffi, mem }` — 획득한 동기화 잠금 해제
+  - `pub fn posix_mutex_destroy(mtx: i64) -> i32 as "pthread_mutex_destroy"; } pub fn thread_posix_spawn(entry_fn_ptr: i64, arg_ptr: i64) -> i64 effects { ffi, mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn thread_posix_spawn(entry_fn_ptr: i64, arg_ptr: i64) -> i64 effects { ffi, mem }` — 원자적 동기화·락프리 큐·OS 멀티스레드 제어 연산
+  - `pub fn thread_posix_join(tid: i64) -> i64 effects { ffi }` — 원자적 동기화·락프리 큐·OS 멀티스레드 제어 연산
+  - `pub fn mutex_posix_new() -> i64 effects { ffi, mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn mutex_posix_lock(m: i64) -> i64 effects { ffi }` — 동기화 잠금 획득
+  - `pub fn mutex_posix_unlock(m: i64) -> i64 effects { ffi }` — 획득한 동기화 잠금 해제
+  - `pub fn mutex_posix_free(m: i64) -> i64 effects { ffi, mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.time (10 APIs, effects: pure, io, ffi, mem)
+  - `pub fn time_now_ns() -> i64 effects { io, ffi, mem }` — 단조 증가 고해상도 타이머(나노초) 조회
+  - `pub fn time_unix_ms() -> i64 effects { io, ffi, mem }` — 현재 UTC Unix Epoch 밀리초 타임스탬프 조회
+  - `pub fn time_unix_secs() -> i64 effects { io, ffi, mem }` — 현재 UTC Unix Epoch 초 타임스탬프 조회
+  - `pub fn time_sleep_ms(ms: i64) -> i64 effects { ffi }` — 현재 스레드를 지정 밀리초 동안 대기
+  - `pub fn time_days_from_civil(year_in: i64, month: i64, day: i64) -> i64 effects { pure }` — 그레고리력 (년, 월, 일)을 1970-01-01 기준 경과 일수로 순수 정수 변환
+  - `pub fn time_civil_from_days(z_in: i64, out_ymd: i64) -> i64 effects { mem }` — 1970-01-01 기준 경과 일수를 [year, month, day] 3슬롯 배열로 변환
+  - `pub fn time_from_unix_secs(unix_secs: i64, out_dt: i64) -> i64 effects { mem }` — Unix 초 타임스탬프를 UTC [year, month, day, hour, min, sec] 6슬롯 구조로 분해
+  - `pub fn time_to_unix_secs(year: i64, month: i64, day: i64, hour: i64, min: i64, sec: i64) -> i64 effects { pure }` — UTC 연·월·일·시·분·초를 Unix Epoch 초 타임스탬프로 변환
+  - `pub fn time_format_iso8601(unix_secs: i64, out_buf: i64, max_len: i64) -> i64 effects { mem }` — Unix 초 타임스탬프를 `YYYY-MM-DDTHH:MM:SSZ` 형식 ISO-8601 문자열로 포맷 (길이 20 반환)
+  - `pub fn time_parse_iso8601(s: i64, out_secs: i64) -> i64 effects { mem }` — ISO-8601 UTC 문자열(`YYYY-MM-DDTHH:MM:SSZ`)을 파싱해 Unix 초를 기록 (성공 시 1)
+
+### std.ui_css (10 APIs, effects: mem)
+  - `pub fn ui_style_reset(st: i64, theme: i64) -> i64 effects { mem }` — 할당 메모리를 유지한 채 내부 상태·커서를 초기 위치로 재설정
+  - `pub fn ui_css_parse_color(theme: i64, buf: i64, pos: i64, len: i64) -> i64 effects { mem }` — CSS 색상 값 해석: #hex / var(--tok) / transparent / rgb(...) / 시맨틱 토큰명 / white/10 알파 단축
+  - `pub fn ui_css_apply_decl(st: i64, theme: i64, prop_buf: i64, pp: i64, pl: i64, val_buf: i64, vp: i64, vl: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_css_apply_tw_token(st: i64, theme: i64, buf: i64, pos: i64, len: i64, is_hover: i64, is_active: i64, is_focus: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_css_apply_class_list(st: i64, theme: i64, buf: i64, pos: i64, len: i64, is_hover: i64, is_active: i64, is_focus: i64) -> i64 effects { mem }` — 공백 구분된 class="..." 전체 적용
+  - `pub fn ui_css_apply_inline_style(st: i64, theme: i64, buf: i64, pos: i64, len: i64) -> i64 effects { mem }` — 인라인 style="prop: val;..." 적용
+  - `pub fn ui_stylesheet_new() -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_stylesheet_free(ss: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_stylesheet_parse(ss: i64, theme: i64, css_buf: i64, css_len: i64) -> i64 effects { mem }` — 입력 버퍼를 파싱해 내부 구조에 반영하고 상태/개수 반환
+  - `pub fn ui_stylesheet_apply(ss: i64, st: i64, theme: i64, tag_h: i64, id_h: i64, cls_buf: i64, cls_pos: i64, cls_len: i64, is_hover: i64, is_active: i64, is_focus: i64) -> i64 effects { mem }` — Cascade 적용: tag(1) ->.class(10) -> #id(100) 순으로 스타일시트 규칙 적용
+
+### std.ui_dom (32 APIs, effects: mem, ffi, fs_read)
+  - `pub fn ui_fmt_milli(val_milli: i64, dec_digits: i64, buf: i64, cap: i64) -> i64 effects { mem }` — 고정소수점 milli 값(예: -6500 -> "-6.5") 포맷
+  - `pub fn ui_dom_new(theme: i64, font_atlas: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_dom_free(dom: i64) -> i64 effects { ffi, mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_dom_theme(dom: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_dom_font(dom: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_dom_doc(dom: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_dom_mark_dirty(dom: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_dom_get_rect_by_id(dom: i64, id_cstr: i64, out_rect: i64) -> i64 effects { mem }` — ID 속성으로 노드의 계산된 레이아웃 Rect([x, y, w, h]) 조회 (getBoundingClientRect 동일)
+  - `pub fn ui_dom_is_hover(dom: i64, node_idx: i64) -> i64 effects { mem }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn ui_dom_is_active(dom: i64, node_idx: i64) -> i64 effects { mem }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn ui_dom_is_focus(dom: i64, node_idx: i64) -> i64 effects { mem }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn ui_dom_get_node_state(dom: i64, node_idx: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_dom_set_node_state(dom: i64, node_idx: i64, ptr: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_dom_register_tag(dom: i64, tag_name_cstr: i64, measure_fn: i64, paint_fn: i64, event_fn: i64, drop_fn: i64) -> i64 effects { mem }` — paint_fn(dom, node_idx, scene, rect_ptr) · event_fn(dom, node_idx, ev_ptr, rect_ptr) -> i64 (1=처리됨/리페인트) · drop_fn(dom, node_idx, state_ptr)
+  - `pub fn ui_dom_set_resource(dom: i64, key_cstr: i64, ptr: i64) -> i64 effects { mem }` — 도메인 중립 호스트 리소스 바인딩 (예: 오디오 링버퍼 포인터, DB 핸들 등을 이름 키로 공유)
+  - `pub fn ui_dom_get_resource_slice(dom: i64, buf: i64, pos: i64, len: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_dom_get_resource(dom: i64, key_cstr: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_dom_set_state_milli_slice(dom: i64, buf: i64, pos: i64, len: i64, val_milli: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_dom_set_state_milli(dom: i64, key_cstr: i64, val_milli: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_dom_get_state_milli_slice(dom: i64, buf: i64, pos: i64, len: i64, fallback: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_dom_get_state_milli(dom: i64, key_cstr: i64, fallback: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_dom_set_state_str_slice(dom: i64, kbuf: i64, kp: i64, kl: i64, vbuf: i64, vl: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_dom_set_state_str(dom: i64, key_cstr: i64, val_cstr: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_dom_get_state_str_ptr(dom: i64, key_cstr: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_dom_on_action(dom: i64, name_cstr: i64, fn_ptr: i64, user_ctx: i64) -> i64 effects { mem }` — 액션 핸들러 등록: fn(dom, node_idx, user_ctx) -> i64
+  - `pub fn ui_dom_trigger_action_slice(dom: i64, buf: i64, pos: i64, len: i64, node_idx: i64) -> i64 effects { ffi, mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_dom_mount_str(dom: i64, html_buf: i64, html_len: i64, css_buf: i64, css_len: i64) -> i64 effects { ffi, mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_dom_mount_hybrid(dom: i64, html_path: i64, css_path: i64, embed_html: i64, embed_css: i64) -> i64 effects { fs_read, ffi, mem }` — 하이브리드 마운트: 파일 경로가 디스크에 존재하면 로드(핫리로드 활성), 없으면 내장 문자열(단일.exe 배포) 사용
+  - `pub fn ui_dom_poll_hot_reload(dom: i64, now_ms: i64) -> i64 effects { fs_read, ffi, mem }` — 실시간 파일 감시 핫 리로드 (UI 스레드 전용 — 250ms 주기 해시 비교, 변경 시 상태 유지하며 즉시 리마운트)
+  - `pub fn ui_dom_layout(dom: i64, view_w: i64, view_h: i64) -> i64 effects { ffi, mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_dom_paint(dom: i64, scene: i64) -> i64 effects { ffi, mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_dom_handle_event(dom: i64, ev: i64) -> i64 effects { ffi, mem }` — 단일 이벤트 처리 -> 상태 변경/리페인트 필요 시 1 반환
+
+### std.ui_html (8 APIs, effects: mem)
+  - `pub fn ui_html_new(max_nodes: i64, max_attrs: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_html_free(doc: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_html_parse(doc: i64, html_buf: i64, html_len: i64) -> i64 effects { mem }` — HTML 문서 파싱 -> 루트 노드 인덱스(0) 반환 (오류 시 -1)
+  - `pub fn ui_html_src(doc: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_html_node_count(doc: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn ui_html_node_ptr(doc: i64, idx: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_html_get_attr(doc: i64, node_idx: i64, key_cstr: i64, out_pl: i64) -> i64 effects { mem }` — 속성 조회: 발견 시 out_pl[0]=pos, out_pl[1]=len 기록 후 1 반환, 미발견 시 0
+  - `pub fn ui_html_get_attr_milli(doc: i64, node_idx: i64, key_cstr: i64, fallback_milli: i64) -> i64 effects { mem }` — 속성 값을 정수(f64*1000 고정소수점)로 파싱 (예: "-24.5" -> -24500)
+
+### std.ui_input (31 APIs, effects: pure, mem)
+  - `pub fn ui_ev_none() -> i64 effects { pure }` — 이벤트 종류 상수
+  - `pub fn ui_ev_mouse_move() -> i64 effects { pure }` — 상수 값 1 반환
+  - `pub fn ui_ev_mouse_down() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_ev_mouse_up() -> i64 effects { pure }` — 상수 값 3 반환
+  - `pub fn ui_ev_mouse_wheel() -> i64 effects { pure }` — 상수 값 4 반환
+  - `pub fn ui_ev_key_down() -> i64 effects { pure }` — 상수 값 5 반환
+  - `pub fn ui_ev_key_up() -> i64 effects { pure }` — 상수 값 6 반환
+  - `pub fn ui_ev_text_input() -> i64 effects { pure }` — 상수 값 7 반환
+  - `pub fn ui_ev_resize() -> i64 effects { pure }` — 상수 값 8 반환
+  - `pub fn ui_ev_close() -> i64 effects { pure }` — 상수 값 9 반환
+  - `pub fn ui_btn_left() -> i64 effects { pure }` — 마우스 버튼
+  - `pub fn ui_btn_right() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_btn_middle() -> i64 effects { pure }` — 상수 값 3 반환
+  - `pub fn ui_key_backspace() -> i64 effects { pure }` — 표준 키코드 (Win32 VK 호환)
+  - `pub fn ui_key_tab() -> i64 effects { pure }` — 상수 값 9 반환
+  - `pub fn ui_key_enter() -> i64 effects { pure }` — 상수 값 13 반환
+  - `pub fn ui_key_esc() -> i64 effects { pure }` — 상수 값 27 반환
+  - `pub fn ui_key_space() -> i64 effects { pure }` — 상수 값 32 반환
+  - `pub fn ui_key_left() -> i64 effects { pure }` — 상수 값 37 반환
+  - `pub fn ui_key_up() -> i64 effects { pure }` — 상수 값 38 반환
+  - `pub fn ui_key_right() -> i64 effects { pure }` — 상수 값 39 반환
+  - `pub fn ui_key_down() -> i64 effects { pure }` — 상수 값 40 반환
+  - `pub fn ui_key_delete() -> i64 effects { pure }` — 상수 값 46 반환
+  - `pub fn ui_mod_shift() -> i64 effects { pure }` — 모디파이어 비트마스크
+  - `pub fn ui_mod_ctrl() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_mod_alt() -> i64 effects { pure }` — 상수 값 4 반환
+  - `pub fn ui_evq_new() -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_evq_free(q: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_evq_push(q: i64, kind: i64, a: i64, b: i64, c: i64, d: i64, mods: i64) -> i64 effects { mem }` — 요소를 추가하고 갱신된 길이 또는 상태 코드 반환 (실패 시 -1)
+  - `pub fn ui_evq_pop(q: i64, out_ev: i64) -> i64 effects { mem }` — out_ev[0..5] = [kind, a, b, c, d, mods] 채우고 1 반환 (큐가 비어 있으면 0)
+  - `pub fn ui_evq_len(q: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+
+### std.ui_layout (57 APIs, effects: pure, mem, ffi)
+  - `pub fn ui_display_flex() -> i64 effects { pure }` — 상수 접근자 (하드코딩 제거)
+  - `pub fn ui_display_grid() -> i64 effects { pure }` — 상수 값 1 반환
+  - `pub fn ui_display_block() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_display_none() -> i64 effects { pure }` — 상수 값 3 반환
+  - `pub fn ui_dir_row() -> i64 effects { pure }` — 상수 값 0 반환
+  - `pub fn ui_dir_col() -> i64 effects { pure }` — 상수 값 1 반환
+  - `pub fn ui_dir_row_rev() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_dir_col_rev() -> i64 effects { pure }` — 상수 값 3 반환
+  - `pub fn ui_justify_start() -> i64 effects { pure }` — 상수 값 0 반환
+  - `pub fn ui_justify_center() -> i64 effects { pure }` — 상수 값 1 반환
+  - `pub fn ui_justify_end() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_justify_between() -> i64 effects { pure }` — 상수 값 3 반환
+  - `pub fn ui_justify_around() -> i64 effects { pure }` — 상수 값 4 반환
+  - `pub fn ui_justify_evenly() -> i64 effects { pure }` — 상수 값 5 반환
+  - `pub fn ui_align_stretch() -> i64 effects { pure }` — 상수 값 0 반환
+  - `pub fn ui_align_start() -> i64 effects { pure }` — 상수 값 1 반환
+  - `pub fn ui_align_center() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_align_end() -> i64 effects { pure }` — 상수 값 3 반환
+  - `pub fn ui_pos_relative() -> i64 effects { pure }` — 상수 값 0 반환
+  - `pub fn ui_pos_absolute() -> i64 effects { pure }` — 상수 값 1 반환
+  - `pub fn ui_dim_auto() -> i64 effects { pure }` — 상수 값 0 반환
+  - `pub fn ui_dim_px() -> i64 effects { pure }` — 상수 값 1 반환
+  - `pub fn ui_dim_pct() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_inset_unset() -> i64 effects { pure }` — 상수 값 -2147483648 반환
+  - `pub fn ui_layout_new(max_nodes: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_layout_free(tr: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_layout_node_new(tr: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_layout_node_free(tr: i64, h: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_layout_append_child(tr: i64, parent_h: i64, child_h: i64) -> i64 effects { mem }` — 자식 추가 (순환 참조 탐지: 실패 시 -1, 성공 시 0)
+  - `pub fn ui_layout_set_display(tr: i64, h: i64, d: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_dir(tr: i64, h: i64, dir: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_wrap(tr: i64, h: i64, wrap: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_justify(tr: i64, h: i64, j: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_align_items(tr: i64, h: i64, a: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_align_self(tr: i64, h: i64, a: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_position(tr: i64, h: i64, pos: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_overflow(tr: i64, h: i64, ov: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_flex_grow(tr: i64, h: i64, grow_x1000: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_flex_shrink(tr: i64, h: i64, shrink_x1000: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_width(tr: i64, h: i64, mode: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_height(tr: i64, h: i64, mode: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_min_max(tr: i64, h: i64, min_w: i64, max_w: i64, min_h: i64, max_h: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_gap(tr: i64, h: i64, gx: i64, gy: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_padding(tr: i64, h: i64, top: i64, right: i64, bottom: i64, left: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_margin(tr: i64, h: i64, top: i64, right: i64, bottom: i64, left: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_inset(tr: i64, h: i64, left: i64, top: i64, right: i64, bottom: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_grid(tr: i64, h: i64, cols: i64, weights_ptr: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_span(tr: i64, h: i64, col_span: i64, row_span: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_intrinsic(tr: i64, h: i64, iw: i64, ih: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_measure(tr: i64, h: i64, fn_ptr: i64, ctx: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_set_scroll(tr: i64, h: i64, sx: i64, sy: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_layout_compute(tr: i64, root_h: i64, view_w: i64, view_h: i64) -> i64 effects { ffi, mem }` — 루트 노드 기준 전체 2-Pass 레이아웃 계산 진입점
+  - `pub fn ui_layout_get_rect(tr: i64, h: i64, out_rect: i64) -> i64 effects { mem }` — 결과 조회 API (out_rect[0..3] = [x, y, w, h], 무효 핸들이면 0 반환)
+  - `pub fn ui_layout_get_x(tr: i64, h: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_layout_get_y(tr: i64, h: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_layout_get_w(tr: i64, h: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_layout_get_h(tr: i64, h: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+
+### std.ui_math (31 APIs, effects: pure, mem)
+  - `pub fn ui_min_i64(a: i64, b: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_max_i64(a: i64, b: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_clamp_i64(v: i64, lo: i64, hi: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_f64_abs(x: f64) -> f64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_f64_min(a: f64, b: f64) -> f64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_f64_max(a: f64, b: f64) -> f64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_f64_clamp(x: f64, lo: f64, hi: f64) -> f64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_f64_floor_i64(x: f64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_f64_round_i64(x: f64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_f64_ceil_i64(x: f64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_lerp_f64(a: f64, b: f64, t: f64) -> f64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_smoothstep(edge0: f64, edge1: f64, x: f64) -> f64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_ease_out_cubic(t: f64) -> f64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_sdf_round_rect(px: f64, py: f64, cx: f64, cy: f64, hw: f64, hh: f64, r: f64) -> f64 effects { pure }` — 중심 (cx, cy), 반크기 (hw, hh), 반지름 r 인 라운드 사각형의 부호 거리 (내부 < 0, 경계 = 0, 외부 > 0)
+  - `pub fn ui_sdf_circle(px: f64, py: f64, cx: f64, cy: f64, r: f64) -> f64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_dist_point_seg(px: f64, py: f64, x1: f64, y1: f64, x2: f64, y2: f64) -> f64 effects { pure }` — 점 (px, py) 에서 선분 (x1, y1)-(x2, y2) 까지의 최소 거리 (오실로스코프·EQ 커브 SDF용)
+  - `pub fn ui_rect_contains(rx: i64, ry: i64, rw: i64, rh: i64, px: i64, py: i64) -> i64 effects { pure }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn ui_rect_intersect(ax: i64, ay: i64, aw: i64, ah: i64, bx: i64, by: i64, bw: i64, bh: i64, out_rect: i64) -> i64 effects { mem }` — 두 사각형의 교집합을 out_rect[0..3] = [x, y, w, h] 에 기록 (비어 있으면 0, 유효하면 1)
+  - `pub fn ui_rect_union(ax: i64, ay: i64, aw: i64, ah: i64, bx: i64, by: i64, bw: i64, bh: i64, out_rect: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_rgba(r: i64, g: i64, b: i64, a: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_rgb(r: i64, g: i64, b: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_color_a(c: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_color_r(c: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_color_g(c: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_color_b(c: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_color_with_alpha(c: i64, a: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_color_scale_alpha(c: i64, cov: i64) -> i64 effects { pure }` — SDF 커버리지/글리프 알파(cov 0..255)를 기존 색상의 알파 채널에 곱함
+  - `pub fn ui_color_blend_over(dst: i64, src: i64) -> i64 effects { pure }` — Porter-Duff SrcOver 스칼라 블렌딩 (simd_u32_blend 와 100% 동일 수식)
+  - `pub fn ui_color_lerp(c0: i64, c1: i64, t_255: i64) -> i64 effects { pure }` — 정수 가중치 t(0..255) 기반 선형 색상 보간 (그라디언트·애니메이션용)
+  - `pub fn ui_bgra_to_rgba_u32(bgra: i64) -> i64 effects { pure }` — BGRA(0xAARRGGBB) -> WASM Canvas2D ImageData RGBA 바이트 순서(0xAABBGGRR) 변환
+  - `pub fn ui_parse_hex_color(buf: i64, pos: i64, len: i64) -> i64 effects { mem }` — CSS 16진 색상 파서: #RGB / #RGBA / #RRGGBB / #RRGGBBAA (유효하지 않으면 -1 반환)
+
+### std.ui_render_gl (4 APIs, effects: ffi, mem)
+  - `pub fn ui_renderer_new(win: i64, prefer_gpu: i64) -> i64 effects { ffi, mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_renderer_is_gpu(r: i64) -> i64 effects { mem }` — 조건/존재 여부 검사 (참 1, 거짓 0)
+  - `pub fn ui_renderer_present(r: i64, scene: i64, font_atlas: i64) -> i64 effects { ffi, mem }` — DisplayList 렌더링 + 화면 프레젠트 (GPU 또는 AVX2 SW 자동 라우팅)
+  - `pub fn ui_renderer_free(r: i64) -> i64 effects { ffi, mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.ui_render_sw (9 APIs, effects: mem, ffi, fs_write)
+  - `pub fn ui_fb_new(w: i64, h: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_fb_wrap(ext_pixels: i64, w: i64, h: i64, stride_px: i64) -> i64 effects { mem }` — 외부 메모리(Win32 CreateDIBSection 등) 제로카피 래핑
+  - `pub fn ui_fb_free(fb: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_fb_pixels(fb: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_fb_w(fb: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_fb_h(fb: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_render_sw(fb: i64, scene: i64, font_atlas: i64) -> i64 effects { ffi, mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_fb_hash_fnv64(fb: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_fb_save_ppm(fb: i64, path: i64) -> i64 effects { fs_write, mem }` — 0-Dep 바이너리 P6 PPM 이미지 덤프 (시각 검수 및 회귀 비교용)
+
+### std.ui_scene (38 APIs, effects: pure, mem)
+  - `pub fn ui_cmd_clear() -> i64 effects { pure }` — 명령 오퍼코드 상수 접근자
+  - `pub fn ui_cmd_rect() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_cmd_gradient() -> i64 effects { pure }` — 상수 값 3 반환
+  - `pub fn ui_cmd_shadow() -> i64 effects { pure }` — 상수 값 4 반환
+  - `pub fn ui_cmd_line() -> i64 effects { pure }` — 상수 값 5 반환
+  - `pub fn ui_cmd_circle() -> i64 effects { pure }` — 상수 값 6 반환
+  - `pub fn ui_cmd_arc() -> i64 effects { pure }` — 상수 값 7 반환
+  - `pub fn ui_cmd_text() -> i64 effects { pure }` — 상수 값 8 반환
+  - `pub fn ui_cmd_push_clip() -> i64 effects { pure }` — 상수 값 9 반환
+  - `pub fn ui_cmd_pop_clip() -> i64 effects { pure }` — 상수 값 10 반환
+  - `pub fn ui_cmd_blit_rgba() -> i64 effects { pure }` — 상수 값 11 반환
+  - `pub fn ui_cmd_polyline() -> i64 effects { pure }` — 상수 값 12 반환
+  - `pub fn ui_text_flag_tabular() -> i64 effects { pure }` — 텍스트 플래그 비트마스크
+  - `pub fn ui_text_flag_bold() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_text_flag_center_x() -> i64 effects { pure }` — 상수 값 4 반환
+  - `pub fn ui_text_flag_right_x() -> i64 effects { pure }` — 상수 값 8 반환
+  - `pub fn ui_scene_new(max_cmds: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_scene_free(sc: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_scene_begin(sc: i64, view_w: i64, view_h: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_scene_count(sc: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn ui_scene_cmds_ptr(sc: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_scene_arena(sc: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_scene_hash(sc: i64) -> i64 effects { mem }` — 결정론적 해시값 계산 후 반환
+  - `pub fn ui_scene_commit_dirty(sc: i64) -> i64 effects { mem }` — 현재 프레임이 이전 프레임과 변경되었는지 확인 후 해시 커밋 (1=변경됨/렌더 필요, 0=동일/스킵 가능)
+  - `pub fn ui_scene_copy_bytes(sc: i64, src: i64, len: i64) -> i64 effects { mem }` — 프레임 아레나에 바이트 슬라이스 안전 복사 (임시 스택 문자열 수명 문제 0%)
+  - `pub fn ui_draw_clear(sc: i64, color: i64) -> i64 effects { mem }` — 할당 메모리를 유지한 채 내부 상태·커서를 초기 위치로 재설정
+  - `pub fn ui_draw_rect(sc: i64, x: i64, y: i64, w: i64, h: i64, color: i64, radius: i64, border_w: i64, border_color: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_draw_gradient(sc: i64, x: i64, y: i64, w: i64, h: i64, c0: i64, c1: i64, radius: i64, horiz: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_draw_shadow(sc: i64, x: i64, y: i64, w: i64, h: i64, radius: i64, blur: i64, off_x: i64, off_y: i64, color: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_draw_line(sc: i64, x1: i64, y1: i64, x2: i64, y2: i64, thick_x100: i64, color: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_draw_circle(sc: i64, cx: i64, cy: i64, r_x100: i64, fill_color: i64, stroke_x100: i64, stroke_color: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_draw_arc(sc: i64, cx: i64, cy: i64, r_x100: i64, start_deg_x100: i64, end_deg_x100: i64, thick_x100: i64, color: i64) -> i64 effects { mem }` — 각도 단위: 도(deg) * 100 (0=3시 방향 시계방향, 예: 13500..40500 = 270도 노브 아크)
+  - `pub fn ui_draw_text(sc: i64, x: i64, y: i64, text_ptr: i64, text_len: i64, font_size: i64, color: i64, flags: i64, max_w: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_draw_text_cstr(sc: i64, x: i64, y: i64, text: i64, font_size: i64, color: i64, flags: i64, max_w: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_draw_push_clip(sc: i64, x: i64, y: i64, w: i64, h: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_draw_pop_clip(sc: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_draw_blit_rgba(sc: i64, img_ptr: i64, img_w: i64, img_h: i64, dst_x: i64, dst_y: i64, dst_w: i64, dst_h: i64, opacity: i64) -> i64 effects { mem }` — Scene DisplayList에 벡터/텍스트/프리미티브 그리기 명령 기록
+  - `pub fn ui_draw_polyline(sc: i64, pts_xy: i64, pt_cnt: i64, thick_x100: i64, color: i64, fill_bottom_y: i64, fill_color: i64) -> i64 effects { mem }` — 폴리라인 (pts_xy = [x0, y0, x1, y1,...] i64 배열을 프레임 아레나에 복사)
+
+### std.ui_text (6 APIs, effects: mem, pure, ffi)
+  - `pub fn ui_utf8_next(buf: i64, pos: i64, end_pos: i64, out_cp: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_builtin_glyph_bits(cp: i64) -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_font_atlas_new(use_os_font: i64) -> i64 effects { ffi, mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_font_atlas_free(fa: i64) -> i64 effects { ffi, mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_font_get_glyph(fa: i64, cp: i64, font_size: i64, bold: i64, out_g: i64) -> i64 effects { ffi, mem }` — 글리프 조회 또는 온디맨드 래스터화 -> out_g[0..6] = [ax, ay, gw, gh, bx, by, adv]
+  - `pub fn ui_text_measure(fa: i64, text_ptr: i64, text_len: i64, font_size: i64, flags: i64, out_wh: i64) -> i64 effects { ffi, mem }` — 텍스트 폭/높이 측정 (tabular-nums 및 UTF-8 멀티바이트 한글 지원)
+
+### std.ui_theme (48 APIs, effects: pure, mem)
+  - `pub fn ui_tok_bg() -> i64 effects { pure }` — 표준 디자인 토큰 인덱스 상수 함수 (하드코딩 방지용 중앙 접근자)
+  - `pub fn ui_tok_surface() -> i64 effects { pure }` — 상수 값 1 반환
+  - `pub fn ui_tok_surface_hover() -> i64 effects { pure }` — 상수 값 2 반환
+  - `pub fn ui_tok_surface_active() -> i64 effects { pure }` — 상수 값 3 반환
+  - `pub fn ui_tok_border() -> i64 effects { pure }` — 상수 값 4 반환
+  - `pub fn ui_tok_border_subtle() -> i64 effects { pure }` — 상수 값 5 반환
+  - `pub fn ui_tok_text_primary() -> i64 effects { pure }` — 상수 값 6 반환
+  - `pub fn ui_tok_text_secondary() -> i64 effects { pure }` — 상수 값 7 반환
+  - `pub fn ui_tok_text_muted() -> i64 effects { pure }` — 상수 값 8 반환
+  - `pub fn ui_tok_accent() -> i64 effects { pure }` — 상수 값 9 반환
+  - `pub fn ui_tok_accent_hover() -> i64 effects { pure }` — 상수 값 10 반환
+  - `pub fn ui_tok_accent_text() -> i64 effects { pure }` — 상수 값 11 반환
+  - `pub fn ui_tok_ok() -> i64 effects { pure }` — 상수 값 12 반환
+  - `pub fn ui_tok_warn() -> i64 effects { pure }` — 상수 값 13 반환
+  - `pub fn ui_tok_danger() -> i64 effects { pure }` — 상수 값 14 반환
+  - `pub fn ui_tok_focus_ring() -> i64 effects { pure }` — 상수 값 15 반환
+  - `pub fn ui_tok_space_xs() -> i64 effects { pure }` — 상수 값 16 반환
+  - `pub fn ui_tok_space_sm() -> i64 effects { pure }` — 상수 값 17 반환
+  - `pub fn ui_tok_space_md() -> i64 effects { pure }` — 상수 값 18 반환
+  - `pub fn ui_tok_space_lg() -> i64 effects { pure }` — 상수 값 19 반환
+  - `pub fn ui_tok_space_xl() -> i64 effects { pure }` — 상수 값 20 반환
+  - `pub fn ui_tok_space_2xl() -> i64 effects { pure }` — 상수 값 21 반환
+  - `pub fn ui_tok_radius_sm() -> i64 effects { pure }` — 상수 값 22 반환
+  - `pub fn ui_tok_radius_md() -> i64 effects { pure }` — 상수 값 23 반환
+  - `pub fn ui_tok_radius_lg() -> i64 effects { pure }` — 상수 값 24 반환
+  - `pub fn ui_tok_radius_xl() -> i64 effects { pure }` — 상수 값 25 반환
+  - `pub fn ui_tok_radius_full() -> i64 effects { pure }` — 상수 값 26 반환
+  - `pub fn ui_tok_font_xs() -> i64 effects { pure }` — 상수 값 27 반환
+  - `pub fn ui_tok_font_sm() -> i64 effects { pure }` — 상수 값 28 반환
+  - `pub fn ui_tok_font_md() -> i64 effects { pure }` — 상수 값 29 반환
+  - `pub fn ui_tok_font_lg() -> i64 effects { pure }` — 상수 값 30 반환
+  - `pub fn ui_tok_font_xl() -> i64 effects { pure }` — 상수 값 31 반환
+  - `pub fn ui_tok_dur_fast_ms() -> i64 effects { pure }` — 상수 값 32 반환
+  - `pub fn ui_tok_dur_base_ms() -> i64 effects { pure }` — 상수 값 33 반환
+  - `pub fn ui_tok_target_fps() -> i64 effects { pure }` — 상수 값 34 반환
+  - `pub fn ui_hash_slice(buf: i64, pos: i64, len: i64) -> i64 effects { mem }` — FNV-1a 64비트 해시 (CSS 변수명 및 위젯 ID 공용)
+  - `pub fn ui_cstr_len(s: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn ui_hash_cstr(s: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_theme_dark() -> i64 effects { mem }` — 기본 다크 테마 (WCAG AA 4.5:1+ 대비 준수)
+  - `pub fn ui_theme_light() -> i64 effects { mem }` — 기본 라이트 테마
+  - `pub fn ui_theme_high_contrast() -> i64 effects { mem }` — 고대비 접근성 테마 (WCAG AAA 7:1+ 대비)
+  - `pub fn ui_theme_get(th: i64, tok_id: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_theme_set(th: i64, tok_id: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_theme_set_var_slice(th: i64, buf: i64, pos: i64, len: i64, val: i64, kind: i64) -> i64 effects { mem }` — CSS 커스텀 변수 등록/갱신 (예: "--dsp-accent", 0xFFFF5A00, 1)
+  - `pub fn ui_theme_set_var_cstr(th: i64, name: i64, val: i64, kind: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn ui_theme_get_var_slice(th: i64, buf: i64, pos: i64, len: i64, out_val: i64) -> i64 effects { mem }` — CSS 변수 조회: 발견 시 out_val[0]에 기록 후 1, 미발견 시 0 반환
+  - `pub fn ui_theme_get_var_cstr(th: i64, name: i64, fallback: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn ui_theme_free(th: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.ui_window (21 APIs, effects: ffi, mem)
+  - `pub fn ui_sleep_ms(ms: i64) -> i64 effects { ffi }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_new(title_utf8: i64, w: i64, h: i64) -> i64 effects { ffi, mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn ui_window_new_headless(w: i64, h: i64) -> i64 effects { mem }` — CI 및 자동화 테스트용 헤드리스 가상 창
+  - `pub fn ui_window_destroy(win: i64) -> i64 effects { ffi, mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_window_poll(win: i64) -> i64 effects { ffi, mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_present(win: i64) -> i64 effects { ffi, mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_should_close(win: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_window_request_close(win: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+  - `pub fn ui_window_w(win: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_h(win: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_dpi_x100(win: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_fb(win: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_evq(win: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_hwnd(win: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_hdc(win: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_inject_move(win: i64, x: i64, y: i64) -> i64 effects { mem }` — Headless 합성 이벤트 주입 API (CI E2E 테스트용)
+  - `pub fn ui_window_inject_click(win: i64, x: i64, y: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_inject_drag(win: i64, x0: i64, y0: i64, x1: i64, y1: i64, mods: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_inject_key(win: i64, vk: i64, mods: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_inject_text_cp(win: i64, cp: i64) -> i64 effects { mem }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
+  - `pub fn ui_window_inject_wheel(win: i64, x: i64, y: i64, delta: i64) -> i64 effects { mem }` — 마우스 휠 스크롤 이벤트를 창 이벤트 큐에 주입 (헤드리스/GUI 스크롤 라우팅 테스트용)
+
+### std.utf8 (5 APIs, effects: mem)
+  - `pub fn utf8_decode_at(buf: i64, len: i64, pos: i64, out_cp_ptr: i64) -> i64 effects { mem }` — pos 위치의 UTF-8 문자 1개를 디코딩해 out_cp_ptr[0]에 저장하고 소비 바이트 수(1..4) 반환 (오류 시 -1)
+  - `pub fn utf8_is_valid(buf: i64, len: i64) -> i64 effects { mem }` — 바이트 버퍼 전체의 UTF-8 유효성 검사 (유효=1, 무효=0)
+  - `pub fn utf8_char_count(buf: i64, len: i64) -> i64 effects { mem }` — 유효 UTF-8 버퍼의 유니코드 문자(스칼라 값) 개수 반환 (무효 시 -1)
+  - `pub fn utf8_encode_checked(cp: i64, out_buf: i64, pos: i64, out_cap: i64) -> i64 effects { mem }` — 경계 검사 UTF-8 인코더 (out_cap 초과 쓰기 원천 차단, 실패 시 -1)
+  - `pub fn utf8_encode(cp: i64, out_buf: i64, pos: i64) -> i64 effects { mem }` — 유니코드 스칼라 값 cp를 out_buf[pos..]에 UTF-8 인코딩 (반환: 기록 바이트 수 1..4, 무효 시 -1)
+
+### std.vec (10 APIs, effects: mem)
+  - `pub fn vec_new(init_cap: i64) -> i64 effects { mem }` — 리소스/컨테이너를 할당·초기화하고 핸들 반환 (실패 시 0)
+  - `pub fn vec_len(v: i64) -> i64 effects { mem }` — 현재 저장된 요소 개수 반환
+  - `pub fn vec_cap(v: i64) -> i64 effects { mem }` — 현재 할당된 최대 수용 용량 반환
+  - `pub fn vec_push(v: i64, val: i64) -> i64 effects { mem }` — 요소를 추가하고 갱신된 길이 또는 상태 코드 반환 (실패 시 -1)
+  - `pub fn vec_pop(v: i64) -> i64 effects { mem }` — 마지막 요소를 제거하고 반환 (비어 있으면 0)
+  - `pub fn vec_get(v: i64, idx: i64) -> i64 effects { mem }` — 지정된 인덱스/키의 현재 값 조회
+  - `pub fn vec_try_get(v: i64, idx: i64, out_val: i64) -> i64 effects { mem }` — 모호성 없는 안전 조회: 범위 내면 out_val[0]에 저장 후 1 반환, 범위 외면 0 반환
+  - `pub fn vec_try_pop(v: i64, out_val: i64) -> i64 effects { mem }` — 경계 안전 조회/추출: 성공 시 out 포인터에 기록 후 1 반환, 실패/비어 있으면 0
+  - `pub fn vec_set(v: i64, idx: i64, val: i64) -> i64 effects { mem }` — 대상 슬롯/키에 값을 기록하거나 갱신 (성공 0/1, 실패 -1)
+  - `pub fn vec_free(v: i64) -> i64 effects { mem }` — 할당된 내부 버퍼와 핸들을 안전하게 해제 (NULL 무시)
+
+### std.verify (19 APIs, effects: pure, mem, ffi)
+  - `pub fn lock_new() -> i64 effects { mem }` — 계층 락 핸들 생성
+  - `pub fn lock_free(mtx: i64) -> i64 effects { mem }` — 계층 락 핸들 해제
+  - `pub fn lock_acquire_level(mtx: i64, level: i64) -> i64 effects { mem }` — 정적 엄격 감소 순서(E89)가 검증되는 계층 락 획득
+  - `pub fn lock_release_level(mtx: i64, level: i64) -> i64 effects { mem }` — 보유 중인 계층 락 해제
+  - `pub fn mc_explore(init_state: i64, max_states: i64, max_depth: i64, step_fn: i64, inv_fn: i64, canon_fn: i64, check_deadlock: i64, out_report: i64, out_trace: i64, trace_cap: i64) -> i64 effects { mem, ffi }` — BFS 명시적 상태 모델 체커 (대칭 정규화, 데드락 탐지, 최단 반례 경로, PROVED/BOUNDED/VIOLATED 엄격 판정)
+  - `pub fn mc_liveness(init_state: i64, max_states: i64, step_fn: i64, prop_kind: i64, pred_p_fn: i64, pred_q_fn: i64, out_report: i64, out_lasso: i64, lasso_cap: i64) -> i64 effects { mem, ffi }` — Büchi !P 부분그래프 Tarjan SCC 기반 활성(Liveness: Eventually/AlwaysEventually/LeadsTo) Lasso 반례 검증기
+  - `pub fn mc_linearizable(ops_buf: i64, n_ops: i64, init_state: i64, apply_fn: i64) -> i64 effects { mem, ffi }` — Wing-Gong 메모이제이션 DP 기반 동시 연산 이력 선형화 가능성(Linearizability) 판정기
+  - `pub fn rt_new(cap_in: i64) -> i64 effects { mem }` — 시뮬레이션 커버리지·도달성 추적기 ReachTracker 생성
+  - `pub fn rt_free(rt: i64) -> i64 effects { mem }` — ReachTracker 메모리 해제
+  - `pub fn rt_expect(rt: i64, id: i64, cond: i64) -> i64 effects { mem }` — 1회 이상 평가된 불변 조건 기록
+  - `pub fn rt_always(rt: i64, id: i64, cond: i64) -> i64 effects { mem }` — 항상 참이어야 하는 속성 기록
+  - `pub fn rt_sometimes(rt: i64, id: i64, cond: i64) -> i64 effects { mem }` — 최소 1회 이상 참으로 도달해야 하는 속성 기록
+  - `pub fn rt_register_reachable(rt: i64, id: i64) -> i64 effects { mem }` — 필수 도달 체크포인트 사전 등록
+  - `pub fn rt_reachable(rt: i64, id: i64) -> i64 effects { mem }` — 도달성 체크포인트 히트 기록
+  - `pub fn rt_unreachable(rt: i64, id: i64) -> i64 effects { mem }` — 도달 금지 지점 위반 기록
+  - `pub fn rt_check_all(rt: i64, out_stats4: i64) -> i64 effects { mem }` — 모든 ReachTracker 속성/도달성 집계 검증 (통과 시 1)
+  - `pub fn verify_breaks(check_fn: i64, buggy_arg: i64) -> i64 effects { mem, ffi }` — Fail-First 변이 게이트: 의도적 버그 입력에서 검증기가 실제 실패를 탐지하는지 검증
+  - `pub fn bt1_encode(seed: i64, depth: i64, state: i64, out_buf: i64, cap: i64) -> i64 effects { mem }` — CRC-16 무결성 검증 포함 결정론 재현 토큰(`bt1:...`) 인코딩
+  - `pub fn bt1_decode(tok_buf: i64, out_3: i64) -> i64 effects { mem }` — CRC-16 검증 후 결정론 재현 토큰(`seed, depth, state`) 디코딩

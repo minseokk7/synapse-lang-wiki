@@ -419,6 +419,49 @@ fn runtime_tag() -> i64 effects { pure } { return 303; }
 fn runtime_tag() -> i64 effects { pure } { return 404; }`
           }
         ]
+      },
+      {
+        id: 'v7-generics-lifetimes-dyn',
+        title: { ko: 'v7.0 제네릭 v2(`where`), 명시적 수명 `\'a`, 0-Leak `dyn Trait` (`E102`–`E104`)', en: 'v7.0 Generics v2 (`where`), Explicit `\'a` Lifetimes & 0-Leak `dyn Trait` (`E102`–`E104`)' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`v7.0.0` Track C-1은 타입 시스템을 3축으로 완성했습니다. ① 중첩 제네릭(`Box<Pair<T, U>>`)·메서드 제네릭·모듈 간 단형화 및 `where T: Trait` 바운드 위반 정적 차단(`E102`), ② 반환 참조가 입력 수명에서 유래함을 증명하고 지역/단명 참조 탈출을 막는 명시적 수명 `\'a` outlives 검사(`E103`), ③ `impl Trait for Type`의 인자 수·반환형·이펙트 부분집합 계약을 검증하고 `--leak-fail`에서 0바이트 누수로 동작하는 정적 타입 태그 `dyn Trait`(`E104`)입니다.',
+              en: 'v7.0.0 Track C-1 upgrades the type system across three axes: (1) multi-pass Generics v2 with nested structs, cross-module monomorphization, and `where T: Trait` enforcement (`E102`); (2) explicit `\'a` lifetime outlives checking blocking local/short-lived reference escapes (`E103`); and (3) strict Trait contract validation paired with 0-leak static type-tag `dyn Trait` dispatch (`E104`).'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'v7_generics_lifetimes_dyn.sn',
+            code: `trait Score {
+  fn score(self: i64) -> i64 effects { pure };
+}
+
+struct FastNode { val: i64 }
+impl Score for FastNode {
+  fn score(self: i64) -> i64 effects { pure } {
+    return self.val * 2;
+  }
+}
+
+// 1) Generics v2 + where 바운드 검증 (미구현 타입 전달 시 E102)
+fn eval_generic<T>(x: T) -> i64 where T: Score effects { pure } {
+  return x.score();
+}
+
+// 2) 명시적 수명 'a outlives 검사 (지역 변수 &local 반환 시 E103)
+fn pick_first<'a>(a: &'a i64, _b: &'a i64) -> &'a i64 effects { pure } {
+  return a;
+}
+
+// 3) 0-Leak 정적 타입 태그 dyn Trait 동적 디스패치 (시그니처/이펙트 불일치 시 E104)
+fn score_dyn(item: dyn Score) -> i64 effects { pure } {
+  return item.score();
+}`
+          }
+        ]
       }
     ]
   },

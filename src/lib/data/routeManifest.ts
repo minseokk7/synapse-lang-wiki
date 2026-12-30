@@ -356,6 +356,18 @@ export const ARTICLE_METAS: readonly ArticleMeta[] = [
     }
   },
   {
+    "slug": "security-dual-verifier",
+    "category": "compiler",
+    "title": {
+      "ko": "순수 .sn 보안 감사기(sn-sec) & Dual-Implementation 검증 (.snmir v2)",
+      "en": "Pure .sn Security Scanner (sn-sec) & Dual-Implementation Verification (.snmir v2)"
+    },
+    "summary": {
+      "ko": "셀프호스팅 컴파일러(snc)와 352줄 독립 Rust Micro-TCB(sn-core)가 SHA-256 변조 봉인 `.snmir` v2로 상호 교차 검증하는 이중 구현 신뢰 모델과, 10계층 보안 감사 파이프라인을 설명합니다.",
+      "en": "Architecture of Synapse Lang’s dual-implementation verification trust model (self-hosted snc cross-checked against 352-line 0-dep Rust sn-core via SHA-256 sealed `.snmir` v2) and the 10-layer security audit pipeline."
+    }
+  },
+  {
     "slug": "cli-tooling",
     "category": "reference",
     "title": {
@@ -401,6 +413,18 @@ export const ARTICLE_METAS: readonly ArticleMeta[] = [
     "summary": {
       "ko": "외부 툴체인 의존성, AOT vs VM 인터프리터 선택 기준, 웹 Playground vs 로컬 CLI 지원 범위, OWN-ISLAND vs Rust Borrow Checker 차이, 동명 프로젝트 구분 등 핵심 질문에 답합니다.",
       "en": "Direct answers on zero-dependency self-hosting, AOT vs Production VM, browser playground vs local CLI scope, OWN-ISLAND vs Rust borrow checking, and disambiguation."
+    }
+  },
+  {
+    "slug": "changelog",
+    "category": "reference",
+    "title": {
+      "ko": "릴리즈 노트 & 버전 타임라인 (v5.3 – v7.0.0)",
+      "en": "Release Notes & Version Timeline (v5.3 – v7.0.0)"
+    },
+    "summary": {
+      "ko": "Synapse Lang(snc)의 주요 마일스톤(v7.0.0 Track C 완성, v6.4 WASM Import/DWARF5/Apple Silicon, v6.2 대수적 이펙트/CTFE/sn-sec, v6.1 Rust -O3 추월)과 검증된 아티팩트 변화를 정리합니다.",
+      "en": "Chronological changelog of verified Synapse Lang (snc) milestones from v5.3 through v7.0.0 Track C, including Generics v2, explicit lifetimes, 68 stdlib modules, Dual-Verifier .snmir v2, and performance breakthroughs."
     }
   }
 ] as const;

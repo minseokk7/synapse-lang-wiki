@@ -3,10 +3,11 @@
   import { SITE_CONFIG, UI_LABELS, t } from '../config/site';
   import { wikiStore } from '../stores/wiki.svelte';
   import CodeBlock from './CodeBlock.svelte';
+  import CliCommandBuilder from './CliCommandBuilder.svelte';
   import Footer from './Footer.svelte';
   import ReleaseAssetsBox from './ReleaseAssetsBox.svelte';
 
-  type PlatformTab = 'windows' | 'linux' | 'bun' | 'scoop';
+  type PlatformTab = 'windows' | 'linux' | 'bun' | 'scoop' | 'winget' | 'vscode';
 
   let activeTab = $state<PlatformTab>('windows');
   let detectedOs = $state<string>('');
@@ -30,10 +31,12 @@
   });
 
   const TABS: readonly { id: PlatformTab; label: string; sub: string }[] = [
-    { id: 'windows', label: 'Windows (1-Line)', sub: 'PowerShell · PATH + .sn 아이콘' },
-    { id: 'linux', label: 'Linux / macOS (1-Line)', sub: 'x64 · ARM64 · Apple Silicon' },
+    { id: 'windows', label: 'Windows (1-Line)', sub: 'PowerShell · PATH + 아이콘' },
+    { id: 'linux', label: 'Linux / macOS', sub: 'x64 · ARM64 · Silicon' },
     { id: 'bun', label: 'Bun / npm', sub: 'bun add -g synapse-lang' },
-    { id: 'scoop', label: 'Scoop', sub: 'Windows Package Manager' }
+    { id: 'scoop', label: 'Scoop', sub: 'Windows Bucket' },
+    { id: 'winget', label: 'WinGet', sub: 'v7.0.0 매니페스트' },
+    { id: 'vscode', label: 'VS Code / Open VSX', sub: 'LSP 3.0 + Live DAP' }
   ];
 </script>
 
@@ -93,7 +96,7 @@
 
     <!-- Interactive Platform Installer -->
     <section class="space-y-4">
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="Install methods">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="tablist" aria-label="Install methods">
         {#each TABS as tab (tab.id)}
           <button
             type="button"
@@ -151,7 +154,7 @@ bunx synapse-lang eval "21 * 2"
 # 구형 x86-64 CPU에서 SSE2 바이너리 강제 선택
 SYNAPSE_CPU=sse2 snc --version`}
         />
-      {:else}
+      {:else if activeTab === 'scoop'}
         <CodeBlock
           lang="powershell"
           filename="Scoop (Windows)"
@@ -163,7 +166,31 @@ scoop bucket add synapse https://github.com/synapse-sn/synapse-lang
 scoop install synapse
 snc --version`}
         />
+      {:else if activeTab === 'winget'}
+        <CodeBlock
+          lang="powershell"
+          filename="WinGet v7.0.0 Manifest (Windows)"
+          code={`# 공식 WinGet 7.0.0 매니페스트 검증 및 로컬 설치
+git clone --depth 1 https://github.com/synapse-sn/synapse-lang.git
+winget validate --manifest .\\synapse-lang\\packaging\\winget\\manifests\\s\\SynapseSN\\SynapseLang\\7.0.0
+winget install --manifest .\\synapse-lang\\packaging\\winget\\manifests\\s\\SynapseSN\\SynapseLang\\7.0.0`}
+        />
+      {:else}
+        <CodeBlock
+          lang="bash"
+          filename="VS Code Marketplace & Open VSX (v7.0.0)"
+          code={`# VS Code 공식 마켓플레이스 원클릭 설치 (synapse-sn.synapse-snc)
+code --install-extension synapse-sn.synapse-snc
+
+# Cursor / Windsurf / VSCodium (Open VSX: synapse-sn.synapse-lang)
+codium --install-extension synapse-sn.synapse-lang`}
+        />
       {/if}
+    </section>
+
+    <!-- Interactive CLI Command Builder -->
+    <section>
+      <CliCommandBuilder />
     </section>
 
     <!-- Official Release Binaries + SHA-256 -->

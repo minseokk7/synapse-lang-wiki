@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>https://sn.minseok.online/feed.xml</id>
+  <title>Synapse Lang (snc) Releases</title>
+  <subtitle>Official releases for Synapse Lang — Zero-Dependency Self-Hosting Systems Programming Language</subtitle>
+  <updated>2026-12-30T10:00:00Z</updated>
+  <link rel="self" href="https://sn.minseok.online/feed.xml" />
+  <link rel="alternate" href="https://sn.minseok.online/docs/changelog" />
+  <author><name>Synapse Lang Team (synapse-sn)</name></author>
+  <entry>
+    <id>tag:sn.minseok.online,2026:release:v7.0.0</id>
+    <title>Synapse Lang v7.0.0 — Track C Complete (Generics v2, Lifetimes, 0-Leak dyn Trait, 68 Stdlib, Dual-Verifier .snmir v2)</title>
+    <updated>2026-12-30T10:00:00Z</updated>
+    <link rel="alternate" href="https://github.com/synapse-sn/synapse-lang/releases/tag/v7.0.0" />
+    <summary>Multi-pass Generics v2 (E102), explicit lifetime outlives checker (E103), strict Trait &amp; 0-leak dyn Trait (E104), 4 new stdlib modules (std.regex, std.time, std.fs_ext, std.sqlite), cross-platform WASAPI/CoreAudio/ALSA audio streams, macOS Cocoa/Linux Wayland/SVG GUI, and Dual-Implementation .snmir v2 verification against 352-line Rust sn-core.</summary>
+  </entry>
+  <entry>
+    <id>tag:sn.minseok.online,2026:release:v6.4.0</id>
+    <title>Synapse Lang v6.4.0 — WASM Imports/call_indirect, WASI WIT, DWARF5/PDB/DAP &amp; Apple Silicon Fixed Point</title>
+    <updated>2026-12-30T07:30:00Z</updated>
+    <link rel="alternate" href="https://github.com/synapse-sn/synapse-lang/releases/tag/v6.4.0" />
+    <summary>WASM Import section &amp; funcref call_indirect, WASI Preview 2 WIT/ESM bindgen, DWARF v5 / PDB MSF 7.0 / live DAP debugger, and real Apple Silicon 2-stage self-hosting fixed point.</summary>
+  </entry>
+  <entry>
+    <id>tag:sn.minseok.online,2026:release:v6.3.0</id>
+    <title>Synapse Lang v6.3.0 — Architecture Hardening, ARM64 PIE &amp; Frozen Island Read-Only Guard</title>
+    <updated>2026-12-30T04:00:00Z</updated>
+    <link rel="alternate" href="https://github.com/synapse-sn/synapse-lang/releases/tag/v6.3.0" />
+    <summary>Algebraic Effects v2 (16 params, f64/Secret preservation), Linux ARM64 ET_DYN PIE + ADRP+ADD, Frozen Island static+runtime read-only traps, and unified VM security policy.</summary>
+  </entry>
+  <entry>
+    <id>tag:sn.minseok.online,2026:release:v6.2.0</id>
+    <title>Synapse Lang v6.2.0 — Resumable Algebraic Effects, const fn CTFE, Quick-Specialize &amp; sn-sec</title>
+    <updated>2026-12-29T12:00:00Z</updated>
+    <link rel="alternate" href="https://github.com/synapse-sn/synapse-lang/releases/tag/v6.2.0" />
+    <summary>First-class resumable Algebraic Effects (E97–E99), built-in VM CTFE &amp; const_table .rodata baking (E100–E101), quick-specialize (8.75x speedup), NEON/WASM SIMD128 f64x2, and pure .sn security scanner sn-sec.</summary>
+  </entry>
+  <entry>
+    <id>tag:sn.minseok.online,2026:release:v6.1.0</id>
+    <title>Synapse Lang v6.1.0 — Beats rustc -O3 on fannkuch-redux &amp; n-body (4-Wide SLP + 0-VEX SSE2)</title>
+    <updated>2026-12-29T09:00:00Z</updated>
+    <link rel="alternate" href="https://github.com/synapse-sn/synapse-lang/releases/tag/v6.1.0" />
+    <summary>Top-pipelined 4-wide f64 SLP, SESE small unroll, loop peeling, reverse IV, Pattern 7-fast XMM copy, and XMM remat folding beating rustc -O3 on both fannkuch-redux (147.7 ms) and n-body (170.5 ms).</summary>
+  </entry>
+  <entry>
+    <id>tag:sn.minseok.online,2026:release:v6.0.0</id>
+    <title>Synapse Lang v6.0.0 — Blood x Rattle Hardening, O3 Translation Validation &amp; Constant-Time Secret</title>
+    <updated>2026-12-29T04:00:00Z</updated>
+    <link rel="alternate" href="https://github.com/synapse-sn/synapse-lang/releases/tag/v6.0.0" />
+    <summary>O3 Translation Validation (0 fallbacks), Secret&lt;T&gt; constant-time side-channel checking (E88 / --check-ct), proof-guided BCE, explicit-state model checker (std.verify), and seeded VM.</summary>
+  </entry>
+</feed>

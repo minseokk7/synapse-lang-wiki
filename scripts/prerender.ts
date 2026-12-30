@@ -387,6 +387,157 @@ function buildRobotsTxt(): string {
 Allow: /
 
 Sitemap: ${SITE_CONFIG.canonicalOrigin}/sitemap.xml
+# AI Agent Reference: ${SITE_CONFIG.canonicalOrigin}/llms.txt
+# Full API & Diagnostics Reference: ${SITE_CONFIG.canonicalOrigin}/llms-full.txt
+`;
+}
+
+function buildLlmsTxt(): string {
+  const origin = SITE_CONFIG.canonicalOrigin;
+  const totalFns = Object.values(STD_MODULE_API_DETAILS).reduce((acc, m) => acc + m.functions.length, 0);
+  const docLines = WIKI_ARTICLES.map((a) => `- [${a.title.en}](${origin}/docs/${a.slug}): ${a.summary.en}`).join('\n');
+  const manualLines = MANUAL_CHAPTERS.map(
+    (ch) => `- [Chapter ${ch.number}: ${ch.title.en}](${origin}/learn/${ch.slug}): ${ch.summary.en}`
+  ).join('\n');
+
+  return `# Synapse Lang (snc) v7.0.0
+
+> Zero-dependency, self-hosting systems programming language (.sn) uniting an SSA-O3 native AOT compiler, a production bytecode VM interpreter (--vm / --sandbox), 0-Dep LSP 3.0, live DAP debugger, pure .sn security scanner (sn-sec), and Dual-Implementation Micro-TCB verification (.snmir v2) in one 2.08 MiB binary.
+> Disambiguation: Official project by synapse-sn (https://github.com/synapse-sn/synapse-lang). Not affiliated with Microsoft Azure Synapse Analytics.
+
+## Key Facts (v7.0.0)
+- Single binary: 2.08 MiB (2,179,072 B), 3-Stage Fixed Point (Stage2 == Stage3), 0 external dependencies (no LLVM, MSVC, GCC, or Rust toolchain needed).
+- Micro-TCB self-verification: 1,158 functions, 0 unsafe, 0 SMT errors (--strict --forbid-unsafe), cross-verified against 352-line 0-dep Rust sn-core via .snmir v2.
+- Standard library: ${STD_MODULES.length} std/*.sn modules + dsp_ui (${totalFns} public APIs), including std.regex, std.time, std.fs_ext, std.sqlite, std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI.
+- Diagnostics: ${ERROR_CODES.length} static/security codes (E10–E104), including Generics v2 where bounds (E102), explicit 'a lifetimes (E103), and strict Trait/0-Leak dyn Trait contracts (E104).
+- Performance: Beats rustc -O3 on both fannkuch-redux (147.7 ms, 5.6 KB) and n-body (170.5 ms, 8.7 KB); 0-VEX SSE2 fallback audited.
+
+## Complete Reference for Agents
+- [Full Syntax, ${STD_MODULES.length} Stdlib Signatures & E10–E104 Diagnostics](${origin}/llms-full.txt)
+- [Release Feed (Atom)](${origin}/feed.xml)
+- [Browser WASM Playground](${origin}/playground)
+- [Installation & SHA-256 Checksums](${origin}/install)
+- [8-Language Benchmarks](${origin}/benchmarks)
+
+## Documentation (${WIKI_ARTICLES.length} Guides)
+${docLines}
+
+## Interactive Learning Manual (${MANUAL_CHAPTERS.length} Chapters)
+${manualLines}
+`;
+}
+
+function buildLlmsFullTxt(): string {
+  const origin = SITE_CONFIG.canonicalOrigin;
+  const totalFns = Object.values(STD_MODULE_API_DETAILS).reduce((acc, m) => acc + m.functions.length, 0);
+
+  const errLines = ERROR_CODES.map(
+    (e) => `- \`${e.code}\` (\`${e.diagnosticId}\`, stage=${e.stage}): ${e.summary.en} | Fix: ${e.fix.en}`
+  ).join('\n');
+
+  const stdSections = Object.entries(STD_MODULE_API_DETAILS)
+    .map(([modName, detail]) => {
+      const eff = detail.effects.length > 0 ? detail.effects.join(', ') : 'pure';
+      const fns = detail.functions.map((f) => `  - \`${f.signature}\` — ${f.doc}`).join('\n');
+      return `### ${modName} (${detail.functions.length} APIs, effects: ${eff})\n${fns}`;
+    })
+    .join('\n\n');
+
+  return `# Synapse Lang (snc) v7.0.0 — Full Machine-Readable Reference
+Canonical: ${origin}
+Repository: ${SITE_CONFIG.links.github}
+Stdlib Modules: ${STD_MODULES.length} std/*.sn + dsp_ui (${totalFns} public APIs)
+Diagnostics: ${ERROR_CODES.length} codes (E10–E104)
+
+## 1. Core Syntax & Language Invariants
+- Entrypoint: \`pub fn main() -> i32 effects { io, mem } { return 0; }\`
+- Mutability: \`let x = 1;\` (immutable) vs \`let mut x = 1;\` (mutable, E45 otherwise).
+- Effects: explicit capability sets (\`pure\`, \`io\`, \`mem\`, \`fs_read\`, \`fs_write\`, \`shell\`, \`ffi\`, \`gc\`, user \`effect\`). Undeclared call fails with E47.
+- Contracts & Proofs: \`requires { ... }\`, \`ensures { ... }\`, \`invariant { ... }\`, \`decreases { ... }\`, \`prove { ... }\`, \`#[never_panics]\`, \`#[total]\`.
+- Ownership (OWN-ISLAND 5-tier): \`let own p = mem_alloc(n);\` (Tier 1), \`island\` / \`region\` (Tier 2), \`cslab\`/\`gcdom\` with \`effects { gc }\` (Tier 3), \`island_freeze()\` (Tier 4), \`Secret<T>\` / \`Tainted<T>\` information-flow & constant-time checks (E81/E82/E88).
+- Track C-1 (v7.0.0): multi-pass Generics v2 with \`where T: Trait\` bounds (E102), explicit \`'a\` lifetime outlives validation (E103), strict Trait contract validation & 0-leak static type-tag \`dyn Trait\` (E104).
+- Algebraic Effects & CTFE: \`effect\`, \`eff fn\`, \`perform\`, \`handle ... with ...\`, \`resume\`/\`resume_clone\`/\`abort\` (E97–E99); \`const fn\` & \`const_table(N, f)\` (E100–E101).
+
+## 2. Essential CLI Commands (snc v7.0.0)
+- \`snc verify <file.sn> --strict --forbid-unsafe [--emit-snmir out.snmir] [--json]\`
+- \`snc run <file.sn> --vm | --sandbox --leak-fail [--check-ct] [--seed N]\`
+- \`snc build <file.sn> --release [--cpu avx2|sse2] [--hardened] [--target native|native-dll|elf64|elf64-dyn|arm64-linux|arm64-macos|wasm|bytecode] [--emit-wit] -o <out>\`
+- \`snc test <file.sn> [--vm] [--seed N] [--cases N]\`
+- \`snc eval "<expr>"\` · \`snc repl\` · \`snc lsp\` · \`snc dap\` · \`snc hash <file>\`
+- \`sn-sec <path> [--sarif out.sarif] [--strict]\` (0-Dep pure .sn static & binary W^X/PIE/CodeSig scanner)
+
+## 3. Compiler Diagnostics (${ERROR_CODES.length} Codes: E10–E104)
+${errLines}
+
+## 4. Standard Library API Signatures (${STD_MODULES.length} std/* + dsp_ui = ${totalFns} APIs)
+${stdSections}
+`;
+}
+
+function buildFeedXml(): string {
+  const origin = SITE_CONFIG.canonicalOrigin;
+  const entries = [
+    {
+      version: 'v7.0.0',
+      date: '2026-12-30T10:00:00Z',
+      title: 'Synapse Lang v7.0.0 — Track C Complete (Generics v2, Lifetimes, 0-Leak dyn Trait, 68 Stdlib, Dual-Verifier .snmir v2)',
+      summary: 'Multi-pass Generics v2 (E102), explicit lifetime outlives checker (E103), strict Trait & 0-leak dyn Trait (E104), 4 new stdlib modules (std.regex, std.time, std.fs_ext, std.sqlite), cross-platform WASAPI/CoreAudio/ALSA audio streams, macOS Cocoa/Linux Wayland/SVG GUI, and Dual-Implementation .snmir v2 verification against 352-line Rust sn-core.'
+    },
+    {
+      version: 'v6.4.0',
+      date: '2026-12-30T07:30:00Z',
+      title: 'Synapse Lang v6.4.0 — WASM Imports/call_indirect, WASI WIT, DWARF5/PDB/DAP & Apple Silicon Fixed Point',
+      summary: 'WASM Import section & funcref call_indirect, WASI Preview 2 WIT/ESM bindgen, DWARF v5 / PDB MSF 7.0 / live DAP debugger, and real Apple Silicon 2-stage self-hosting fixed point.'
+    },
+    {
+      version: 'v6.3.0',
+      date: '2026-12-30T04:00:00Z',
+      title: 'Synapse Lang v6.3.0 — Architecture Hardening, ARM64 PIE & Frozen Island Read-Only Guard',
+      summary: 'Algebraic Effects v2 (16 params, f64/Secret preservation), Linux ARM64 ET_DYN PIE + ADRP+ADD, Frozen Island static+runtime read-only traps, and unified VM security policy.'
+    },
+    {
+      version: 'v6.2.0',
+      date: '2026-12-29T12:00:00Z',
+      title: 'Synapse Lang v6.2.0 — Resumable Algebraic Effects, const fn CTFE, Quick-Specialize & sn-sec',
+      summary: 'First-class resumable Algebraic Effects (E97–E99), built-in VM CTFE & const_table .rodata baking (E100–E101), quick-specialize (8.75x speedup), NEON/WASM SIMD128 f64x2, and pure .sn security scanner sn-sec.'
+    },
+    {
+      version: 'v6.1.0',
+      date: '2026-12-29T09:00:00Z',
+      title: 'Synapse Lang v6.1.0 — Beats rustc -O3 on fannkuch-redux & n-body (4-Wide SLP + 0-VEX SSE2)',
+      summary: 'Top-pipelined 4-wide f64 SLP, SESE small unroll, loop peeling, reverse IV, Pattern 7-fast XMM copy, and XMM remat folding beating rustc -O3 on both fannkuch-redux (147.7 ms) and n-body (170.5 ms).'
+    },
+    {
+      version: 'v6.0.0',
+      date: '2026-12-29T04:00:00Z',
+      title: 'Synapse Lang v6.0.0 — Blood x Rattle Hardening, O3 Translation Validation & Constant-Time Secret',
+      summary: 'O3 Translation Validation (0 fallbacks), Secret<T> constant-time side-channel checking (E88 / --check-ct), proof-guided BCE, explicit-state model checker (std.verify), and seeded VM.'
+    }
+  ];
+
+  const entryXml = entries
+    .map(
+      (e) => `  <entry>
+    <id>tag:sn.minseok.online,2026:release:${escapeHtmlText(e.version)}</id>
+    <title>${escapeHtmlText(e.title)}</title>
+    <updated>${e.date}</updated>
+    <link rel="alternate" href="https://github.com/synapse-sn/synapse-lang/releases/tag/${escapeHtmlAttr(e.version)}" />
+    <summary>${escapeHtmlText(e.summary)}</summary>
+  </entry>`
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>${origin}/feed.xml</id>
+  <title>Synapse Lang (snc) Releases</title>
+  <subtitle>Official releases for Synapse Lang — Zero-Dependency Self-Hosting Systems Programming Language</subtitle>
+  <updated>${entries[0].date}</updated>
+  <link rel="self" href="${origin}/feed.xml" />
+  <link rel="alternate" href="${origin}/docs/changelog" />
+  <author><name>Synapse Lang Team (synapse-sn)</name></author>
+${entryXml}
+</feed>
 `;
 }
 
@@ -407,16 +558,25 @@ function main(): void {
   // SPA fallback 404.html (Cloudflare Pages)
   writeFileSync(join(distDir, '404.html'), template, 'utf8');
 
-  // Sitemap & robots.txt
+  // Sitemap, robots.txt, llms.txt, llms-full.txt & Atom release feed
   const sitemapXml = buildSitemapXml(targets);
   const robotsTxt = buildRobotsTxt();
+  const llmsTxt = buildLlmsTxt();
+  const llmsFullTxt = buildLlmsFullTxt();
+  const feedXml = buildFeedXml();
   writeFileSync(join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
   writeFileSync(join(publicDir, 'sitemap.xml'), sitemapXml, 'utf8');
   writeFileSync(join(distDir, 'robots.txt'), robotsTxt, 'utf8');
   writeFileSync(join(publicDir, 'robots.txt'), robotsTxt, 'utf8');
+  writeFileSync(join(distDir, 'llms.txt'), llmsTxt, 'utf8');
+  writeFileSync(join(publicDir, 'llms.txt'), llmsTxt, 'utf8');
+  writeFileSync(join(distDir, 'llms-full.txt'), llmsFullTxt, 'utf8');
+  writeFileSync(join(publicDir, 'llms-full.txt'), llmsFullTxt, 'utf8');
+  writeFileSync(join(distDir, 'feed.xml'), feedXml, 'utf8');
+  writeFileSync(join(publicDir, 'feed.xml'), feedXml, 'utf8');
 
   process.stdout.write(
-    `[prerender] generated ${targets.length} static routes (with semantic SSG bodies) + 404.html + sitemap.xml + robots.txt\n`
+    `[prerender] generated ${targets.length} static routes (with semantic SSG bodies) + 404.html + sitemap.xml + robots.txt + llms.txt + llms-full.txt + feed.xml\n`
   );
 }
 

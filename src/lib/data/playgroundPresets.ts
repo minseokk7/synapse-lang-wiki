@@ -6,6 +6,7 @@ export interface PlaygroundPreset {
   readonly description: LocalizedText;
   readonly defaultMode: 'run' | 'verify';
   readonly code: string;
+  readonly fixCode?: string;
 }
 
 export const PLAYGROUND_PRESETS: readonly PlaygroundPreset[] = [
@@ -456,6 +457,37 @@ pub fn main() -> i64 effects { io, mem } {
   print_i64(total);
   print_i64(handled);
   print_i64(bonus);
+  return 0;
+}`
+  },
+  {
+    id: 'security-ct-fix',
+    label: { ko: '보안 진단 체험 (E82 · 원클릭 수정)', en: 'Security Trap (E82 · 1-Click Fix)' },
+    description: {
+      ko: 'Secret<i64> 기밀 토큰을 stdout에 직접 출력하려는 취약 코드를 Micro-TCB가 실행 전 E82(SN-SECRET-001)로 즉시 차단합니다. 상단의 「✨ 보안 수정 코드 적용」 버튼으로 안전한 상수-시간 검증 코드로 고쳐 실행해 보세요.',
+      en: 'Demonstrates Micro-TCB catching a Secret<i64> stdout leak statically as E82 (SN-SECRET-001) before execution. Click "✨ Apply Safe Fix" to patch it into a leak-free constant-time check.'
+    },
+    defaultMode: 'verify',
+    code: `// [의도된 취약점] Secret<i64> 기밀 토큰을 print_i64로 외부 출력 시도 -> E82 (SN-SECRET-001) 차단!
+fn leak_api_key(api_key: Secret<i64>) -> i64 effects { io } {
+  print_i64(api_key); // ❌ Micro-TCB 정적 차단 지점 (E82)
+  return 0;
+}
+
+pub fn main() -> i32 effects { io } {
+  let key: Secret<i64> = 987654321;
+  leak_api_key(key);
+  return 0;
+}`,
+    fixCode: `// [보안 수정 완료] Secret<i64> 출력 제거 + 분기 없는 상수-시간 비트마스크 선택 (E82 & E88 동시 통과!)
+fn ct_select_mask(mask: Secret<i64>, a: i64, b: i64) -> i64 effects { pure } {
+  return bit_or(bit_and(a, mask), bit_and(b, bit_xor(mask, -1)));
+}
+
+pub fn main() -> i32 effects { io } {
+  // Secret 원문 출력이나 if 분기 없이 상수-시간 비트마스크(-1=허용, 0=거부)로 결과 코드만 선택
+  let ok = ct_select_mask(-1, 1, 0);
+  print_i64(ok);
   return 0;
 }`
   }

@@ -621,6 +621,89 @@ pub fn main() -> i32 effects { io, mem } {
 }`
           }
         ]
+      },
+      {
+        id: 'recipe-6-v7-regex-time-fs-sqlite',
+        title: { ko: '레시피 6: v7.0 실전 백엔드 스택 (`std.regex` · `std.time` · `std.fs_ext` · `std.sqlite`)', en: 'Recipe 6: v7.0 Practical Backend Stack (`std.regex`, `std.time`, `std.fs_ext`, `std.sqlite`)' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`v7.0.0`에 신설된 4개 실전 모듈은 외부 빌드 의존성 없이 ReDoS-안전 선형 시간 정규식(`std.regex`), ISO-8601 UTC 날짜/시계(`std.time`), 경로 탈출(`..`) 차단 파일 조작(`std.fs_ext`), 파라미터 바인딩 기반 SQLite3(`std.sqlite`)를 제공합니다.',
+              en: 'The 4 practical modules introduced in v7.0.0 deliver ReDoS-proof linear-time regex (`std.regex`), ISO-8601 UTC timestamps (`std.time`), traversal-safe filesystem helpers (`std.fs_ext`), and parameterized SQLite3 queries (`std.sqlite`) with zero build-time dependencies.'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'recipe_v7_practical_stack.sn',
+            code: `use std.regex;
+use std.time;
+use std.fs_ext;
+use std.sqlite;
+
+pub fn main() -> i32 effects { io, ffi, mem } {
+  // 1) O(n*m) Thompson NFA 정규식 (ReDoS 원천 차단)
+  let ok = regex_match_quick("^synapse-[0-9]+$", "synapse-700");
+  print_i64(ok); // 1
+
+  // 2) ISO-8601 UTC 포맷 & 파싱 왕복
+  let own ts_buf = mem_alloc(32);
+  let epoch = time_to_unix_secs(2026, 12, 30, 12, 0, 0);
+  time_format_iso8601(epoch, ts_buf, 32); // "2026-12-30T12:00:00Z"
+
+  // 3) 경로 탈출 차단 안전 결합 (.. 주입 시 -1 반환)
+  let own safe_path = mem_alloc(128);
+  let blocked = fs_safe_join("/var/data", "../etc/passwd", safe_path, 128);
+  print_i64(blocked); // -1 (차단됨)
+
+  // 4) 동적 SQLite3 Prepared Statement (SQL 인젝션 차단)
+  if sqlite_available() == 1 {
+    let db = sqlite_open(":memory:");
+    defer { sqlite_close(db); }
+    sqlite_exec(db, "CREATE TABLE logs(id INTEGER, note TEXT);");
+    let st = sqlite_prepare(db, "INSERT INTO logs VALUES (?1, ?2);");
+    defer { sqlite_finalize(st); }
+    sqlite_bind_i64(st, 1, 700);
+    sqlite_bind_text(st, 2, ts_buf, 20);
+    sqlite_step(st);
+  }
+  return 0;
+}`
+          }
+        ]
+      },
+      {
+        id: 'recipe-7-v7-audio-stream-svg',
+        title: { ko: '레시피 7: 크로스플랫폼 오디오 스트림(`std.audio`) & `<svg>` Zero-WebView UI', en: 'Recipe 7: Cross-Platform Audio Stream (`std.audio`) & `<svg>` Zero-WebView UI' },
+        blocks: [
+          {
+            kind: 'paragraph',
+            text: {
+              ko: '`std.audio`는 Windows WASAPI, macOS CoreAudio, Linux ALSA, 그리고 CI/VM용 결정론 헤드리스 링버퍼를 단일 `audio_stream_*` API로 통합합니다. UI 엔진(`std.ui_css`·`std.ui_dom`·`std.ui_window`)은 `rgb()`/`rgba()`/`hsl()`/`hsla()`, 인라인 `<svg>` 벡터 요소, 마우스 휠 스크롤을 macOS Cocoa+CoreText와 Linux Wayland/X11+FreeType까지 지원합니다.',
+              en: '`std.audio` unifies Windows WASAPI, macOS CoreAudio, Linux ALSA, and deterministic headless/VM ring buffers under one `audio_stream_*` API. The Zero-WebView UI stack adds `rgb()`/`rgba()`/`hsl()`/`hsla()`, inline `<svg>`, and mouse-wheel scrolling across Win32, macOS Cocoa+CoreText, and Linux Wayland/X11+FreeType.'
+            }
+          },
+          {
+            kind: 'code',
+            lang: 'sn',
+            filename: 'recipe_v7_audio_and_svg.sn',
+            code: `use std.audio;
+
+pub fn main() -> i32 effects { io, ffi, mem } {
+  // 헤드리스/OS 자동 선택 실시간 48kHz 스테레오 스트림
+  let st = audio_stream_new_headless(48000, 2, 128);
+  defer { audio_stream_close(st); }
+  audio_stream_start(st);
+
+  let own pcm = mem_alloc(128 * 2 * 4);
+  let written = audio_stream_write_f32(st, pcm, 128);
+  print_i64(written); // 128 frames queued with 0 drop
+  audio_stream_stop(st);
+  return 0;
+}`
+          }
+        ]
       }
     ]
   }

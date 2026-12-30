@@ -154,6 +154,30 @@
               {wikiStore.locale === 'ko' ? '진단 코드 (E10–E104)' : 'Diagnostics (E10–E104)'}
             </a>
           </li>
+          <li>
+            <a
+              href="/docs/security-dual-verifier"
+              class="text-white/60 no-underline hover:text-white"
+              onclick={(e) => {
+                e.preventDefault();
+                wikiStore.navigate('security-dual-verifier');
+              }}
+            >
+              {wikiStore.locale === 'ko' ? '보안 · 이중 검증 (.snmir v2)' : 'Security & Dual-Verifier'}
+            </a>
+          </li>
+          <li>
+            <a
+              href="/docs/changelog"
+              class="text-white/60 no-underline hover:text-white"
+              onclick={(e) => {
+                e.preventDefault();
+                wikiStore.navigate('changelog');
+              }}
+            >
+              {wikiStore.locale === 'ko' ? '릴리즈 노트 (v7.0.0)' : 'Release Notes (v7.0.0)'}
+            </a>
+          </li>
         </ul>
       </div>
 
@@ -220,6 +244,16 @@
               class="text-white/60 no-underline hover:text-white"
             >
               Synapse Kit ↗
+            </a>
+          </li>
+          <li>
+            <a href="/llms.txt" class="text-white/60 no-underline hover:text-white">
+              llms.txt (AI Docs)
+            </a>
+          </li>
+          <li>
+            <a href="/feed.xml" class="text-white/60 no-underline hover:text-white">
+              Atom Feed (/feed.xml)
             </a>
           </li>
         </ul>

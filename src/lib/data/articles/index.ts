@@ -6,6 +6,7 @@ import { RUNTIME_AND_VM_ARTICLES } from './runtimeAndVm';
 import { DOMAINS_AND_INTEROP_ARTICLES } from './domainsAndInterop';
 import { SPECS_AND_COOKBOOK_ARTICLES } from './specsAndCookbook';
 import { COMPILER_AND_DEPLOY_ARTICLES } from './compilerAndDeploy';
+import { RELEASES_AND_SECURITY_ARTICLES } from './releasesAndSecurity';
 import { REFERENCE_DOCS_ARTICLES } from './referenceDocs';
 
 export const WIKI_ARTICLES: readonly WikiArticle[] = [
@@ -19,7 +20,9 @@ export const WIKI_ARTICLES: readonly WikiArticle[] = [
   ...SPECS_AND_COOKBOOK_ARTICLES.filter((a) => a.category === 'domains'),
   ...STDLIB_GUIDES_ARTICLES.filter((a) => a.category === 'domains'),
   ...COMPILER_AND_DEPLOY_ARTICLES,
-  ...REFERENCE_DOCS_ARTICLES
+  ...RELEASES_AND_SECURITY_ARTICLES.filter((a) => a.category === 'compiler'),
+  ...REFERENCE_DOCS_ARTICLES,
+  ...RELEASES_AND_SECURITY_ARTICLES.filter((a) => a.category === 'reference')
 ];
 
 export const ARTICLES_BY_SLUG: ReadonlyMap<string, WikiArticle> = new Map(
