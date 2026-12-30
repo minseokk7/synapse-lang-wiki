@@ -408,5 +408,55 @@ pub fn main() -> i64 effects { io, mem } {
   print_i64(selected); // triangular(20) proved = 210
   return 0;
 }`
+  },
+  {
+    id: 'v64-effects-ctfe',
+    label: { ko: 'v6.4 대수적 이펙트 · CTFE · &mut', en: 'v6.4 Effects · CTFE · &mut' },
+    description: {
+      ko: 'v6.4 브라우저 WASM 패리티: for 범위 루프, const_table 룩업 테이블, &mut 참조 역참조, 1-shot 대수적 이펙트(perform/handle/resume) 통합 실행',
+      en: 'v6.4 browser WASM parity: for range loops, const_table CTFE LUTs, &mut references, and 1-shot algebraic effects (perform/handle/resume).'
+    },
+    defaultMode: 'run',
+    code: `// v6.4.0 브라우저 WASM 플레이그라운드 패리티 쇼케이스
+const fn square_plus(n: i64) -> i64 effects { pure } {
+  return n * n + 1;
+}
+
+const LUT: [i64; 5] = const_table(5, square_plus);
+
+effect Yield {
+  fn emit(v: i64) -> i64;
+}
+
+eff fn emit_lut_sum() -> i64 effects { Yield } {
+  let mut acc = 0;
+  for i in 0..5 {
+    acc = acc + perform Yield::emit(LUT[i]);
+  }
+  return acc;
+}
+
+fn add_via_ref(dst: &mut i64, delta: i64) -> i64 effects { pure } {
+  *dst = *dst + delta;
+  return *dst;
+}
+
+pub fn main() -> i64 effects { io, mem } {
+  let mut total = 0;
+  let handled = handle { emit_lut_sum() } with {
+    Yield::emit(v, k) => {
+      total = total + v;
+      resume(k, v * 2);
+    }
+  };
+  let mut bonus = handled;
+  add_via_ref(&mut bonus, total);
+
+  // LUT = [1, 2, 5, 10, 17] (i = 0..4) -> total = 35, handled = 70, bonus = 105
+  print_i64(total);
+  print_i64(handled);
+  print_i64(bonus);
+  return 0;
+}`
   }
 ];

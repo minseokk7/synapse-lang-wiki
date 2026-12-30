@@ -732,11 +732,15 @@ pub fn audio_block(det: i64, pcm: i64, ring: i64) -> i64 effects { mem } {
               <span>{t(activePipelineStage.detail, wikiStore.locale)}</span>
             </div>
             <a
-              href={`/docs/${activePipelineStage.docSlug}`}
+              href={activePipelineStage.docSlug === 'benchmarks' ? '/benchmarks' : `/docs/${activePipelineStage.docSlug}`}
               class="shrink-0 font-mono text-xs font-semibold text-[var(--accent-text)] no-underline hover:underline"
               onclick={(e) => {
                 e.preventDefault();
-                wikiStore.navigate(activePipelineStage.docSlug);
+                if (activePipelineStage.docSlug === 'benchmarks') {
+                  wikiStore.navigatePath('/benchmarks');
+                } else {
+                  wikiStore.navigate(activePipelineStage.docSlug);
+                }
               }}
             >
               {wikiStore.locale === 'ko' ? '가이드 →' : 'Guide →'}

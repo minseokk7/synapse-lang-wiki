@@ -568,7 +568,7 @@ pub fn call_host_and_pack() -> i64 effects { io, ffi } {
               ['snc cimport <header.h>', 'C99 / C11 Headers', { ko: '구조체 레이아웃·상수·`extern "C"` 선언 `.sn` 래퍼 자동 생성', en: 'Auto-generates struct layouts, constants & `extern "C"` `.sn` wrappers' }],
               ['snc rsimport <lib.rs>', 'Rust Crates', { ko: 'FFI 경계 `std::panic::catch_unwind` 패닉 방어 래퍼 + `.sn` 바인딩', en: 'Emits `std::panic::catch_unwind` panic-safe FFI shims + `.sn` bindings' }],
               ['snc cppimport <api.hpp>', 'C++17 / C++20', { ko: 'C++ 예외가 ABI를 넘지 않도록 `try/catch` C-래퍼 + `.sn` 바인딩 생성', en: 'Generates `try/catch` exception-safe C shims + `.sn` bindings' }],
-              ['snc bindgen <mod.sn> --tauri', 'Tauri v2 / JS / WIT', { ko: 'Tauri v2 커맨드 브리지, C `.h` 헤더, `--target wasm --wit` JS/WIT 글루', en: 'Tauri v2 command bridge, C `.h` header, and `--target wasm --wit` JS/WIT glue' }]
+              ['snc bindgen <mod.sn> --tauri', 'Tauri v2 / JS / WIT', { ko: 'Tauri v2 커맨드 브리지, C `.h` 헤더, `--target wasm --emit-wit` JS/WIT 글루', en: 'Tauri v2 command bridge, C `.h` header, and `--target wasm --emit-wit` JS/WIT glue' }]
             ]
           },
           {
@@ -584,7 +584,7 @@ snc cimport third_party\\sqlite3.h -o src\\bindings\\sqlite3.sn
 snc rsimport crates\\dsp_core\\src\\lib.rs -o src\\bindings\\dsp_core.sn
 
 # WebAssembly 1.0 + WIT/JS 글루 동시 출력
-snc build src\\kernel.sn --target wasm --wit -o dist\\kernel.wasm`
+snc build src\\kernel.sn --target wasm --emit-wit -o dist\\kernel.wasm`
           },
           {
             kind: 'table',

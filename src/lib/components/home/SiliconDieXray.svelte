@@ -106,11 +106,15 @@
         <div class="mt-6 flex items-center justify-between border-t border-[var(--border-fg)] pt-3.5 font-mono text-xs">
           <span class="text-[var(--muted)]">SPEC // SELF-HOSTING SILICON</span>
           <a
-            href={`/docs/${activeBlock.docSlug}`}
+            href={activeBlock.docSlug === 'benchmarks' ? '/benchmarks' : `/docs/${activeBlock.docSlug}`}
             class="font-semibold text-[var(--accent-text)] no-underline hover:underline"
             onclick={(e) => {
               e.preventDefault();
-              wikiStore.navigate(activeBlock.docSlug);
+              if (activeBlock.docSlug === 'benchmarks') {
+                wikiStore.navigatePath('/benchmarks');
+              } else {
+                wikiStore.navigate(activeBlock.docSlug);
+              }
             }}
           >
             {wikiStore.locale === 'ko' ? '문서 보기 →' : 'Read Docs →'}

@@ -260,7 +260,7 @@ pub fn audio_callback(det: i64, pcm_q16: i64, meter_ring: i64) -> i64 effects { 
     highlights: [
       { ko: '브라우저 번들 0 MB · 순수 네이티브 단일 실행 파일', en: '0 MB browser runtime · single native executable' },
       { ko: 'OCP 커스텀 태그 ABI로 외부 위젯 자유 확장', en: 'Extensible via OCP custom tag registry vtable ABI' },
-      { ko: 'WASM 타깃(--target wasm --wit)으로 브라우저 캔버스 공유', en: 'Shares layout & scene code on web via --target wasm' }
+      { ko: 'WASM 타깃(--target wasm --emit-wit)으로 브라우저 캔버스 공유', en: 'Shares layout & scene code on web via --target wasm --emit-wit' }
     ],
     code: `use std.ring;
 use std.ui_theme;

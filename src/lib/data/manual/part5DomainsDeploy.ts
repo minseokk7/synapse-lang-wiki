@@ -368,7 +368,7 @@ snc pkg verify-pk dist\\release.tar --pub keys\\release.ed25519.pub
 snc build src\\main.sn --release --lto --debug -o dist\\app-win-x64.exe
 snc build src\\main.sn --release --lto --target elf64 -o dist\\app-linux-x64
 snc build src\\main.sn --release --target arm64-linux -o dist\\app-arm64
-snc build src\\main.sn --release --target wasm --wit -o dist\\app.wasm
+snc build src\\main.sn --release --target wasm --emit-wit -o dist\\app.wasm
 
 # 5) Perfetto 컴파일 병목 트레이스 & 루프 연료 하드닝 빌드
 snc build src\\main.sn --release --trace out\\trace.json --hardened --fuel 10000000 -o dist\\app-hardened.exe`

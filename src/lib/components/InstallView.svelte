@@ -21,8 +21,8 @@
         activeTab = 'linux';
         detectedOs = 'Linux x86-64';
       } else if (ua.includes('mac')) {
-        activeTab = 'bun';
-        detectedOs = 'macOS';
+        activeTab = 'linux';
+        detectedOs = 'macOS Apple Silicon';
       }
     } catch {
       detectedOs = '';
@@ -31,7 +31,7 @@
 
   const TABS: readonly { id: PlatformTab; label: string; sub: string }[] = [
     { id: 'windows', label: 'Windows (1-Line)', sub: 'PowerShell · PATH + .sn 아이콘' },
-    { id: 'linux', label: 'Linux x64 (1-Line)', sub: 'Static PIE ELF64 · 0-libc' },
+    { id: 'linux', label: 'Linux / macOS (1-Line)', sub: 'x64 · ARM64 · Apple Silicon' },
     { id: 'bun', label: 'Bun / npm', sub: 'bun add -g synapse-lang' },
     { id: 'scoop', label: 'Scoop', sub: 'Windows Package Manager' }
   ];
@@ -129,8 +129,8 @@ snc eval "21 * 2"`}
       {:else if activeTab === 'linux'}
         <CodeBlock
           lang="bash"
-          filename="Linux x86-64 (sh / bash)"
-          code={`# 외부 libc 의존성 0% 정적 PIE 바이너리 자동 설치
+          filename="Linux (x86-64 / ARM64) & macOS Apple Silicon (sh / bash / zsh)"
+          code={`# OS·아키텍처 자동 감지(Linux x64/ARM64 · macOS Apple Silicon) + SHA-256 Fail-Closed 검증
 curl -fsSL ${SITE_CONFIG.links.installSh} | sh
 
 # 설치 확인 및 즉시 실행

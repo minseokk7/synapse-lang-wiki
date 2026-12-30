@@ -53,7 +53,19 @@ const SN_KEYWORDS = new Set([
   'panic',
   'borrow',
   'move',
-  'island'
+  'drop',
+  'owned',
+  'island',
+  'effect',
+  'eff',
+  'perform',
+  'handle',
+  'with',
+  'resume',
+  'resume_clone',
+  'abort',
+  'const_table',
+  'mem_freeze_ro'
 ]);
 
 const SN_EFFECTS = new Set(['pure', 'io', 'mem', 'net', 'gc', 'ffi', 'fs_read', 'fs_write', 'fs', 'shell']);

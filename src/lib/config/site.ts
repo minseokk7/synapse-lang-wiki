@@ -81,13 +81,13 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Windows x86-64 (AVX2 / FMA3)',
       en: 'Windows x86-64 (AVX2 / FMA3)'
     },
-    sizeLabel: '2.08 MiB',
-    sizeBytes: 2176512,
-    sha256: 'B29458E921519379A552243097E0860AAD8468C08C4AEDB0DECFF45767B867C2',
+    sizeLabel: '1.98 MiB',
+    sizeBytes: 2072576,
+    sha256: 'E5A705E86B1346B5C90828A7E23501DC599CC811202E9CC1422E20275FAFF00C',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc.exe',
     note: {
-      ko: 'v6.3.0 3-Stage --release 고정점 (Stage2 == Stage3) · Frozen Island RO · VM 통합 보안 · 이펙트 v2 · ARM64 PIE',
-      en: 'v6.3.0 3-Stage --release fixed point (Stage2 == Stage3) · Frozen Island RO · Unified VM Sec · Effects v2 · ARM64 PIE'
+      ko: 'v6.4.0 3-Stage --release 고정점 (Stage2 == Stage3) · 1,095 fns · WASM Import/call_indirect · DWARF5/PDB/DAP · 보안 마감',
+      en: 'v6.4.0 3-Stage --release fixed point (Stage2 == Stage3) · 1,095 fns · WASM Imports/call_indirect · DWARF5/PDB/DAP'
     }
   },
   {
@@ -96,13 +96,13 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Windows x86-64 (SSE2 베이스라인)',
       en: 'Windows x86-64 (SSE2 Baseline)'
     },
-    sizeLabel: '2.07 MiB',
-    sizeBytes: 2171904,
-    sha256: '8A44804C6BA99A9A6259288CEF19D01686FF1222BF2731069557F63D62D4D4D8',
+    sizeLabel: '1.97 MiB',
+    sizeBytes: 2069504,
+    sha256: '5AB3D47FF84F6D50FAAD49BA5FA70D681A6469F1A5A8DF45D169F44D7AB457BA',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-sse2.exe',
     note: {
-      ko: 'v6.3.0 0-VEX SSE2 출력 감사 완료 · 2-Wide SSE2 SLP + Dekker 무오차 FMA',
-      en: 'v6.3.0 audited 0-VEX SSE2 codegen · 2-Wide SSE2 SLP + Dekker exact FMA'
+      ko: 'v6.4.0 0-VEX SSE2 출력 감사 완료 · 2-Wide SSE2 SLP + Dekker 무오차 FMA',
+      en: 'v6.4.0 audited 0-VEX SSE2 codegen · 2-Wide SSE2 SLP + Dekker exact FMA'
     }
   },
   {
@@ -111,13 +111,43 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Linux x86-64 (Static PIE ELF64)',
       en: 'Linux x86-64 (Static PIE ELF64)'
     },
-    sizeLabel: '2.07 MiB',
-    sizeBytes: 2174664,
-    sha256: 'A050F26D4CAB94A5A67086D17CF105697F38FF1538E5612C6300DD1BB779D332',
+    sizeLabel: '1.97 MiB',
+    sizeBytes: 2070718,
+    sha256: '3FF6BB436F3639094070C687C50C4E9D883B9DBAC3CCD21F90C0804103F4062D',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-linux-x86_64',
     note: {
-      ko: 'v6.3.0 외부 libc 의존성 없는 단일 정적 PIE ELF64 실행 파일',
-      en: 'v6.3.0 zero-dependency static PIE ELF64 executable'
+      ko: 'v6.4.0 외부 libc 의존성 없는 단일 정적 PIE ELF64 셀프호스팅 바이너리',
+      en: 'v6.4.0 zero-dependency static PIE ELF64 self-hosted binary'
+    }
+  },
+  {
+    file: 'snc-linux-aarch64',
+    platform: {
+      ko: 'Linux ARM64 (Static PIE ELF64 + NEON)',
+      en: 'Linux ARM64 (Static PIE ELF64 + NEON)'
+    },
+    sizeLabel: '3.37 MiB',
+    sizeBytes: 3532944,
+    sha256: 'C5339D680ED20CDFECA5E4BE73D1981B011B9E1CC4D38A379D22952DC5FC537A',
+    url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-linux-aarch64',
+    note: {
+      ko: 'v6.4.0 Linux AArch64 네이티브 셀프호스팅 바이너리 (ET_DYN PIE + NEON f64x2 SLP)',
+      en: 'v6.4.0 Linux AArch64 native self-hosted binary (ET_DYN PIE + NEON f64x2 SLP)'
+    }
+  },
+  {
+    file: 'snc-darwin-aarch64',
+    platform: {
+      ko: 'macOS Apple Silicon (ARM64 Mach-O)',
+      en: 'macOS Apple Silicon (ARM64 Mach-O)'
+    },
+    sizeLabel: '3.38 MiB',
+    sizeBytes: 3546084,
+    sha256: 'C8D1DFE87F4DF933EC959452967BB6C695F4AD294AD1BCFED281276272D22153',
+    url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/snc-darwin-aarch64',
+    note: {
+      ko: 'v6.4.0 실기 Apple Silicon 2-Stage 고정점 검증 완료 · 14-Cmd Mach-O + 다중 페이지 SHA-256 CodeDirectory',
+      en: 'v6.4.0 verified 2-stage fixed point on Apple Silicon · 14-Cmd Mach-O + multi-page SHA-256 CodeDirectory'
     }
   },
   {
@@ -126,13 +156,28 @@ export const RELEASE_ASSETS: readonly ReleaseAssetItem[] = [
       ko: 'Windows x86-64 (순수 .sn 보안 검사기)',
       en: 'Windows x86-64 (Pure .sn Security Scanner)'
     },
-    sizeLabel: '50.5 KiB',
-    sizeBytes: 51712,
-    sha256: '304BAA4C0A3B08D5C546E4357814454A4E331653B83C5B11EE9637F5E2A1B9BC',
+    sizeLabel: '54.5 KiB',
+    sizeBytes: 55808,
+    sha256: '6DB42B1ECE26CF0EFBD7CBB6431933C04D6D4D388ECDCBB5E4FFC0BFA1E3DA20',
     url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/sn-sec.exe',
     note: {
-      ko: 'v6.3.0 0-FFI / 0-unsafe 순수 .sn 보안 감사기 (PE/ELF/ARM64 PIE/WASM/.snb · 18규칙 SARIF 2.1.0)',
-      en: 'v6.3.0 0-FFI / 0-unsafe pure .sn security scanner (PE/ELF/ARM64 PIE/WASM/.snb · 18 SARIF 2.1.0 rules)'
+      ko: 'v6.4.0 0-FFI / 0-unsafe 순수 .sn 보안 감사기 (PE ASLR/DEP · Mach-O W^X/PIE/CodeSig · ELF · WASM · .snb · SARIF 2.1.0)',
+      en: 'v6.4.0 0-FFI / 0-unsafe pure .sn security scanner (PE ASLR/DEP · Mach-O W^X/PIE/CodeSig · ELF · WASM · .snb · SARIF 2.1.0)'
+    }
+  },
+  {
+    file: 'sn-sec-linux-x86_64',
+    platform: {
+      ko: 'Linux x86-64 (순수 .sn 보안 검사기)',
+      en: 'Linux x86-64 (Pure .sn Security Scanner)'
+    },
+    sizeLabel: '52.8 KiB',
+    sizeBytes: 54058,
+    sha256: '32DC8FCF911FEE3D36334F142C38808BDBD73FB97E1F4F3C432C5D23B7FC5E0D',
+    url: 'https://github.com/synapse-sn/synapse-lang/releases/latest/download/sn-sec-linux-x86_64',
+    note: {
+      ko: 'v6.4.0 Linux Static PIE 0-Dep 보안 감사기 (CI/컨테이너용)',
+      en: 'v6.4.0 Linux Static PIE 0-dep security scanner for CI/containers'
     }
   }
 ] as const;

@@ -173,7 +173,7 @@ export const COMPILER_AND_DEPLOY_ARTICLES: readonly WikiArticle[] = [
               ['elf64-dyn / elf64-so', 'Linux x86-64 Dynamic PIE / .so', { ko: 'System V AMD64 ABI, 동적 공유 라이브러리 링크', en: 'System V AMD64 ABI, dynamic shared library output' }],
               ['arm64-linux', 'Linux AArch64 Static ELF64', { ko: 'NEON 128-bit (`FMLA V0.2D`), 16-파라미터 스택 슬롯, Raspberry Pi 실기 검증', en: 'NEON 128-bit (`FMLA V0.2D`), 16-param stack ABI, verified on Raspberry Pi' }],
               ['arm64-macos', 'macOS Apple Silicon Mach-O 64', { ko: '`LC_UUID` + `LC_BUILD_VERSION` + Ad-Hoc SHA-256 CodeDirectory 서명', en: '`LC_UUID` + `LC_BUILD_VERSION` + Ad-Hoc SHA-256 CodeDirectory signing' }],
-              ['wasm', 'WebAssembly 1.0 + SIMD128 (.wasm)', { ko: 'O(1) 프리리스트 선형 메모리 할당기 + `--wit` JS/WIT 글루 생성', en: 'O(1) free-list allocator + optional `--wit` JS/WIT glue' }],
+              ['wasm', 'WebAssembly 1.0 + SIMD128 (.wasm)', { ko: 'O(1) 프리리스트 선형 메모리 할당기 + `--emit-wit` JS/WIT 글루 생성', en: 'O(1) free-list allocator + optional `--emit-wit` JS/WIT glue' }],
               ['bytecode', 'Synapse Bytecode (.snb)', { ko: 'OS 무관 포터블 바이트코드 · 프로덕션 VM / 샌드박스 즉시 실행', en: 'OS-agnostic portable bytecode for production VM & sandbox execution' }]
             ]
           }
@@ -197,7 +197,7 @@ snc build src\\edge_snn.sn --release --target arm64-linux -o dist\\edge-arm64
 snc build src\\cli.sn --release --target arm64-macos -o dist\\cli-macos-arm64
 
 # WebAssembly 1.0 + JS/WIT 글루
-snc build src\\dsp.sn --release --target wasm --wit -o dist\\dsp.wasm`
+snc build src\\dsp.sn --release --target wasm --emit-wit -o dist\\dsp.wasm`
           }
         ]
       },

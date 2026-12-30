@@ -32,7 +32,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'core',
     targets: 'All',
     summary: { ko: 'UTF-8 디코딩/인코딩 및 코드포인트 검증', en: 'UTF-8 decoding, encoding, and codepoint validation' },
-    apis: ['utf8_valid', 'utf8_next_cp', 'utf8_encode_cp']
+    apis: ['utf8_is_valid', 'utf8_decode_at', 'utf8_char_count', 'utf8_encode_checked', 'utf8_encode']
   },
   {
     name: 'std.slice',
@@ -48,15 +48,15 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'core',
     targets: 'All',
     summary: { ko: '제로 오버헤드 반복자 및 범위 순회 헬퍼', en: 'Zero-overhead iterator and range helpers' },
-    apis: ['range_new', 'iter_next', 'iter_fold']
+    apis: ['range_iter_new', 'range_iter_next', 'range_iter_free', 'slice_iter_new', 'slice_iter_next']
   },
   {
     name: 'std.collections',
     file: 'std/collections.sn',
     category: 'core',
     targets: 'All',
-    summary: { ko: '덱(Deque), 우선순위 큐, 집합 등 확장 자료구조', en: 'Extended collections including deques, heaps, and sets' },
-    apis: ['deque_new', 'heap_push', 'heap_pop']
+    summary: { ko: '문자열 키 해시맵(`strmap_*`), 인플레이스 퀵소트(`sort_i64`) 및 이진 탐색(`bsearch_i64`)', en: 'String-keyed hash map (`strmap_*`), in-place quicksort (`sort_i64`), and binary search (`bsearch_i64`)' },
+    apis: ['strmap_new', 'strmap_set', 'strmap_get', 'strmap_del', 'sort_i64', 'bsearch_i64']
   },
   {
     name: 'std.option',
@@ -80,7 +80,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'core',
     targets: 'All',
     summary: { ko: '정수·부동소수점 수학 함수 (`sin`, `cos`, `exp`, `log`, `pow`)', en: 'Integer and floating-point math (`sin`, `cos`, `exp`, `log`, `pow`)' },
-    apis: ['math_abs', 'math_sin', 'math_cos', 'math_sqrt']
+    apis: ['abs_i32', 'clamp_i32', 'f64_sin', 'f64_cos', 'f64_exp', 'f64_log', 'f64_pow']
   },
   {
     name: 'std.float',
@@ -96,7 +96,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'core',
     targets: 'All',
     summary: { ko: '확장 정밀도 Double-Double / 128비트 부동소수점 연산', en: 'Extended-precision double-double / 128-bit floating-point arithmetic' },
-    apis: ['f128_add', 'f128_mul', 'f128_to_f64']
+    apis: ['dd128_new', 'dd128_add', 'dd128_mul', 'dd128_div', 'dd128_biquad_process_stereo']
   },
   {
     name: 'std.simd',
@@ -104,15 +104,15 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'core',
     targets: 'x86-64 / ARM64 / WASM',
     summary: { ko: '크로스 아키텍처 SIMD 벡터 연산 (AVX2 / NEON / WASM SIMD128 · Int8 내적)', en: 'Cross-architecture SIMD kernels (AVX2 / NEON / WASM SIMD128 · signed Int8 dot)' },
-    apis: ['simd_dot_f64', 'simd_axpy_f64', 'simd_zero_i64', 'simd_i8_dot_vec']
+    apis: ['f32_buf_new', 'simd_vec_add', 'simd_fir_dot', 'simd_q16_dot', 'simd_i8_dot_vec']
   },
   {
     name: 'std.rand',
     file: 'std/rand.sn',
     category: 'core',
     targets: 'All',
-    summary: { ko: '결정론적 xoshiro256++/SplitMix64 난수 생성기', en: 'Deterministic xoshiro256++ / SplitMix64 PRNG' },
-    apis: ['rng_seed', 'rng_next_u64', 'rng_range']
+    summary: { ko: '결정론적 xoshiro256++/SplitMix64 PRNG 및 Fail-Closed OS CSPRNG (`rng_os_u64_strict`)', en: 'Deterministic xoshiro256++ / SplitMix64 PRNG and fail-closed OS CSPRNG (`rng_os_u64_strict`)' },
+    apis: ['rng_new', 'rng_next', 'rng_range', 'rng_csprng_try', 'rng_os_u64_strict', 'rng_os_u64']
   },
   {
     name: 'std.json',
@@ -186,7 +186,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'memory',
     targets: 'All',
     summary: { ko: '64비트 세대 검증 `GenHandle` 및 No-OOM `SlotPool`', en: '64-bit generational `GenHandle` and No-OOM `SlotPool`' },
-    apis: ['slotpool_new', 'slotpool_insert', 'slotpool_get', 'slotpool_remove']
+    apis: ['gen_handle_pack', 'slot_pool_new', 'slot_pool_alloc', 'slot_pool_get', 'slot_pool_free']
   },
   {
     name: 'std.cell',
@@ -220,7 +220,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'os_async',
     targets: 'Win (WSAPoll) / POSIX (poll)',
     summary: { ko: '논블로킹 소켓 Future 및 타임아웃(`fut_timeout`) 크로스 플랫폼 I/O', en: 'Non-blocking socket Futures & `fut_timeout` over WSAPoll / POSIX poll' },
-    apis: ['aio_poll_read', 'aio_poll_write', 'fut_timeout']
+    apis: ['fut_sleep_ms', 'fut_chan_recv', 'fut_sock_readable', 'fut_timeout']
   },
   {
     name: 'std.atomic',
@@ -228,15 +228,15 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'os_async',
     targets: 'x86-64 / ARM64',
     summary: { ko: '하드웨어 원자 연산 (`CAS`, `fetch_add`, 메모리 펜스)', en: 'Hardware atomic primitives (`CAS`, `fetch_add`, memory fences)' },
-    apis: ['atomic_load', 'atomic_store', 'atomic_cas', 'atomic_fetch_add']
+    apis: ['atomic_i64_new', 'atomic_i64_free', 'spsc_new', 'spsc_push', 'spsc_pop']
   },
   {
     name: 'std.sync',
     file: 'std/sync.sn',
     category: 'os_async',
-    targets: 'Win / POSIX',
-    summary: { ko: '크로스 플랫폼 Mutex, SpinLock, CondVar 및 공유 상태 가드', en: 'Cross-platform Mutex, SpinLock, CondVar, and shared guards' },
-    apis: ['mutex_new', 'mutex_lock', 'mutex_unlock', 'spin_lock']
+    targets: 'Win / POSIX / ARM64',
+    summary: { ko: '지수 백오프 원자적 `Mutex`·`RwLock`·Bounded Channel 및 OS 파킹(`WaitOnAddress`/`WakeByAddressSingle`)', en: 'Exponential-backoff atomic `Mutex`, `RwLock`, bounded channel, and OS futex parking (`WaitOnAddress`/`WakeByAddressSingle`)' },
+    apis: ['mutex_new', 'mutex_lock', 'mutex_unlock', 'mutex_lock_wait', 'mutex_unlock_wake', 'rwlock_new']
   },
   {
     name: 'std.thread',
@@ -244,7 +244,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'os_async',
     targets: 'Unified (Win / POSIX)',
     summary: { ko: 'OS 네이티브 스레드 생성·조인·슬립·양보 통합 추상화', en: 'Unified native OS thread spawn, join, sleep, and yield' },
-    apis: ['thread_spawn', 'thread_join', 'thread_sleep_ms', 'thread_yield']
+    apis: ['thread_spawn', 'thread_join', 'os_mutex_new', 'os_mutex_lock', 'os_mutex_unlock']
   },
   {
     name: 'std.thread_posix',
@@ -252,7 +252,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'os_async',
     targets: 'Linux / macOS',
     summary: { ko: 'POSIX `pthread` / `usleep` / `sched_yield` 저수준 바인딩', en: 'Low-level POSIX `pthread`, `usleep`, and `sched_yield` bindings' },
-    apis: ['pthread_create', 'pthread_join', 'pthread_self']
+    apis: ['thread_posix_spawn', 'thread_posix_join', 'mutex_posix_new', 'mutex_posix_lock']
   },
   {
     name: 'std.env',
@@ -260,7 +260,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'os_async',
     targets: 'Unified (Win / POSIX)',
     summary: { ko: '환경 변수, CLI 인자 및 현재 작업 디렉터리 조회', en: 'Environment variables, CLI arguments, and working directory APIs' },
-    apis: ['env_get', 'env_cwd', 'env_args_count']
+    apis: ['env_arg_count', 'env_arg_at', 'env_get', 'env_get_win']
   },
   {
     name: 'std.env_posix',
@@ -268,15 +268,15 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'os_async',
     targets: 'Linux / macOS',
     summary: { ko: 'POSIX `getenv` / `getcwd` 시스템 콜 백엔드', en: 'POSIX `getenv` and `getcwd` backend' },
-    apis: ['posix_getenv', 'posix_getcwd']
+    apis: ['env_get_posix']
   },
   {
     name: 'std.net',
     file: 'std/net.sn',
     category: 'os_async',
-    targets: 'Unified (Win / POSIX)',
-    summary: { ko: 'TCP/UDP 소켓 클라이언트·리스너 통합 네트워크 스택', en: 'Unified TCP/UDP client and listener networking stack' },
-    apis: ['tcp_connect', 'tcp_listen', 'tcp_send', 'tcp_recv']
+    targets: 'Win32 / Linux gnu / macOS',
+    summary: { ko: 'Win32 Winsock2 · Linux glibc · macOS `libSystem.B.dylib` 통합 TCP/HTTP 소켓 및 실 DNS 해석(`net_dns_resolve_ipv4`)', en: 'Unified TCP/HTTP sockets and real DNS resolution (`net_dns_resolve_ipv4`) on Win32, Linux glibc, and macOS BSD' },
+    apis: ['net_init', 'net_tcp_connect_ipv4', 'net_tcp_listen_ipv4', 'net_send', 'net_recv', 'net_dns_resolve_ipv4']
   },
   {
     name: 'std.net_posix',
@@ -284,7 +284,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'os_async',
     targets: 'Linux / macOS',
     summary: { ko: 'POSIX BSD 소켓 시스템 콜 직접 바인딩', en: 'Direct POSIX BSD socket bindings' },
-    apis: ['posix_socket', 'posix_connect', 'posix_bind']
+    apis: ['net_posix_connect_ipv4', 'net_posix_listen_ipv4', 'net_posix_accept', 'net_posix_send', 'net_posix_recv']
   },
   {
     name: 'std.https',
@@ -292,7 +292,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'os_async',
     targets: 'Windows (WinHTTP)',
     summary: { ko: '0-Dep Windows WinHTTP 기반 TLS HTTPS 클라이언트', en: 'Zero-dependency Windows WinHTTP TLS/HTTPS client' },
-    apis: ['https_get', 'https_post', 'https_resp_status']
+    apis: ['https_get', 'https_get_status', 'https_request', 'https_request_ex']
   },
   {
     name: 'std.https_posix',
@@ -300,23 +300,23 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'os_async',
     targets: 'Linux / macOS',
     summary: { ko: 'POSIX 환경 TLS HTTPS 클라이언트 백엔드', en: 'POSIX TLS/HTTPS client backend' },
-    apis: ['https_posix_get', 'https_posix_post']
+    apis: ['https_posix_available', 'https_posix_get', 'https_posix_build_url']
   },
   {
     name: 'std.audio',
     file: 'std/audio.sn',
     category: 'os_async',
-    targets: 'Windows (WASAPI)',
-    summary: { ko: '저지연 48kHz 오디오 콜백 및 PCM 스트림 인터페이스', en: 'Low-latency 48kHz audio callback and PCM stream interface' },
-    apis: ['audio_open', 'audio_start', 'audio_write_pcm']
+    targets: 'Windows (Win32 / MMCSS)',
+    summary: { ko: '실시간 DSP 물리 RAM 고정(`VirtualLock`), MMCSS Pro Audio 스레드 승격, Biquad IIR 필터 & AVX2 FIR 컨볼루션', en: 'Real-time DSP RAM pinning (`VirtualLock`), Windows MMCSS Pro Audio thread promotion, Biquad IIR & AVX2 FIR' },
+    apis: ['audio_lock_ram', 'audio_enter_pro_audio', 'biquad_new', 'biquad_process_f32', 'biquad_free']
   },
   {
     name: 'std.audio_posix',
     file: 'std/audio_posix.sn',
     category: 'os_async',
-    targets: 'Linux (ALSA/Pulse) / macOS',
-    summary: { ko: 'POSIX 저지연 오디오 디바이스 바인딩', en: 'POSIX low-latency audio device bindings' },
-    apis: ['audio_posix_open', 'audio_posix_write']
+    targets: 'Linux (elf64-dyn / libc)',
+    summary: { ko: 'Linux POSIX `libc.so.6` `mlock`/`munlock` 기반 오디오 버퍼 물리 RAM 고정', en: 'Linux POSIX `libc.so.6` `mlock`/`munlock` physical RAM pinning for real-time audio buffers' },
+    apis: ['audio_posix_lock_ram', 'audio_posix_unlock_ram']
   },
 
   // SNN & Audio DSP
@@ -326,7 +326,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'snn_dsp',
     targets: 'All (AVX2/NEON)',
     summary: { ko: '결정론적 Q16.16 LIF + 양방향 STDP SNN 코어 (9.4 µs/추론, `"SNS2"` 직렬화)', en: 'Deterministic Q16.16 LIF + bidirectional STDP SNN core (9.4 µs/infer, `"SNS2"` binary format)' },
-    apis: ['snn_new', 'snn_step', 'snn_stdp_update', 'snn_save', 'snn_load']
+    apis: ['snn_new', 'snn_step', 'snn_reward_stdp', 'snn_save', 'snn_load']
   },
   {
     name: 'std.snn_deep',
@@ -334,7 +334,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'snn_dsp',
     targets: 'All (AVX2/NEON)',
     summary: { ko: '다층 RSNN, ALIF(적응 임계값), e-prop, R-STDP, Int8 희소 양자화(`.snqs`) & AVX2/NEON 커널', en: 'Multi-layer RSNN, ALIF, online e-prop, R-STDP, sparse Int8 quantization (`.snqs`) & AVX2/NEON kernels' },
-    apis: ['dsnn_new', 'dsnn_eprop_step', 'dsnn_rstdp_reward', 'dsnn_save_quant_i8_sparse', 'dsnn_load_quant_i8']
+    apis: ['dsnn_new', 'dsnn_enable_online_eprop', 'dsnn_step_online', 'dsnn_save_quant_i8_sparse', 'dsnn_load_quant_i8']
   },
   {
     name: 'std.snn_jev',
@@ -342,7 +342,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'snn_dsp',
     targets: 'All (AOT / VM / WASM)',
     summary: { ko: '0-Copy `SNJV` 3-채널 하이브리드 SNN 추론기 (Q16.16 Platt/Softmax 보정, 16-opcode 가드 VM, 온라인 R-STDP, Ed25519 서명 검증)', en: 'Zero-copy `SNJV` 3-channel hybrid SNN runtime (Q16.16 Platt/Softmax calibration, 16-opcode guard VM, online R-STDP, Ed25519 verification)' },
-    apis: ['jev_load_file', 'jev_load_bytes_verified', 'jev_eval_noul_ex', 'jev_eval_choice_text', 'jev_apply_feedback']
+    apis: ['jev_load_file', 'jev_load_bytes_pinned', 'jev_ed25519_verify', 'jev_eval_noul_ex', 'jev_eval_choice_text', 'jev_apply_feedback']
   },
   {
     name: 'std.snn_md',
@@ -384,7 +384,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'All',
     summary: { ko: 'HTML 마크업 및 `<dsp-*>` 커스텀 태그 스트리밍 파서', en: 'HTML markup & `<dsp-*>` custom tag streaming parser' },
-    apis: ['ui_html_parse', 'ui_html_mount']
+    apis: ['ui_html_new', 'ui_html_parse', 'ui_html_node_count', 'ui_html_get_attr']
   },
   {
     name: 'std.ui_css',
@@ -392,7 +392,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'All',
     summary: { ko: 'Flex/Grid/토큰/상태 의사클래스(`:hover`, `:focus`) 지원 경량 CSS 엔진', en: 'Lightweight CSS engine supporting Flex, Grid, variables, and `:hover`/`:focus`' },
-    apis: ['ui_css_parse', 'ui_css_compute_style']
+    apis: ['ui_stylesheet_new', 'ui_stylesheet_parse', 'ui_stylesheet_apply', 'ui_css_apply_tw_token']
   },
   {
     name: 'std.ui_dom',
@@ -400,7 +400,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'All',
     summary: { ko: '플랫 아레나 기반 DOM 트리, 커스텀 태그 레지스트리 ABI 및 리소스 바인딩', en: 'Flat arena DOM tree, custom tag registry ABI, and lock-free resource binding' },
-    apis: ['ui_dom_new', 'ui_dom_register_tag', 'ui_dom_set_resource', 'ui_dom_query']
+    apis: ['ui_dom_new', 'ui_dom_register_tag', 'ui_dom_mount_str', 'ui_dom_layout', 'ui_dom_paint']
   },
   {
     name: 'std.ui_layout',
@@ -408,7 +408,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'All',
     summary: { ko: 'Flexbox 및 CSS Grid 네이티브 레이아웃 솔버', en: 'Native Flexbox and CSS Grid layout solver' },
-    apis: ['ui_layout_compute', 'ui_layout_rect']
+    apis: ['ui_layout_compute', 'ui_layout_get_rect', 'ui_display_flex', 'ui_display_grid']
   },
   {
     name: 'std.ui_scene',
@@ -416,7 +416,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'All',
     summary: { ko: '2D 벡터 디스플레이 리스트(사각형·호·베지어·클립·블러) 씬 그래프', en: '2D vector display list scene graph (rects, arcs, curves, clips)' },
-    apis: ['ui_scene_begin', 'ui_scene_rect', 'ui_scene_arc', 'ui_scene_text']
+    apis: ['ui_scene_new', 'ui_scene_begin', 'ui_draw_rect', 'ui_draw_text', 'ui_draw_polyline']
   },
   {
     name: 'std.ui_render_gl',
@@ -424,7 +424,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'Win / Linux / macOS',
     summary: { ko: 'OpenGL 하드웨어 가속 2D UI 렌더러 (웹뷰 0%)', en: 'OpenGL hardware-accelerated 2D UI renderer (0% WebView)' },
-    apis: ['ui_gl_init', 'ui_gl_submit_scene', 'ui_gl_present']
+    apis: ['ui_renderer_new', 'ui_renderer_is_gpu', 'ui_renderer_present', 'ui_renderer_free']
   },
   {
     name: 'std.ui_render_sw',
@@ -432,15 +432,15 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'All (Headless / ARM64)',
     summary: { ko: '순수 소프트웨어 픽셀 래스터라이저 (헤드리스 테스트·PNG 스냅샷·임베디드용)', en: 'Pure software pixel rasterizer for headless tests, snapshots, and embedded devices' },
-    apis: ['ui_sw_new', 'ui_sw_render', 'ui_sw_write_ppm']
+    apis: ['ui_fb_new', 'ui_render_sw', 'ui_fb_hash_fnv64', 'ui_fb_save_ppm']
   },
   {
     name: 'std.ui_window',
     file: 'std/ui_window.sn',
     category: 'ui_engine',
-    targets: 'Win32 / X11 / Wayland',
-    summary: { ko: '네이티브 OS 윈도우 생성, HiDPI 스케일링 및 이벤트 펌프', en: 'Native OS window creation, HiDPI scaling, and event pump' },
-    apis: ['ui_win_create', 'ui_win_poll', 'ui_win_close']
+    targets: 'Win32 / Linux X11 / WASM / Headless',
+    summary: { ko: 'Win32 Unicode(W)+GDI32, Linux X11, WASM 프레임버퍼 및 CI용 Headless 가상 창·입력 주입 백엔드', en: 'Win32 Unicode(W)+GDI32, Linux X11, WASM framebuffer, and headless CI virtual window backend' },
+    apis: ['ui_window_new', 'ui_window_new_headless', 'ui_window_poll', 'ui_window_present', 'ui_window_destroy']
   },
   {
     name: 'std.ui_input',
@@ -448,7 +448,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'All',
     summary: { ko: '포인터 히트테스트, 드래그 캡처, 키보드 포커스 이동 및 접근성 라우팅', en: 'Pointer hit-testing, drag capture, keyboard focus traversal, and input routing' },
-    apis: ['ui_input_dispatch', 'ui_input_hit_test', 'ui_input_focus_next']
+    apis: ['ui_evq_new', 'ui_evq_push', 'ui_evq_pop', 'ui_ev_mouse_down', 'ui_ev_key_down']
   },
   {
     name: 'std.ui_text',
@@ -456,7 +456,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'All',
     summary: { ko: '글리프 아틀라스, 줄바꿈 측정 및 텍스트 셰이핑', en: 'Glyph atlas, line-wrap measurement, and text shaping' },
-    apis: ['ui_text_measure', 'ui_text_draw']
+    apis: ['ui_font_atlas_new', 'ui_font_get_glyph', 'ui_text_measure', 'ui_utf8_next']
   },
   {
     name: 'std.ui_theme',
@@ -464,7 +464,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'All',
     summary: { ko: '디자인 토큰 저장소 및 동적 다크/DSP 테마 바인딩', en: 'Design token store and dynamic dark/DSP theme bindings' },
-    apis: ['ui_theme_set_color', 'ui_theme_get_color', 'ui_theme_set_radius']
+    apis: ['ui_theme_dark', 'ui_theme_light', 'ui_theme_get', 'ui_theme_set', 'ui_theme_set_var_cstr']
   },
   {
     name: 'std.ui_math',
@@ -472,7 +472,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'ui_engine',
     targets: 'All',
     summary: { ko: '2D 아핀 변환 행렬, 사각형 교차 및 이징 보간', en: '2D affine transforms, rect intersections, and easing curves' },
-    apis: ['ui_rect_contains', 'ui_lerp', 'ui_clamp_f64']
+    apis: ['ui_rect_contains', 'ui_lerp_f64', 'ui_f64_clamp', 'ui_ease_out_cubic', 'ui_parse_hex_color']
   },
 
   // Security, Policy & FFI
@@ -481,24 +481,24 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/sanitize.sn',
     category: 'security_ffi',
     targets: 'All',
-    summary: { ko: '`Tainted` 입력을 검증·정화해 `Trusted`로 승격하는 보안 살균기 (`E81` 해소)', en: 'Security sanitizers promoting `Tainted` input to `Trusted` (`E81`)' },
-    apis: ['sanitize_sql', 'sanitize_html', 'sanitize_path']
+    summary: { ko: '`Tainted<i64>` 입력을 범위 검증해 `Trusted<i64>`로 승격하는 계약 기반 살균기(`bounded_score`, `positive_id`)', en: 'Contract-backed sanitizers promoting `Tainted<i64>` inputs to `Trusted<i64>` (`bounded_score`, `positive_id`)' },
+    apis: ['bounded_score', 'positive_id']
   },
   {
     name: 'std.policy',
     file: 'std/policy.sn',
     category: 'security_ffi',
     targets: 'All',
-    summary: { ko: '샌드박스/기능 권한 정책 검증 및 감사 헬퍼', en: 'Sandbox and capability policy verification helpers' },
-    apis: ['policy_check', 'policy_deny_all']
+    summary: { ko: '오염 데이터 금지·실행 시간·메모리 쿼터를 선언하는 기본 보안 정책(`policy strict_edge`)', en: 'Built-in declarative security policy (`policy strict_edge`) enforcing taint denials and execution quotas' },
+    apis: ['strict_edge']
   },
   {
     name: 'std.effects',
     file: 'std/effects.sn',
     category: 'security_ffi',
     targets: 'All (AOT / ARM64 / WASM / VM)',
-    summary: { ko: '재개 가능한 1급 대수적 이펙트 표준 패턴(`Yield` 제너레이터, `State`, 다중 재개 `Choice` 백트래킹, 무-FFI 협력적 `FiberYield` 스케줄러)', en: 'Standard resumable first-class algebraic effects (`Yield` generator, `State`, multi-shot `Choice` backtracking, zero-FFI cooperative `FiberYield` scheduler)' },
-    apis: ['Yield::emit', 'State::get', 'State::put', 'Choice::flip', 'fiber_sched_new', 'fiber_sched_spawn', 'fiber_sched_run']
+    summary: { ko: '재개 가능한 1급 대수적 이펙트 표준 패턴(`Yield`, `State`, 다중 재개 `Choice`) 및 컴파일러 이펙트 매칭 협력적 파이버 스케줄러(`fiber_sched_run` 포함)', en: 'Standard resumable first-class algebraic effects (`Yield`, `State`, multi-shot `Choice`) and compiler-matched cooperative fiber scheduler (including `fiber_sched_run`)' },
+    apis: ['Yield::emit', 'State::get', 'State::put', 'Choice::flip', 'fiber_sched_new', 'fiber_sched_spawn', 'fiber_sched_result_sum', 'fiber_sched_alive']
   },
   {
     name: 'std.provide',
@@ -506,7 +506,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     category: 'security_ffi',
     targets: 'All (AOT / VM)',
     summary: { ko: 'RAII `provide` 이펙트/서비스 모킹 환경(`MemFs`, `MockClock`, `HttpLoopback` GET/POST·라이브 훅, 중첩 오버라이드, 조기 리턴 누수 0)', en: 'RAII `provide` effect/service mocking (`MemFs`, `MockClock`, `HttpLoopback` GET/POST & live hook, nested overrides, 0-leak unwind)' },
-    apis: ['prov_new', 'prov_derive', 'memfs_put', 'loopback_register_method', 'svc_http_post', 'prov_set_http_live_hook']
+    apis: ['prov_new', 'prov_derive', 'memfs_write_cstr', 'loopback_register_method', 'svc_http_post', 'prov_set_http_live_hook']
   },
   {
     name: 'std.verify',
@@ -521,7 +521,7 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/ffi.sn',
     category: 'security_ffi',
     targets: 'Win / Linux / macOS',
-    summary: { ko: 'C 문자열 마샬링, 동적 라이브러리 로딩(`dll_call0..4`) 및 안전한 FFI 브리지', en: 'C-string marshaling, dynamic `dll_call0..4`, and safe FFI bridge helpers' },
-    apis: ['ffi_cstr_len', 'dll_open', 'dll_sym', 'dll_call0']
+    summary: { ko: 'NULL-안전 동적 함수 포인터 호출(`ffi_call0_or..12_or`, `ffi_call_f64_*_or`) 및 C ABI 메모리 마샬링 헬퍼', en: 'NULL-safe dynamic function pointer dispatch (`ffi_call0_or..12_or`, `ffi_call_f64_*_or`) and C ABI marshaling helpers' },
+    apis: ['ffi_is_valid', 'ffi_call0_or', 'ffi_call1_or', 'ffi_call2_or', 'ffi_call_f64_1_or']
   }
 ] as const;

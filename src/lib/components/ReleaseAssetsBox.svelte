@@ -63,8 +63,8 @@
   <details class="border-t border-white/10 bg-white/[0.02]">
     <summary class="cursor-pointer select-none px-4 py-2 font-mono text-[11px] text-white/55 transition-colors duration-150 hover:text-white/85">
       {wikiStore.locale === 'ko'
-        ? 'SHA-256 체크섬 원문 펼치기 (3개 아티팩트)'
-        : 'Show raw SHA-256 checksums (3 artifacts)'}
+        ? `SHA-256 체크섬 원문 펼치기 (${RELEASE_ASSETS.length}개 아티팩트)`
+        : `Show raw SHA-256 checksums (${RELEASE_ASSETS.length} artifacts)`}
     </summary>
     <div class="espresso-screen space-y-1.5 border-t border-white/[0.06] bg-[var(--bg-code)] px-4 py-3 font-mono text-[11px] text-white/70">
       {#each RELEASE_ASSETS as asset (asset.file)}

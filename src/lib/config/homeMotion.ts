@@ -36,19 +36,19 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'binary-size',
     figCode: 'FIG. 01',
     label: { ko: '단일 바이너리', en: 'Single Binary' },
-    targetValue: 2.08,
+    targetValue: 1.98,
     decimals: 2,
     suffix: ' MiB',
     detail: {
-      ko: 'v6.3.0 AOT + VM + LSP + DAP · 3-Stage 고정점',
-      en: 'v6.3.0 AOT + VM + LSP + DAP · 3-Stage fixed point'
+      ko: 'v6.4.0 AOT + VM + LSP + DAP · 4대 타깃 고정점',
+      en: 'v6.4.0 AOT + VM + LSP + DAP · 4-target fixed point'
     }
   },
   {
     id: 'tcb-audit',
     figCode: 'FIG. 02',
     label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' },
-    targetValue: 1067,
+    targetValue: 1095,
     decimals: 0,
     suffix: ' fns',
     detail: {
@@ -132,7 +132,7 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
       ko: '최상단 파이프라이닝 4-wide f64 SLP, SESE 소형 언롤, 루프 필링·역방향 IV, XMM Remat 폴딩으로 fannkuch·n-body 모두에서 Rust -O3를 추월하며 --cpu sse2 0-VEX를 보장합니다.',
       en: 'Top-pipelined 4-wide f64 SLP, SESE small unroll, loop peeling, reverse IV, and XMM remat folding beat Rust -O3 on both fannkuch & n-body with audited 0-VEX SSE2 fallback.'
     },
-    docSlug: 'compiler-benchmarks'
+    docSlug: 'benchmarks'
   },
   {
     id: 'tcb',
@@ -140,8 +140,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     share: '14%',
     spanClass: 'col-span-6 sm:col-span-2',
     name: { ko: 'Micro-TCB', en: 'Micro-TCB' },
-    sub: '1,000 fns · smt=0',
-    badge: '1000 FNS · SMT=0',
+    sub: '1,095 fns · smt=0',
+    badge: '1095 FNS · SMT=0',
     title: {
       ko: '독립 검증 커널 & 구체 반례 smtWitness',
       en: 'Independent Verification Kernel & Concrete smtWitness'
@@ -254,7 +254,7 @@ export const COMPILE_PIPELINE_STAGES: readonly CompilePipelineStage[] = [
       ko: 'SSA-O3(GVN/LICM/SROA)와 AVX2/FMA3(구형 CPU용 0-VEX SSE2 Dekker 폴백) 및 ARM64 NEON 결정론 Q16.16 DSP 커널을 직접 최적화합니다.',
       en: 'Runs SSA-O3, AVX2/FMA3 (with audited 0-VEX SSE2 Dekker fallback), and ARM64 NEON deterministic Q16.16 DSP lowering.'
     },
-    docSlug: 'compiler-benchmarks'
+    docSlug: 'benchmarks'
   },
   {
     id: 'emit',
