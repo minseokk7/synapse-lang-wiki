@@ -100,14 +100,14 @@
 
       <button
         type="button"
-        class="dsp-btn inline-flex h-8 items-center gap-1.5 rounded-[3px] border border-[var(--border-fg)] bg-[var(--bg-panel)] px-2.5 font-mono text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--bg-panel-hover)]"
-        aria-label={wikiStore.locale === 'ko' ? '테마 섀시 전환 (Warm Braun / Espresso Dark)' : 'Toggle chassis theme (Warm Braun / Espresso Dark)'}
+        class="dsp-btn inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-[var(--border-fg)] bg-[var(--bg-panel)] px-2.5 font-mono text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--bg-panel-hover)]"
+        aria-label={wikiStore.locale === 'ko' ? '테마 섀시 전환 (AL-6061 라이트 / Anodized 다크)' : 'Toggle chassis theme (AL-6061 Light / Anodized Dark)'}
         aria-pressed={wikiStore.theme === 'espresso'}
         onclick={() => wikiStore.toggleTheme()}
       >
         <span aria-hidden="true">{wikiStore.theme === 'braun' ? '☀' : '☾'}</span>
         <span class="hidden sm:inline">
-          {wikiStore.theme === 'braun' ? 'BRAUN' : 'ESPRESSO'}
+          {wikiStore.theme === 'braun' ? 'AL-6061' : 'DARK'}
         </span>
       </button>
 

@@ -60,8 +60,8 @@
 
       <p class="m-0 max-w-[66ch] text-[0.95rem] leading-relaxed text-[var(--ink-secondary)]">
         {wikiStore.locale === 'ko'
-          ? '관리자 권한·LLVM·MSVC·Cargo 없이 3초 만에 단일 컴파일러 + 프로덕션 VM(`snc`)을 설치합니다. 모든 공식 바이너리는 SHA-256 무결성 검증을 지원합니다.'
-          : 'Install the single `snc` binary (AOT compiler + production VM) in 3 seconds with zero admin rights, LLVM, MSVC, or Cargo. Every official binary ships with SHA-256 verification.'}
+          ? '관리자 권한·LLVM·MSVC·Cargo 없이 3초 만에 단일 컴파일러 + 프로덕션 VM(snc)을 설치합니다. 모든 공식 바이너리는 SHA-256 무결성 검증을 지원합니다.'
+          : 'Install the single snc binary (AOT compiler + production VM) in 3 seconds with zero admin rights, LLVM, MSVC, or Cargo. Every official binary ships with SHA-256 verification.'}
       </p>
 
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-[var(--bg-panel)] px-4 py-3">

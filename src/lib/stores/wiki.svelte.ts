@@ -59,7 +59,7 @@ function applyThemeToDom(theme: ChassisTheme): void {
     }
     const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.content = theme === 'espresso' ? '#15100c' : '#efe9dc';
+      metaTheme.content = theme === 'espresso' ? '#0e1116' : '#f5f5f2';
     }
   } catch {
     // DOM 접근 불가 환경 무시

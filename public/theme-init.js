@@ -5,7 +5,7 @@
     if (saved === 'espresso') {
       document.documentElement.setAttribute('data-theme', 'espresso');
       var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', '#15100c');
+      if (meta) meta.setAttribute('content', '#0e1116');
     }
   } catch (_) {
     // 스토리지 접근 불가 환경에서는 기본 Warm Braun 섀시 유지

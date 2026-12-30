@@ -27,17 +27,16 @@
       return entries.map((entry, idx) => ({
         rank: idx + 1,
         entry,
-        pct: Math.max(5, Math.round((entry.medianMs / maxVal) * 100)),
+        pct: Math.max(6, Math.round((entry.medianMs / maxVal) * 100)),
         raceMs: Math.max(
           HOME_MOTION_CONFIG.raceMinDurationMs,
           Math.round((entry.medianMs / maxVal) * HOME_MOTION_CONFIG.raceMaxDurationMs)
         ),
         valueLabel: `${entry.medianMs} ms`,
-        subLabel: entry.binaryKb ? `${entry.binaryKb} KB` : entry.runtime
+        subLabel: entry.binaryKb ? `${entry.binaryKb} KB · ${entry.runtime}` : entry.runtime
       }));
     }
 
-    // Size mode: native compiled entries with measured binaryKb first, then JIT/VM runtimes
     const withSize = entries.map((entry) => {
       const isVmRuntime = /JIT|CPython|HotSpot/i.test(entry.runtime);
       return {
@@ -52,7 +51,7 @@
     return withSize.map((w, idx) => ({
       rank: idx + 1,
       entry: w.entry,
-      pct: Math.max(4, Math.round((w.kb / maxKb) * 100)),
+      pct: Math.max(5, Math.round((w.kb / maxKb) * 100)),
       raceMs: Math.max(
         HOME_MOTION_CONFIG.raceMinDurationMs,
         Math.round((w.kb / maxKb) * HOME_MOTION_CONFIG.raceMaxDurationMs)
@@ -64,7 +63,7 @@
           : w.kb >= 1000
             ? `${(w.kb / 1024).toFixed(2)} MB`
             : `${w.kb.toFixed(1)} KB`,
-      subLabel: `${w.entry.medianMs} ms`
+      subLabel: `${w.entry.medianMs} ms · ${w.entry.runtime}`
     }));
   });
 
@@ -134,38 +133,29 @@
   });
 </script>
 
-<section bind:this={sectionEl} class="braun-crosshair border-b border-[var(--border-fg)]">
-  <div class="mx-auto max-w-[1160px] px-5 py-12 sm:px-8">
+<section bind:this={sectionEl} class="border-b border-[var(--border-fg)] bg-[var(--bg)]">
+  <div class="mx-auto max-w-[1160px] px-5 py-14 sm:px-8">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <div class="gestalt-sublabel font-mono text-[var(--ok)]">
-          RACK 03 // CHRONOGRAPH BENCHMARK TRACK
+        <div class="gestalt-sublabel font-mono text-[var(--accent-text)]">
+          02 // VERIFIED 5-RUN MEDIAN BENCHMARKS
         </div>
-        <h2 class="mt-1.5 mb-0 text-xl font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
+        <h2 class="mt-1.5 mb-0 text-2xl font-bold tracking-[-0.025em] text-[var(--ink)] sm:text-[1.7rem]">
           {wikiStore.locale === 'ko'
-            ? '동일 머신 8개 언어 실측 크로노그래프'
-            : '8-Language Same-Machine Chronograph Track'}
+            ? '동일 머신 8개 언어 실측 속도 & 바이너리 크기'
+            : '8-Language Same-Machine Speed & Binary Size'}
         </h2>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Suite Selector -->
-        <div
-          class="inline-flex overflow-hidden rounded-[3px] border border-[var(--rule)]"
-          role="tablist"
-          aria-label="Benchmark suites"
-        >
+        <!-- Unified Segmented Control: Suite Selector -->
+        <div class="seg-group" role="tablist" aria-label="Benchmark suites">
           {#each TRACK_SUITES as suite, idx (suite.id)}
             <button
               type="button"
               role="tab"
               aria-selected={activeSuiteIdx === idx}
-              class={[
-                'dsp-btn px-2.5 py-1.5 font-mono text-xs font-semibold',
-                activeSuiteIdx === idx
-                  ? 'on-accent bg-[var(--accent-btn)] text-white'
-                  : 'bg-[var(--bg-panel)] text-[var(--ink)] hover:bg-[var(--bg-panel-hover)]'
-              ]}
+              class="seg-btn"
               onclick={() => selectSuite(idx)}
             >
               {suite.id}
@@ -173,32 +163,20 @@
           {/each}
         </div>
 
-        <!-- Time (ms) <-> Binary Size (KB) Switch -->
-        <div
-          class="inline-flex overflow-hidden rounded-[3px] border border-[var(--rule)]"
-          role="group"
-          aria-label="Benchmark metric unit"
-        >
+        <!-- Unified Segmented Control: Metric Unit -->
+        <div class="seg-group" role="group" aria-label="Benchmark metric unit">
           <button
             type="button"
-            class={[
-              'dsp-btn px-2.5 py-1.5 font-mono text-xs font-semibold',
-              metricMode === 'time'
-                ? 'bg-[var(--rule)] text-[var(--bg)]'
-                : 'bg-[var(--bg-panel)] text-[var(--ink)] hover:bg-[var(--bg-panel-hover)]'
-            ]}
+            aria-pressed={metricMode === 'time'}
+            class="seg-btn"
             onclick={() => selectMetric('time')}
           >
             {wikiStore.locale === 'ko' ? '시간 (ms)' : 'Time (ms)'}
           </button>
           <button
             type="button"
-            class={[
-              'dsp-btn px-2.5 py-1.5 font-mono text-xs font-semibold',
-              metricMode === 'size'
-                ? 'bg-[var(--rule)] text-[var(--bg)]'
-                : 'bg-[var(--bg-panel)] text-[var(--ink)] hover:bg-[var(--bg-panel-hover)]'
-            ]}
+            aria-pressed={metricMode === 'size'}
+            class="seg-btn"
             onclick={() => selectMetric('size')}
           >
             {wikiStore.locale === 'ko' ? '크기 (KB)' : 'Size (KB)'}
@@ -207,7 +185,7 @@
 
         <button
           type="button"
-          class="dsp-btn rounded-[3px] border border-[var(--accent)] bg-[var(--accent-tint)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-btn)] hover:text-white"
+          class="dsp-btn rounded-[6px] border border-[var(--border-fg)] bg-[var(--bg-panel)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
           onclick={() => startRace(false)}
         >
           ↻ {wikiStore.locale === 'ko' ? '다시 보기' : 'Replay'}
@@ -215,7 +193,7 @@
 
         <button
           type="button"
-          class="dsp-btn rounded-[3px] border border-[var(--border-fg)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-panel-hover)]"
+          class="dsp-btn rounded-[6px] border border-[var(--border-fg)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-panel-hover)]"
           onclick={() => wikiStore.navigatePath('/benchmarks')}
         >
           {wikiStore.locale === 'ko' ? '전체 차트 →' : 'Full Charts →'}
@@ -223,8 +201,8 @@
       </div>
     </div>
 
-    <div class="overflow-hidden rounded-[4px] border border-[var(--rule)] bg-[var(--bg-panel)]">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fg)] bg-[var(--bg-rail)] px-4 py-2.5 font-mono text-xs">
+    <div class="overflow-hidden rounded-[6px] border border-[var(--border-fg)] bg-[var(--bg-panel)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-fg)] bg-[var(--bg-rail)] px-5 py-3 font-mono text-xs">
         <span class="font-bold text-[var(--ink)]">{t(activeSuite.title, wikiStore.locale)}</span>
         <span class="text-[var(--muted)]">{t(activeSuite.workload, wikiStore.locale)}</span>
       </div>
@@ -234,60 +212,67 @@
           {#each computedRows as row (row.entry.language)}
             <div
               class={[
-                'grid grid-cols-12 items-center gap-3 px-4 py-3 font-mono text-xs',
+                'space-y-2 px-5 py-3.5',
                 row.entry.isSynapse ? 'bg-[var(--accent-tint)]' : ''
               ]}
             >
-              <div class="col-span-5 flex min-w-0 items-center gap-2 sm:col-span-4">
-                <span class="tabular shrink-0 text-[11px] text-[var(--muted)]">
-                  {String(row.rank).padStart(2, '0')}.
-                </span>
-                <span
-                  class={[
-                    'truncate',
-                    row.entry.isSynapse
-                      ? 'font-bold text-[var(--accent-text)]'
-                      : 'font-medium text-[var(--ink)]'
-                  ]}
-                >
-                  {row.entry.language}
-                </span>
+              <!-- High-contrast external label row (never crammed inside bar) -->
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div class="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                  <span class="tabular font-mono text-xs font-semibold text-[var(--muted)]">
+                    {String(row.rank).padStart(2, '0')}.
+                  </span>
+                  <span
+                    class={[
+                      'text-sm',
+                      row.entry.isSynapse
+                        ? 'font-bold text-[var(--ink)]'
+                        : 'font-semibold text-[var(--ink-body)]'
+                    ]}
+                  >
+                    {row.entry.language}
+                  </span>
+                  <span class="font-mono text-xs text-[var(--muted)]">
+                    {row.subLabel}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  {#if row.entry.isSynapse && snFinished}
+                    <span class="hero-terminal-reveal rounded-[4px] border border-[var(--ok)]/40 bg-[var(--ok-tint)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--ok)]">
+                      {row.rank === 1 ? '1ST · FASTEST' : 'FINISH'}
+                    </span>
+                  {/if}
+                  <span
+                    class={[
+                      'tabular font-mono text-sm font-bold',
+                      row.entry.isSynapse ? 'text-[var(--accent-text)]' : 'text-[var(--ink-secondary)]'
+                    ]}
+                  >
+                    {row.valueLabel}
+                  </span>
+                </div>
               </div>
 
-              <div class="col-span-4 h-3 overflow-hidden rounded-[2px] border border-[var(--border-aux)] bg-[var(--bg)] sm:col-span-5">
+              <!-- Clean pure gauge track -->
+              <div class="h-3 overflow-hidden rounded-[3px] bg-[var(--bg-rail)]">
                 <div class="h-full" style={`width: ${row.pct}%;`}>
                   <div
                     class={[
-                      'race-bar-fill h-full w-full',
-                      row.entry.isSynapse ? 'bg-[var(--accent)]' : 'bg-[var(--ink-secondary)]/55'
+                      'race-bar-fill h-full w-full rounded-[3px]',
+                      row.entry.isSynapse ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]'
                     ]}
                     data-racing={raceActive ? 'true' : 'false'}
                     style={`transition-duration: ${row.raceMs}ms;`}
                   ></div>
                 </div>
               </div>
-
-              <div class="col-span-3 flex items-center justify-end gap-2 text-right">
-                {#if row.entry.isSynapse && snFinished}
-                  <span class="hero-terminal-reveal hidden shrink-0 whitespace-nowrap rounded-[2px] border border-[var(--ok)]/40 bg-[var(--ok-tint)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--ok)] sm:inline">
-                    {row.rank === 1 ? '1ST · FINISH' : 'FINISH'}
-                  </span>
-                {/if}
-                <span
-                  class={[
-                    'tabular shrink-0 whitespace-nowrap font-semibold',
-                    row.entry.isSynapse ? 'text-[var(--ok)]' : 'text-[var(--ink)]'
-                  ]}
-                >
-                  {row.valueLabel}
-                </span>
-              </div>
             </div>
           {/each}
         </div>
       {/key}
 
-      <div class="border-t border-[var(--border-fg)] bg-[var(--bg-rail)] px-4 py-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
+      <div class="border-t border-[var(--border-fg)] bg-[var(--bg-rail)] px-5 py-3.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
         {t(activeSuite.insight, wikiStore.locale)}
       </div>
     </div>
