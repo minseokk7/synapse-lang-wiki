@@ -16,13 +16,13 @@
         </div>
         <h2 class="mt-1.5 mb-0 text-xl font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
           {wikiStore.locale === 'ko'
-            ? '2.08 MiB 단일 바이너리 내부 해부도'
-            : 'Inside the 2.08 MiB Single Binary (Silicon Die Floorplan)'}
+            ? '1.84 MiB 단일 바이너리 내부 해부도'
+            : 'Inside the 1.84 MiB Single Binary (Silicon Die Floorplan)'}
         </h2>
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <span class="tabular font-mono text-xs font-semibold text-[var(--ok)]">
-          2,179,072 BYTES · ZERO EXTERNAL DEPS
+          1,927,680 BYTES · ZERO EXTERNAL DEPS
         </span>
         <button
           type="button"

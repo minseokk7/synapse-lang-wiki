@@ -54,6 +54,8 @@ export const REFERENCE_DOCS_ARTICLES: readonly WikiArticle[] = [
               ['`snc run <in.sn> [--release|--vm|--sandbox]`', { ko: 'AOT 네이티브 즉시 실행 또는 프로덕션 바이트코드 VM / 샌드박스 실행', en: 'Execute natively or inside the production bytecode VM / sandbox' }],
               ['`snc check <in.sn> [--strict] [--json] [--no-cache]`', { ko: '`b6:` 길이-프레이밍 Opaque 인터페이스 Early-Cutoff 캐시(의존 본문 수정 시 0ms HIT) + 타입·이펙트·소유권·SMT 검사', en: '`b6:` length-framed opaque-interface early-cutoff cache (0ms HIT on dependency body edits) + type/effect/ownership/SMT check' }],
               ['`snc verify <in.sn> [--strict] [--json] [--forbid-unsafe]`', { ko: '독립 Micro-TCB 정적 증명(`prove`/`#[never_panics]`/`#[total]`/계층 락) 및 AI 진단(`knownFacts`/`suggestedContract`) JSON 출력', en: 'Independent Micro-TCB formal verification (`prove`/`#[never_panics]`/`#[total]`/leveled locks) with AI diagnostics (`knownFacts`/`suggestedContract`) JSON' }],
+              ['`snc fmt [--check] [--write] [--stdout] <files...>`', { ko: '결정론적·멱등(`fmt(fmt(x)) == fmt(x)`) 공식 코드 포매터 (주석/제네릭/수명 100% 보존, 구문 오류 시 Fail-Closed 원본 보호, LSP `textDocument/formatting` 연동)', en: 'Deterministic, idempotent (`fmt(fmt(x)) == fmt(x)`) official code formatter preserving comments/generics/lifetimes with fail-closed syntax safety & LSP `textDocument/formatting`' }],
+              ['`snc box <check|run> [--vm] [--mem MB] [--cpu S] [--strict-isolate] <target>`', { ko: 'Docker 없는 초경량 네이티브 컨테이너(Linux `unshare`+`setrlimit`+`seccomp-bpf` / Windows Job Object) 및 전 OS 공통 결정론 VM 샌드박스 실행', en: 'Zero-Docker ultra-lightweight native container (Linux `unshare`+`setrlimit`+`seccomp-bpf` / Windows Job Object) and cross-OS deterministic VM sandbox' }],
               ['`snc test <path.sn> [--release|--vm] [--incremental] [--leak-fail]`', { ko: '`pub fn test_*()` 및 `fn prop_*(tape: i64)` 자동 탐색·실행 (`b6:` 길이-프레이밍 증분 캐시 및 누수 감사 포함)', en: 'Auto-discover & execute `pub fn test_*()` and `fn prop_*(tape: i64)` with `b6:` length-framed incremental cache & leak auditing' }],
               ['`snc inspect [--expanded] [--with-uses] <in.sn>`', { ko: '`#[cfg]`, `macro_rules!`, `#[derive(Json/Cli/SqlRow/HttpApi)]`, `island`, `async`, `gen` 전개 소스 원문 출력', en: 'Print expanded `.sn` source after `#[cfg]`, `macro_rules!`, `#[derive(Json/Cli/SqlRow/HttpApi)]`, `island`, `async`, and `gen`' }],
               ['`snc cache prune [--dry-run]`', { ko: '`.snc_cache/manifest.txt`에 추적된 `b6:`/VM 바이트코드 캐시 파일 안전 정리 (0-셸 `fs_remove`)', en: 'Safely prune `b6:` and VM bytecode cache files tracked in `.snc_cache/manifest.txt` (zero-shell `fs_remove`)' }],
@@ -151,14 +153,14 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
   {
     slug: 'stdlib-catalog',
     category: 'reference',
-    badge: { ko: '표준 라이브러리 · 68모듈 · 1,187 API', en: 'Standard Library · 68 Modules · 1,187 APIs' },
+    badge: { ko: '표준 라이브러리 · 69모듈 · 1,200+ API', en: 'Standard Library · 69 Modules · 1,200+ APIs' },
     title: {
-      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 68종 + dsp_ui)',
-      en: 'Standard Library Full API Catalog (68 std/* Modules + dsp_ui)'
+      ko: '표준 라이브러리 전체 API 카탈로그 (std/* 69종 + dsp_ui)',
+      en: 'Standard Library Full API Catalog (69 std/* Modules + dsp_ui)'
     },
     summary: {
-      ko: '실제 std/*.sn 68개 모듈(std.regex·std.time·std.fs_ext·std.sqlite·std.effects·std.verify 포함)과 packages/synapse-dsp-ui에서 추출한 1,187개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.',
-      en: 'Browse and search 1,187 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 68 std/*.sn modules (including std.regex, std.time, std.fs_ext, std.sqlite, std.effects, and std.verify) and packages/synapse-dsp-ui.'
+      ko: '실제 std/*.sn 69개 모듈(std.container·제네릭 Vec<T>/Map<K,V>/Option<T>/Result<T,E>·0-Shell std.https_posix·std.regex·std.sqlite·std.verify 포함)과 packages/synapse-dsp-ui의 공개 시그니처와 필수 effects를 실시간 검색·딥링크(#std.container)로 탐색하세요.',
+      en: 'Browse and search ground-truth public function signatures, layout notes, and required effects extracted from all 69 std/*.sn modules (including std.container, generic Vec<T>/Map<K,V>/Option<T>/Result<T,E>, 0-shell std.https_posix, std.regex, std.sqlite, and std.verify) plus packages/synapse-dsp-ui.'
     },
     keywords: [
       'std',
@@ -185,7 +187,7 @@ snc build studio.sn --release --subsystem gui --icon assets\\synapse.ico -o stud
     sections: [
       {
         id: 'interactive-stdlib',
-        title: { ko: '전체 68개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 68-Module + dsp_ui Signature Explorer' },
+        title: { ko: '전체 69개 표준 모듈 + dsp_ui 시그니처 탐색기', en: 'Interactive 69-Module + dsp_ui Signature Explorer' },
         blocks: [
           {
             kind: 'stdCatalog'

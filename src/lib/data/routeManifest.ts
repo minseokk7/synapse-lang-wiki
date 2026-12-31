@@ -383,12 +383,12 @@ export const ARTICLE_METAS: readonly ArticleMeta[] = [
     "slug": "stdlib-catalog",
     "category": "reference",
     "title": {
-      "ko": "표준 라이브러리 전체 API 카탈로그 (std/* 68종 + dsp_ui)",
-      "en": "Standard Library Full API Catalog (68 std/* Modules + dsp_ui)"
+      "ko": "표준 라이브러리 전체 API 카탈로그 (std/* 69종 + dsp_ui)",
+      "en": "Standard Library Full API Catalog (69 std/* Modules + dsp_ui)"
     },
     "summary": {
-      "ko": "실제 std/*.sn 68개 모듈(std.regex·std.time·std.fs_ext·std.sqlite·std.effects·std.verify 포함)과 packages/synapse-dsp-ui에서 추출한 1,187개 전체 공개 함수 시그니처, 메모리 레이아웃 노트, 함수별 설명·반환 규약, 필수 effects를 실시간 검색·펼쳐보기·딥링크(#std.vec)로 탐색하세요.",
-      "en": "Browse and search 1,187 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 68 std/*.sn modules (including std.regex, std.time, std.fs_ext, std.sqlite, std.effects, and std.verify) and packages/synapse-dsp-ui."
+      "ko": "실제 std/*.sn 69개 모듈(std.container·제네릭 Vec<T>/Map<K,V>/Option<T>/Result<T,E>·0-Shell std.https_posix·std.regex·std.sqlite·std.verify 포함)과 packages/synapse-dsp-ui의 공개 시그니처와 필수 effects를 실시간 검색·딥링크(#std.container)로 탐색하세요.",
+      "en": "Browse and search ground-truth public function signatures, layout notes, and required effects extracted from all 69 std/*.sn modules (including std.container, generic Vec<T>/Map<K,V>/Option<T>/Result<T,E>, 0-shell std.https_posix, std.regex, std.sqlite, and std.verify) plus packages/synapse-dsp-ui."
     }
   },
   {
@@ -419,12 +419,12 @@ export const ARTICLE_METAS: readonly ArticleMeta[] = [
     "slug": "changelog",
     "category": "reference",
     "title": {
-      "ko": "릴리즈 노트 & 버전 타임라인 (v5.3 – v7.0.0)",
-      "en": "Release Notes & Version Timeline (v5.3 – v7.0.0)"
+      "ko": "릴리즈 노트 & 버전 타임라인 (v5.3 – v8.0.0 Final LTS)",
+      "en": "Release Notes & Version Timeline (v5.3 – v8.0.0 Final LTS)"
     },
     "summary": {
-      "ko": "Synapse Lang(snc)의 주요 마일스톤(v7.0.0 Track C 완성, v6.4 WASM Import/DWARF5/Apple Silicon, v6.2 대수적 이펙트/CTFE/sn-sec, v6.1 Rust -O3 추월)과 검증된 아티팩트 변화를 정리합니다.",
-      "en": "Chronological changelog of verified Synapse Lang (snc) milestones from v5.3 through v7.0.0 Track C, including Generics v2, explicit lifetimes, 68 stdlib modules, Dual-Verifier .snmir v2, and performance breakthroughs."
+      "ko": "Synapse Lang(snc)의 최종 LTS 기능 동결 마일스톤(v8.0.0 Final LTS — 1.84 MiB 경량화, snc fmt, snc box 네이티브 컨테이너, f\"...\", 제네릭 표준 컬렉션)부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.",
+      "en": "Chronological changelog of verified Synapse Lang (snc) milestones through the official v8.0.0 Final LTS feature-complete release (1.84 MiB binary relief, snc fmt, snc box native containers, f\"...\", generic std collections, and 0-shell POSIX TLS)."
     }
   }
 ] as const;

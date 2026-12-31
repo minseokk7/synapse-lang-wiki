@@ -7,16 +7,16 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/vec.sn',
     category: 'core',
     targets: 'All',
-    summary: { ko: '동적 가변 길이 벡터 컨테이너 (`push`, `try_pop`, 자동 확장)', en: 'Growable dynamic array (`push`, `try_pop`, auto-resize)' },
-    apis: ['vec_new', 'vec_push', 'vec_get', 'vec_try_pop', 'vec_free']
+    summary: { ko: '타입 안전 제네릭 `Vec<T>` (`new`, `push`, `pop`, `get`, `set`, `drop`) 및 하위 호환 동적 벡터(`vec_*`)', en: 'Type-safe generic `Vec<T>` (`new`, `push`, `pop`, `get`, `set`, `drop`) plus backward-compatible `vec_*` API' },
+    apis: ['Vec<T>::new', 'Vec<T>::push', 'Vec<T>::get', 'vec_new', 'vec_push', 'vec_try_pop', 'vec_free']
   },
   {
     name: 'std.map',
     file: 'std/map.sn',
     category: 'core',
     targets: 'All',
-    summary: { ko: '64비트 SplitMix64 인터리브 오픈 어드레싱 해시맵', en: '64-bit SplitMix64 interleaved open-addressing hash map' },
-    apis: ['map_new', 'map_put', 'map_try_get', 'map_del', 'map_free']
+    summary: { ko: '타입 안전 제네릭 `Map<K, V>` (`new`, `put`, `get`, `has`, `remove`, `drop`) 및 SplitMix64 오픈 어드레싱 해시맵(`map_*`)', en: 'Type-safe generic `Map<K, V>` (`new`, `put`, `get`, `has`, `remove`, `drop`) plus SplitMix64 hash map (`map_*`)' },
+    apis: ['Map<K,V>::new', 'Map<K,V>::put', 'Map<K,V>::get', 'map_new', 'map_put', 'map_try_get', 'map_free']
   },
   {
     name: 'std.str',
@@ -63,16 +63,16 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     file: 'std/option.sn',
     category: 'core',
     targets: 'All',
-    summary: { ko: '널 안전 `Option<T>` (`Some`/`None`) 타입 및 조합자', en: 'Null-safe `Option<T>` (`Some`/`None`) type and combinators' },
-    apis: ['opt_some', 'opt_none', 'opt_unwrap_or']
+    summary: { ko: '제네릭 열거형 `enum Option<T> { None, Some(T) }` · `impl<T>` 메서드(`is_some`, `unwrap_or`) 및 호환 `opt_*`', en: 'Generic `enum Option<T> { None, Some(T) }` with `impl<T>` methods (`is_some`, `unwrap_or`) and compatible `opt_*` helpers' },
+    apis: ['Option<T>::Some', 'Option<T>::None', 'Option<T>::unwrap_or', 'opt_some', 'opt_none', 'opt_unwrap_or']
   },
   {
     name: 'std.result',
     file: 'std/result.sn',
     category: 'core',
     targets: 'All',
-    summary: { ko: '명시적 오류 전파 `Result<T, E>` (`Ok`/`Err`, `?` 연산자 연동)', en: 'Explicit error handling `Result<T, E>` (`Ok`/`Err` with `?` operator)' },
-    apis: ['res_ok', 'res_err', 'res_is_ok']
+    summary: { ko: '제네릭 열거형 `enum Result<T, E> { Ok(T), Err(E) }` · `impl<T, E>` 메서드(`is_ok`, `unwrap_or`, `unwrap_err_or`) 및 `?` 연동', en: 'Generic `enum Result<T, E> { Ok(T), Err(E) }` with `impl<T, E>` methods (`is_ok`, `unwrap_or`, `unwrap_err_or`) and `?` support' },
+    apis: ['Result<T,E>::Ok', 'Result<T,E>::Err', 'Result<T,E>::unwrap_or', 'res_ok', 'res_err', 'res_is_ok']
   },
   {
     name: 'std.math',
@@ -306,9 +306,9 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     name: 'std.https_posix',
     file: 'std/https_posix.sn',
     category: 'os_async',
-    targets: 'Linux / macOS',
-    summary: { ko: 'POSIX 환경 TLS HTTPS 클라이언트 백엔드', en: 'POSIX TLS/HTTPS client backend' },
-    apis: ['https_posix_available', 'https_posix_get', 'https_posix_build_url']
+    targets: 'Linux / macOS (0-Shell libcurl+fmemopen)',
+    summary: { ko: '0-Shell 인메모리 POSIX TLS 1.2+ HTTPS 클라이언트 (`libcurl` + `fmemopen` FFI 직결, `/tmp`·셸 0건, HTTPS 리다이렉트 고정)', en: 'Zero-shell in-memory POSIX TLS 1.2+ HTTPS client (`libcurl` + `fmemopen` direct FFI, zero `/tmp`/shell, HTTPS-only redirects)' },
+    apis: ['https_posix_available', 'https_posix_get', 'https_posix_request_ex', 'https_posix_build_url']
   },
   {
     name: 'std.audio',
@@ -547,6 +547,14 @@ export const STD_MODULES: readonly StdModuleItem[] = [
     targets: 'All (AOT / VM)',
     summary: { ko: '0-Dep 형식 검증 스위트: 정적 데드락 자유 계층 락(`E89`), 명시적 상태 공간 BFS 모델 체커(`mc_explore`), Büchi Tarjan SCC 활성 검증(`mc_liveness`), Wing-Gong 선형화 가능성(`mc_linearizable`), `ReachTracker`, `verify_breaks` 변이 게이트 및 CRC-16 `bt1` 재현 토큰', en: 'Zero-dep formal verification suite: static deadlock-free Leveled Locks (`E89`), explicit-state BFS model checker (`mc_explore`), Büchi Tarjan SCC liveness (`mc_liveness`), Wing-Gong linearizability (`mc_linearizable`), `ReachTracker`, `verify_breaks` mutation gate & CRC-16 `bt1` replay tokens' },
     apis: ['lock_acquire_level', 'mc_explore', 'mc_liveness', 'mc_linearizable', 'rt_check_all', 'verify_breaks', 'bt1_encode']
+  },
+  {
+    name: 'std.container',
+    file: 'std/container.sn',
+    category: 'security_ffi',
+    targets: 'Linux (ns+seccomp+rlimit) / Windows (Job Object) / All (--vm)',
+    summary: { ko: 'Docker 데몬 없는 초경량 네이티브 컨테이너 런타임: Linux `unshare`/`setrlimit`/`seccomp-bpf`/`execve`(0-Shell) 및 Windows Job Object(`JOB_MEMORY`, `ACTIVE_PROCESS`, `KILL_ON_CLOSE`) + Fail-Closed 검증', en: 'Zero-Docker ultra-lightweight native container runtime: Linux `unshare`/`setrlimit`/`seccomp-bpf`/`execve` (0-shell) & Windows Job Object (`JOB_MEMORY`, `ACTIVE_PROCESS`, `KILL_ON_CLOSE`) with fail-closed validation' },
+    apis: ['box_cfg_new', 'box_cfg_validate', 'box_seccomp_build_bpf', 'box_seccomp_verify_bpf', 'box_linux_probe', 'box_linux_exec', 'box_win_probe', 'box_win_exec']
   },
   {
     name: 'std.ffi',

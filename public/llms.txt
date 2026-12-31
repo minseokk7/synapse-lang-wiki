@@ -6,12 +6,12 @@
 ## Key Facts (v7.0.0)
 - Single binary: 2.08 MiB (2,179,072 B), 3-Stage Fixed Point (Stage2 == Stage3), 0 external dependencies (no LLVM, MSVC, GCC, or Rust toolchain needed).
 - Micro-TCB self-verification: 1,158 functions, 0 unsafe, 0 SMT errors (--strict --forbid-unsafe), cross-verified against 352-line 0-dep Rust sn-core via .snmir v2.
-- Standard library: 68 std/*.sn modules + dsp_ui (1187 public APIs), including std.regex, std.time, std.fs_ext, std.sqlite, std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI.
+- Standard library: 69 std/*.sn modules + dsp_ui (1195 public APIs), including std.regex, std.time, std.fs_ext, std.sqlite, std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI.
 - Diagnostics: 47 static/security codes (E10–E104), including Generics v2 where bounds (E102), explicit 'a lifetimes (E103), and strict Trait/0-Leak dyn Trait contracts (E104).
 - Performance: Beats rustc -O3 on both fannkuch-redux (147.7 ms, 5.6 KB) and n-body (170.5 ms, 8.7 KB); 0-VEX SSE2 fallback audited.
 
 ## Complete Reference for Agents
-- [Full Syntax, 68 Stdlib Signatures & E10–E104 Diagnostics](https://sn.minseok.online/llms-full.txt)
+- [Full Syntax, 69 Stdlib Signatures & E10–E104 Diagnostics](https://sn.minseok.online/llms-full.txt)
 - [Release Feed (Atom)](https://sn.minseok.online/feed.xml)
 - [Browser WASM Playground](https://sn.minseok.online/playground)
 - [Installation & SHA-256 Checksums](https://sn.minseok.online/install)
@@ -48,10 +48,10 @@
 - [VS Code / Open VSX, LSP 3.0, DAP Debugging & Crash Tracing](https://sn.minseok.online/docs/ide-debugging): Set up the official VS Code / Open VSX extension, built-in 0-Dep LSP 3.0 server, live breakpoint DAP debugger, and production RVA crash symbolization (`snc trace`).
 - [Pure .sn Security Scanner (sn-sec) & Dual-Implementation Verification (.snmir v2)](https://sn.minseok.online/docs/security-dual-verifier): Architecture of Synapse Lang’s dual-implementation verification trust model (self-hosted snc cross-checked against 352-line 0-dep Rust sn-core via SHA-256 sealed `.snmir` v2) and the 10-layer security audit pipeline.
 - [Complete Reference: CLI Commands, Flags & Exit Codes](https://sn.minseok.online/docs/cli-tooling): Complete reference for every `snc` subcommand, all build/optimization/CPU/hardening/VM/verify flags, exit code conventions, and REPL/eval/VM-RPC usage.
-- [Standard Library Full API Catalog (68 std/* Modules + dsp_ui)](https://sn.minseok.online/docs/stdlib-catalog): Browse and search 1,187 ground-truth public function signatures, layout notes, per-function docs/return contracts, and required effects extracted directly from all 68 std/*.sn modules (including std.regex, std.time, std.fs_ext, std.sqlite, std.effects, and std.verify) and packages/synapse-dsp-ui.
+- [Standard Library Full API Catalog (69 std/* Modules + dsp_ui)](https://sn.minseok.online/docs/stdlib-catalog): Browse and search ground-truth public function signatures, layout notes, and required effects extracted from all 69 std/*.sn modules (including std.container, generic Vec<T>/Map<K,V>/Option<T>/Result<T,E>, 0-shell std.https_posix, std.regex, std.sqlite, and std.verify) plus packages/synapse-dsp-ui.
 - [Compiler Error Codes & Real Fix Patterns (E10–E104)](https://sn.minseok.online/docs/error-codes): Complete searchable index of `snc` diagnostics (`E10`–`E104`) covering lexer/parser, types/effects, SMT/`prove`/`#[never_panics]`/`#[total]` (`E71`–`E77`), security/constant-time/leveled locks (`E81`–`E89`), OWN-ISLAND (`E90`–`E95`), algebraic effects/CTFE (`E97`–`E101`), and Generics v2/'a lifetimes/Trait contracts (`E102`–`E104`).
 - [Frequently Asked Questions (FAQ) & Disambiguation](https://sn.minseok.online/docs/faq): Direct answers on zero-dependency self-hosting, AOT vs Production VM, browser playground vs local CLI scope, OWN-ISLAND vs Rust borrow checking, and disambiguation.
-- [Release Notes & Version Timeline (v5.3 – v7.0.0)](https://sn.minseok.online/docs/changelog): Chronological changelog of verified Synapse Lang (snc) milestones from v5.3 through v7.0.0 Track C, including Generics v2, explicit lifetimes, 68 stdlib modules, Dual-Verifier .snmir v2, and performance breakthroughs.
+- [Release Notes & Version Timeline (v5.3 – v8.0.0 Final LTS)](https://sn.minseok.online/docs/changelog): Chronological changelog of verified Synapse Lang (snc) milestones through the official v8.0.0 Final LTS feature-complete release (1.84 MiB binary relief, snc fmt, snc box native containers, f"...", generic std collections, and 0-shell POSIX TLS).
 
 ## Interactive Learning Manual (17 Chapters)
 - [Chapter 0: Ch 0. Grammar at a Glance — Syntax Formulas & ✅/❌ Cheat Sheet](https://sn.minseok.online/learn/00-grammar-cheatsheet): A single-page parser-accurate reference to file anatomy, comments, literals, statement & expression formulas, operator precedence, and 15 common ❌ vs ✅ syntax pitfalls.

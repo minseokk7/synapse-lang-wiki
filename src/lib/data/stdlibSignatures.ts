@@ -10580,5 +10580,66 @@ export const STD_MODULE_API_DETAILS: Readonly<Record<string, StdModuleApiDetail>
         "doc": "CRC-16 검증 후 결정론 재현 토큰(`seed, depth, state`) 디코딩"
       }
     ]
+  },
+  "std.container": {
+    "headerNotes": [
+      "Synapse Lang v8.0.0 Final LTS 초경량 네이티브 컨테이너 런타임 (std/container.sn) — 외부 Docker 데몬 0%",
+      "Linux `libc.so.6` unshare/setrlimit/seccomp-bpf/execve(0-Shell) + Windows `kernel32.dll` Job Object 원자 격리 및 Fail-Closed 정책"
+    ],
+    "effects": [
+      "mem",
+      "fs_read",
+      "ffi"
+    ],
+    "functions": [
+      {
+        "name": "box_cfg_new",
+        "signature": "pub fn box_cfg_new() -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "기본 보안 정책(mem=64MB, cpu=10s, pids=32, no_net=1)이 적용된 컨테이너 설정 핸들 생성"
+      },
+      {
+        "name": "box_cfg_validate",
+        "signature": "pub fn box_cfg_validate(cfg: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "리소스 경계값 및 rootfs 경로 순회(`..`)·셸 메타문자 Fail-Closed 검증 (정상 0, 거부 <0)"
+      },
+      {
+        "name": "box_seccomp_build_bpf",
+        "signature": "pub fn box_seccomp_build_bpf(no_net: i64, out_insns: i64, max_insns: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "Linux x86-64 고위험 시스콜(ptrace/mount/bpf/io_uring + no_net 시 socket/connect) EPERM 차단 Seccomp-BPF 바이트코드 생성"
+      },
+      {
+        "name": "box_seccomp_verify_bpf",
+        "signature": "pub fn box_seccomp_verify_bpf(insns: i64, cnt: i64) -> i64 effects { mem }",
+        "effects": ["mem"],
+        "doc": "생성된 Seccomp-BPF 명령어의 아키텍처 검증·점프 오프셋·ALLOW/EPERM 종단 무결성 정적 검증"
+      },
+      {
+        "name": "box_linux_probe",
+        "signature": "pub fn box_linux_probe(out_caps: i64) -> i64 effects { fs_read, ffi, mem }",
+        "effects": ["fs_read", "ffi", "mem"],
+        "doc": "Linux 커널 격리 역량(libc_ffi, userns, seccomp_bpf, setrlimit, cgroup_v2) 실측 프로브"
+      },
+      {
+        "name": "box_linux_exec",
+        "signature": "pub fn box_linux_exec(cfg: i64, exe_path: i64, argv_ptr: i64, envp_ptr: i64, out_status: i64) -> i64 effects { ffi, mem }",
+        "effects": ["ffi", "mem"],
+        "doc": "Linux fork + unshare + uid/gid_map + setrlimit + PR_SET_NO_NEW_PRIVS + seccomp-bpf + 0-Shell execve 격리 실행 및 타임아웃 SIGKILL 감시"
+      },
+      {
+        "name": "box_win_probe",
+        "signature": "pub fn box_win_probe(out_caps: i64) -> i64 effects { ffi, mem }",
+        "effects": ["ffi", "mem"],
+        "doc": "Windows kernel32.dll Job Object 격리 역량(JOB_MEMORY, ACTIVE_PROCESS, PROCESS_TIME, KILL_ON_CLOSE) 프로브"
+      },
+      {
+        "name": "box_win_exec",
+        "signature": "pub fn box_win_exec(cfg: i64, cmdline_ascii: i64, out_status: i64) -> i64 effects { ffi, mem }",
+        "effects": ["ffi", "mem"],
+        "doc": "Windows Job Object + CREATE_SUSPENDED 원자적 할당 격리 실행 및 타임아웃 TerminateJobObject 회수 (--strict-isolate 무음 폴백 거부 -125)"
+      }
+    ]
   }
 };

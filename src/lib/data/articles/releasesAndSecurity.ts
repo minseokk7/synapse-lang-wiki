@@ -4,19 +4,21 @@ export const RELEASES_AND_SECURITY_ARTICLES: readonly WikiArticle[] = [
   {
     slug: 'changelog',
     category: 'reference',
-    badge: { ko: '릴리즈 히스토리 · v7.0.0', en: 'Release History · v7.0.0' },
+    badge: { ko: '릴리즈 히스토리 · v8.0.0 Final LTS', en: 'Release History · v8.0.0 Final LTS' },
     title: {
-      ko: '릴리즈 노트 & 버전 타임라인 (v5.3 – v7.0.0)',
-      en: 'Release Notes & Version Timeline (v5.3 – v7.0.0)'
+      ko: '릴리즈 노트 & 버전 타임라인 (v5.3 – v8.0.0 Final LTS)',
+      en: 'Release Notes & Version Timeline (v5.3 – v8.0.0 Final LTS)'
     },
     summary: {
-      ko: 'Synapse Lang(snc)의 주요 마일스톤(v7.0.0 Track C 완성, v6.4 WASM Import/DWARF5/Apple Silicon, v6.2 대수적 이펙트/CTFE/sn-sec, v6.1 Rust -O3 추월)과 검증된 아티팩트 변화를 정리합니다.',
-      en: 'Chronological changelog of verified Synapse Lang (snc) milestones from v5.3 through v7.0.0 Track C, including Generics v2, explicit lifetimes, 68 stdlib modules, Dual-Verifier .snmir v2, and performance breakthroughs.'
+      ko: 'Synapse Lang(snc)의 최종 LTS 기능 동결 마일스톤(v8.0.0 Final LTS — 1.84 MiB 경량화, snc fmt, snc box 네이티브 컨테이너, f"...", 제네릭 표준 컬렉션)부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.',
+      en: 'Chronological changelog of verified Synapse Lang (snc) milestones through the official v8.0.0 Final LTS feature-complete release (1.84 MiB binary relief, snc fmt, snc box native containers, f"...", generic std collections, and 0-shell POSIX TLS).'
     },
     keywords: [
       'changelog',
       'release',
       'releases',
+      'v8.0.0',
+      'lts',
       'v7.0.0',
       'v6.4.0',
       'v6.2.0',
@@ -26,6 +28,56 @@ export const RELEASES_AND_SECURITY_ARTICLES: readonly WikiArticle[] = [
       '변경 이력'
     ],
     sections: [
+      {
+        id: 'v8-0-0',
+        title: { ko: 'v8.0.0 Final LTS — 공식 기능 완결 & 장기 유지보수 동결', en: 'v8.0.0 Final LTS — Official Feature Complete & LTS Freeze' },
+        blocks: [
+          {
+            kind: 'callout',
+            tone: 'info',
+            title: { ko: 'v8.0.0 Final LTS — Feature Complete / Maintenance Mode', en: 'v8.0.0 Final LTS — Feature Complete / Maintenance Mode' },
+            body: {
+              ko: 'Synapse Lang v8.0.0은 언어 문법·타입 시스템·69개 표준 라이브러리·포매터(`snc fmt`)·초경량 컨테이너(`snc box`)·이중 검증 커널을 완결한 공식 최종 LTS입니다. 이후 `v8.0.x`는 버그 수정·보안 패치·OS 호환성 유지에만 집중합니다.',
+              en: 'Synapse Lang v8.0.0 is the official feature-complete Long-Term Support milestone. Language syntax, type system, 69 stdlib modules, `snc fmt`, `snc box`, and the dual-verified Micro-TCB are frozen; future `v8.0.x` updates are strictly maintenance and security patches.'
+            }
+          },
+          {
+            kind: 'metrics',
+            items: [
+              { label: { ko: '단일 바이너리', en: 'Single Binary' }, value: '1.84 MiB', detail: { ko: '1,927,680 B · v7.0 대비 -251 KB!', en: '1,927,680 B · -251 KB vs v7.0!' }, accent: 'amber' },
+              { label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' }, value: '1,214 fns', detail: { ko: 'unsafe 0 · smt 0 · 0 괴리', en: '0 unsafe · 0 smt · 0 divergences' }, accent: 'green' },
+              { label: { ko: '표준 라이브러리', en: 'Stdlib Catalog' }, value: '69 std/*', detail: { ko: '+ std.container · 0B 미사용 블로트', en: '+ std.container · 0B unused bloat' }, accent: 'blue' },
+              { label: { ko: '10계층 보안 감사', en: '10-Layer Security' }, value: '10/10 PASS', detail: { ko: 'sn-sec 0건 · Fuzz 350/350', en: 'sn-sec 0 · 350/350 fuzz' }, accent: 'green' }
+            ]
+          },
+          {
+            kind: 'list',
+            items: [
+              {
+                lead: { ko: 'Track A 최종 갭 해소 (-251 KB 경량화 · ARM64 RAII · 0-Shell HTTPS · WASM v8 패리티)', en: 'Track A Final Gap Closure (-251 KB Relief, ARM64 RAII, 0-Shell HTTPS, WASM v8 Parity)' },
+                text: {
+                  ko: '선형 스캔 스필 슬롯 컬러링과 콜드 인라이닝 예산으로 모든 v8.0 기능을 탑재하고도 `snc.exe`를 `1.84 MiB`(-251 KB), ARM64 바이너리를 -406 KB 경량화했습니다. ARM64/x64 SSA·레거시 `-O1`·VM 전역의 비-진입블록 `let own` RAII(`E129` 완전 해소), `libcurl`+`fmemopen` 0-Shell `std.https_posix`, 그리고 `458,608 B` 0-외부크레이트 브라우저 WASM `v8.0` 패리티(`E102`/`E103`/`E104`/`f"..."`/`if let`)를 달성했습니다.',
+                  en: 'Linear-scan spill-slot coloring & cold-path inline budgets shrank `snc.exe` to `1.84 MiB` (-251 KB) and ARM64 binaries by -406 KB even with all v8.0 features. Eliminated `E129` non-entry `let own` RAII across ARM64/x64 SSA, `-O1`, and VM, rewrote `std.https_posix` to 0-shell `libcurl`+`fmemopen`, and synced the 0-dep `458,608 B` browser WASM playground to v8.0 (`E102`–`E104`, `f"..."`, `if let`).'
+                }
+              },
+              {
+                lead: { ko: 'Track B-1/B-2 DX & 제네릭 컬렉션 (`f"..."` · 일반화 `if let` · `Vec<T>`/`Map<K, V>`/`Option<T>`/`Result<T, E>`)', en: 'Track B-1/B-2 DX & Generic Collections (`f"..."`, Generalized `if let`, `Vec<T>`/`Map<K, V>`/`Option<T>`/`Result<T, E>`)' },
+                text: {
+                  ko: '타입 인식 `f"..."` 문자열 보간(`:s/:d/:x/:b/:f/:.N`, `{{`/`}}`, `Secret<T>` `E82` 차단 · 0-누수 RAII)과 임의/제네릭 `Enum::Variant(...)` `if let`/`else if let`/`while let`을 도입하고, 제로-박싱 `Vec<T>`, `Map<K, V>`, `Option<T>`, `Result<T, E>`를 기존 API 100% 하위 호환·미사용 0B 블로트로 통합했습니다.',
+                  en: 'Added type-aware `f"..."` interpolation (`Secret<T>` blocked via `E82`, 0-leak RAII), generalized `if let`/`while let` for arbitrary/generic enums, and zero-boxing generic `Vec<T>`, `Map<K, V>`, `Option<T>`, `Result<T, E>` with 100% backward compatibility and 0B unused bloat.'
+                }
+              },
+              {
+                lead: { ko: 'Track B-3/B-4 공식 포매터 (`snc fmt` + LSP) & 초경량 네이티브 컨테이너 (`std.container` + `snc box`)', en: 'Track B-3/B-4 Official Formatter (`snc fmt` + LSP) & Native Container (`std.container` + `snc box`)' },
+                text: {
+                  ko: '주석·제네릭·수명을 100% 보존하는 멱등 Fail-Closed 포매터 `snc fmt`와 LSP `textDocument/formatting`(VS Code/Open VSX `Shift+Alt+F`)을 내장했고, Docker 없이 Linux `unshare`/`setrlimit`/`seccomp-bpf`/`execve`(0-Shell)와 Windows Job Object(`JOB_MEMORY`/`ACTIVE_PROCESS`/`KILL_ON_CLOSE`/타임아웃 회수) 및 전 OS 공통 VM 샌드박스를 제공하는 `std.container` + `snc box`를 완성했습니다.',
+                  en: 'Embedded the deterministic, idempotent, fail-closed `snc fmt` formatter + LSP `textDocument/formatting`, plus zero-Docker `std.container` + `snc box` isolation over Linux `unshare`/`setrlimit`/`seccomp-bpf`/`execve`, Windows Job Objects, and cross-OS VM sandboxes.'
+                }
+              }
+            ]
+          }
+        ]
+      },
       {
         id: 'v7-0-0',
         title: { ko: 'v7.0.0 — Track C 완성 (제네릭 v2 · 수명 \'a · 0-Leak dyn Trait · 68 std/* · Dual-Verifier)', en: 'v7.0.0 — Track C Complete (Generics v2, \'a Lifetimes, 0-Leak dyn Trait, 68 Stdlib, Dual-Verifier)' },
@@ -176,7 +228,7 @@ powershell -File scripts/sec_audit.ps1 -Strict -FuzzCases 100`
             columns: [
               { label: { ko: '계층', en: 'Layer' } },
               { label: { ko: '도구 / 검증 대상', en: 'Tool & Scope' } },
-              { label: { ko: 'v7.0.0 통과 기준', en: 'v7.0.0 Pass Gate' } }
+              { label: { ko: 'v8.0.0 LTS 통과 기준', en: 'v8.0.0 LTS Pass Gate' } }
             ],
             rows: [
               ['1–2. 내부 정적 검증', '`snc verify --strict --forbid-unsafe` · `sn-sec`', { ko: '1,158 fns `smt=0` · 196소스+2바이너리 오류/경고 0건', en: '1,158 fns `smt=0`, 0 errors / 0 warnings across 196 files + 2 bins' }],

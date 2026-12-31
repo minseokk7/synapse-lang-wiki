@@ -81,7 +81,7 @@ pub fn main() -> i64 effects { io, mem } {
   return 0;
 }`,
       rightLines: [
-        { text: '; snc v7.0.0 --release (Direct PE32+ / ELF64 — 0 LLVM)', tone: 'cm' },
+        { text: '; snc v8.0.0 Final LTS --release (Direct PE32+ / ELF64 — 0 LLVM)', tone: 'cm' },
         { text: 'vmulsd      xmm3, xmm0, xmm0   ; dx*dx (0-spill)', tone: 'hot' },
         { text: 'vfmadd231sd xmm3, xmm1, xmm1   ; + dy*dy (FMA3)', tone: 'hot' },
         { text: 'vfmadd231sd xmm3, xmm2, xmm2   ; + dz*dz (FMA3)', tone: 'hot' },
@@ -131,7 +131,7 @@ pub fn main() -> i64 effects { io, mem } {
       statusPill: '● E81/E82/E88 PROVED · 0 UNSAFE',
       filename: 'src/verified_api.sn',
       rightTitle: 'MICRO-TCB STATIC PROOF LOG',
-      rightMetric: '1,158 compiler fns · smt=0',
+      rightMetric: '1,214 compiler fns · smt=0',
       cmd: 'snc verify src/verified_api.sn --strict --forbid-unsafe',
       output: '42 · [snc verify] PASSED · smt=0 · unsafe=0',
       docSlug: 'effects-contracts',
@@ -231,8 +231,8 @@ fn triangular(n: i64) -> i64
         en: 'Self-Hosted snc × 352-Line Independent Rust Kernel (sn-core)'
       },
       desc: {
-        ko: '컴파일러 스스로를 1,158개 함수 smt=0으로 증명하고, SHA-256 변조 봉인된 .snmir v2 스냅샷을 외부 크레이트 0개 독립 Rust 커널로 교차 재검증합니다.',
-        en: 'Self-verifies all 1,158 compiler functions with smt=0 and cross-checks SHA-256 tamper-sealed .snmir v2 IR against an independent 0-dep Rust kernel.'
+        ko: '컴파일러 스스로를 1,214개 함수 smt=0으로 증명하고, SHA-256 변조 봉인된 .snmir v2 스냅샷을 외부 크레이트 0개 독립 Rust 커널로 교차 재검증합니다.',
+        en: 'Self-verifies all 1,214 compiler functions with smt=0 and cross-checks SHA-256 tamper-sealed .snmir v2 IR against an independent 0-dep Rust kernel.'
       },
       docPath: '/docs/security-dual-verifier',
       disclosureLabel: { ko: '교차 검증 CLI & 실측 로그 보기', en: 'Inspect Dual-Verify CLI & Output' },
@@ -259,21 +259,21 @@ fn triangular(n: i64) -> i64
       id: 'stdlib-68',
       spanClass: 'lg:col-span-4',
       kicker: '03 // STDLIB CATALOG',
-      badge: '68 MODULES · 1,187 APIS',
+      badge: '69 MODULES · 1,200+ APIS',
       title: {
-        ko: '실전 백엔드 · 오디오 · 네이티브 UI',
-        en: 'Practical Backend, Audio & Native UI'
+        ko: '제네릭 컬렉션 · 네이티브 컨테이너 · 오디오 · UI',
+        en: 'Generic Collections, Native Containers, Audio & UI'
       },
       desc: {
-        ko: 'ReDoS 차단 정규식, ISO-8601 시계, 경로 탈출 차단 FS, SQLite3, WASAPI/CoreAudio/ALSA 스트림, Cocoa/Wayland/SVG UI까지 미사용 0B 블로트로 제공합니다.',
-        en: 'Ships ReDoS-proof regex, ISO-8601 time, safe FS, SQLite3, cross-platform audio streams, and Zero-WebView UI with 0B unused bloat.'
+        ko: 'Vec<T>/Map<K, V>/Option<T>/Result<T, E>, 초경량 네이티브 컨테이너(std.container), 0-Shell HTTPS, ReDoS 차단 정규식, SQLite3, 오디오·Zero-WebView UI까지 0B 블로트로 제공합니다.',
+        en: 'Ships Vec<T>/Map<K, V>/Option<T>/Result<T, E>, std.container native isolation, 0-shell POSIX TLS, ReDoS-proof regex, SQLite3, audio, and Zero-WebView UI with 0B unused bloat.'
       },
       docPath: '/docs/stdlib-catalog',
       tags: [
+        { label: 'std.container', accent: true },
+        { label: 'Vec<T> / Map<K,V>', accent: true },
         { label: 'std.regex', accent: true },
         { label: 'std.sqlite', accent: true },
-        { label: 'std.time', accent: true },
-        { label: 'std.fs_ext', accent: true },
         { label: 'std.audio' },
         { label: 'std.ui_dom' }
       ]
@@ -305,8 +305,8 @@ fn triangular(n: i64) -> i64
         en: 'Win · Linux · ARM64 · macOS · WASM'
       },
       desc: {
-        ko: '실기 Apple Silicon 2-Stage 고정점, WASI Preview 2 WIT/ESM 바인드젠, 구형 CPU용 0-VEX SSE2 폴백까지 2.08 MiB 단일 바이너리로 빌드합니다.',
-        en: 'Cross-compile to Windows PE32+, Linux PIE ELF64, ARM64, Apple Silicon Mach-O, and WASM + WIT from one 2.08 MiB executable.'
+        ko: '실기 Apple Silicon 2-Stage 고정점, WASI Preview 2 WIT/ESM 바인드젠, 공식 포매터(snc fmt), 초경량 컨테이너(snc box)까지 1.84 MiB 단일 바이너리로 제공합니다.',
+        en: 'Cross-compile to Windows PE32+, Linux PIE ELF64, ARM64, Apple Silicon Mach-O, WASM + WIT, plus built-in snc fmt & snc box from one 1.84 MiB executable.'
       },
       docPath: '/docs/cross-compile-deploy',
       disclosureLabel: { ko: '크로스 빌드 명령 보기', en: 'View Cross-Build CLI' },
@@ -517,7 +517,7 @@ fn triangular(n: i64) -> i64
           onclick={() => wikiStore.navigate('changelog')}
         >
           <span aria-hidden="true">●</span>
-          <span>RELEASE v7.0.0 — TRACK C COMPLETE →</span>
+          <span>RELEASE v8.0.0 — FINAL LTS (FEATURE COMPLETE) →</span>
         </button>
         <span class="font-semibold text-[var(--muted)]">
           ZERO LLVM · 3-STAGE FIXED POINT · 10/10 SECURITY AUDIT
@@ -531,10 +531,10 @@ fn triangular(n: i64) -> i64
             {#if wikiStore.locale === 'ko'}
               외부 툴체인 0%,<br />
               <span class="text-[var(--accent-text)]">Rust를 추월하는</span><br />
-              2.08 MiB 언어.
+              1.84 MiB 언어.
             {:else}
               Zero-dependency<br />
-              <span class="text-[var(--accent-text)]">2.08 MiB language</span><br />
+              <span class="text-[var(--accent-text)]">1.84 MiB language</span><br />
               faster than Rust.
             {/if}
           </h1>
@@ -704,7 +704,7 @@ fn triangular(n: i64) -> i64
           <div class="overflow-x-auto bg-[var(--screen-bg)] px-5 py-5 lg:col-span-6">
             <div class="mb-3 flex items-center justify-between border-b border-[var(--screen-line)] pb-2.5 font-mono text-xs text-[var(--screen-muted)]">
               <span class="font-semibold">{activeDemo.filename}</span>
-              <span>SYNAPSE LANG v7.0.0</span>
+              <span>SYNAPSE LANG v8.0.0 LTS</span>
             </div>
             <pre class="m-0 font-mono text-[0.85rem] leading-[1.74] text-[var(--screen-ink)]"><code>{@html sanitizedDemoHtml}</code></pre>
           </div>
@@ -881,8 +881,8 @@ fn triangular(n: i64) -> i64
         <summary class="flex w-full items-center justify-between px-5 py-4 font-mono text-xs font-bold text-[var(--ink)] hover:bg-[var(--bg-panel-hover)]">
           <span>
             {wikiStore.locale === 'ko'
-              ? '인터랙티브 하드웨어 랩 펼치기 (2.08 MiB 실리콘 다이 해부도 · OWN-ISLAND 슬랩 체험)'
-              : 'Expand Interactive Hardware Labs (2.08 MiB Silicon Die X-Ray · OWN-ISLAND Slab Bench)'}
+              ? '인터랙티브 하드웨어 랩 펼치기 (1.84 MiB 실리콘 다이 해부도 · OWN-ISLAND 슬랩 체험)'
+              : 'Expand Interactive Hardware Labs (1.84 MiB Silicon Die X-Ray · OWN-ISLAND Slab Bench)'}
           </span>
         </summary>
         <div class="border-t border-[var(--border-fg)]">

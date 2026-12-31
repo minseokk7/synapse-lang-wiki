@@ -411,6 +411,58 @@ pub fn main() -> i64 effects { io, mem } {
 }`
   },
   {
+    id: 'v80-lts-showcase',
+    label: { ko: 'v8.0 Final LTS · f"..." · if let · Trait/수명', en: 'v8.0 Final LTS · f"..." · if let · Traits' },
+    description: {
+      ko: 'v8.0.0 Final LTS 브라우저 WASM 패리티: f"..." 문자열 보간(Secret E82 자동 차단), 일반화 if let Enum::Variant, where Trait 바운드(E102), 명시적 수명 \'a(E103)을 설치 없이 실행합니다.',
+      en: 'v8.0.0 Final LTS browser WASM parity: type-aware f"..." string interpolation (Secret E82 enforced), generalized if let Enum::Variant, where trait bounds (E102), and explicit \'a lifetimes (E103).'
+    },
+    defaultMode: 'run',
+    code: `// Synapse Lang v8.0.0 Final LTS — 브라우저 WASM 패리티 쇼케이스
+trait Score {
+  fn points(self: Self) -> i64 effects { pure };
+}
+
+struct Task {
+  weight: i64,
+}
+
+impl Score for Task {
+  fn points(self: Task) -> i64 effects { pure } {
+    return self.weight * 10;
+  }
+}
+
+enum Metric {
+  Empty,
+  Ready(i64),
+}
+
+fn eval_score<T>(item: T) -> i64 where T: Score effects { pure } {
+  return item.points();
+}
+
+fn pick_first<'a>(a: &'a i64, _b: &'a i64) -> &'a i64 effects { pure } {
+  return a;
+}
+
+pub fn main() -> i64 effects { io, mem } {
+  let t = Task { weight: 4 };
+  let pts = eval_score(t);
+  let m = Metric::Ready(pts + 2);
+
+  let mut final_val = 0;
+  if let Metric::Ready(v) = m {
+    final_val = v;
+  }
+
+  let own msg = f"Synapse v8.0 LTS | score={final_val} (hex={final_val:x})";
+  println(msg);
+  print_i64(final_val);
+  return 0;
+}`
+  },
+  {
     id: 'v64-effects-ctfe',
     label: { ko: 'v7.0 대수적 이펙트 · CTFE · &mut', en: 'v7.0 Effects · CTFE · &mut' },
     description: {

@@ -1,7 +1,7 @@
 # Synapse Lang (snc) v7.0.0 — Full Machine-Readable Reference
 Canonical: https://sn.minseok.online
 Repository: https://github.com/synapse-sn/synapse-lang
-Stdlib Modules: 68 std/*.sn + dsp_ui (1187 public APIs)
+Stdlib Modules: 69 std/*.sn + dsp_ui (1195 public APIs)
 Diagnostics: 47 codes (E10–E104)
 
 ## 1. Core Syntax & Language Invariants
@@ -70,7 +70,7 @@ Diagnostics: 47 codes (E10–E104)
 - `E103` (`SN-LIFE-001`, stage=ownership): Explicit lifetime 'a outlives violation (short-lived borrow or local reference escapes) | Fix: Ensure returned `-> &'a T` references derive from input parameters outliving `'a`, and never return references to locals or shorter-lived borrows.
 - `E104` (`SN-TRAIT-002`, stage=type): Trait impl method signature mismatch (arity, return type, or effect contract violation) | Fix: Match the trait method parameter count and return type in `impl Trait for Type`, and keep declared `effects { ... }` within the trait contract.
 
-## 4. Standard Library API Signatures (68 std/* + dsp_ui = 1187 APIs)
+## 4. Standard Library API Signatures (69 std/* + dsp_ui = 1195 APIs)
 ### dsp_ui (32 APIs, effects: pure, mem, ffi)
   - `pub fn dsp_col_bg() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
   - `pub fn dsp_col_surface() -> i64 effects { pure }` — Zero-WebView 네이티브 UI 레이아웃·렌더링·DOM·입력·DSP 위젯 API
@@ -1396,3 +1396,13 @@ Diagnostics: 47 codes (E10–E104)
   - `pub fn verify_breaks(check_fn: i64, buggy_arg: i64) -> i64 effects { mem, ffi }` — Fail-First 변이 게이트: 의도적 버그 입력에서 검증기가 실제 실패를 탐지하는지 검증
   - `pub fn bt1_encode(seed: i64, depth: i64, state: i64, out_buf: i64, cap: i64) -> i64 effects { mem }` — CRC-16 무결성 검증 포함 결정론 재현 토큰(`bt1:...`) 인코딩
   - `pub fn bt1_decode(tok_buf: i64, out_3: i64) -> i64 effects { mem }` — CRC-16 검증 후 결정론 재현 토큰(`seed, depth, state`) 디코딩
+
+### std.container (8 APIs, effects: mem, fs_read, ffi)
+  - `pub fn box_cfg_new() -> i64 effects { mem }` — 기본 보안 정책(mem=64MB, cpu=10s, pids=32, no_net=1)이 적용된 컨테이너 설정 핸들 생성
+  - `pub fn box_cfg_validate(cfg: i64) -> i64 effects { mem }` — 리소스 경계값 및 rootfs 경로 순회(`..`)·셸 메타문자 Fail-Closed 검증 (정상 0, 거부 <0)
+  - `pub fn box_seccomp_build_bpf(no_net: i64, out_insns: i64, max_insns: i64) -> i64 effects { mem }` — Linux x86-64 고위험 시스콜(ptrace/mount/bpf/io_uring + no_net 시 socket/connect) EPERM 차단 Seccomp-BPF 바이트코드 생성
+  - `pub fn box_seccomp_verify_bpf(insns: i64, cnt: i64) -> i64 effects { mem }` — 생성된 Seccomp-BPF 명령어의 아키텍처 검증·점프 오프셋·ALLOW/EPERM 종단 무결성 정적 검증
+  - `pub fn box_linux_probe(out_caps: i64) -> i64 effects { fs_read, ffi, mem }` — Linux 커널 격리 역량(libc_ffi, userns, seccomp_bpf, setrlimit, cgroup_v2) 실측 프로브
+  - `pub fn box_linux_exec(cfg: i64, exe_path: i64, argv_ptr: i64, envp_ptr: i64, out_status: i64) -> i64 effects { ffi, mem }` — Linux fork + unshare + uid/gid_map + setrlimit + PR_SET_NO_NEW_PRIVS + seccomp-bpf + 0-Shell execve 격리 실행 및 타임아웃 SIGKILL 감시
+  - `pub fn box_win_probe(out_caps: i64) -> i64 effects { ffi, mem }` — Windows kernel32.dll Job Object 격리 역량(JOB_MEMORY, ACTIVE_PROCESS, PROCESS_TIME, KILL_ON_CLOSE) 프로브
+  - `pub fn box_win_exec(cfg: i64, cmdline_ascii: i64, out_status: i64) -> i64 effects { ffi, mem }` — Windows Job Object + CREATE_SUSPENDED 원자적 할당 격리 실행 및 타임아웃 TerminateJobObject 회수 (--strict-isolate 무음 폴백 거부 -125)
