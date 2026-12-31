@@ -400,15 +400,16 @@ function buildLlmsTxt(): string {
     (ch) => `- [Chapter ${ch.number}: ${ch.title.en}](${origin}/learn/${ch.slug}): ${ch.summary.en}`
   ).join('\n');
 
-  return `# Synapse Lang (snc) v7.0.0
+  return `# Synapse Lang (snc) v8.0.0 Final LTS
 
-> Zero-dependency, self-hosting systems programming language (.sn) uniting an SSA-O3 native AOT compiler, a production bytecode VM interpreter (--vm / --sandbox), 0-Dep LSP 3.0, live DAP debugger, pure .sn security scanner (sn-sec), and Dual-Implementation Micro-TCB verification (.snmir v2) in one 2.08 MiB binary.
+> Zero-dependency, self-hosting systems programming language (.sn) uniting an SSA-O3 native AOT compiler, a production bytecode VM interpreter (--vm / --sandbox), official formatter (snc fmt), native container runtime (snc box / std.container), 0-Dep LSP 3.0, live DAP debugger, pure .sn security scanner (sn-sec), and Dual-Implementation Micro-TCB verification (.snmir v2) in one 1.84 MiB binary.
 > Disambiguation: Official project by synapse-sn (https://github.com/synapse-sn/synapse-lang). Not affiliated with Microsoft Azure Synapse Analytics.
 
-## Key Facts (v7.0.0)
-- Single binary: 2.08 MiB (2,179,072 B), 3-Stage Fixed Point (Stage2 == Stage3), 0 external dependencies (no LLVM, MSVC, GCC, or Rust toolchain needed).
-- Micro-TCB self-verification: 1,158 functions, 0 unsafe, 0 SMT errors (--strict --forbid-unsafe), cross-verified against 352-line 0-dep Rust sn-core via .snmir v2.
-- Standard library: ${STD_MODULES.length} std/*.sn modules + dsp_ui (${totalFns} public APIs), including std.regex, std.time, std.fs_ext, std.sqlite, std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI.
+## Key Facts (v8.0.0 Final LTS — Feature Complete / Maintenance Mode)
+- Single binary: 1.84 MiB (1,927,680 B, -251 KB leaner than v7.0), 3-Stage Fixed Point (Stage2 == Stage3), 0 external dependencies (no LLVM, MSVC, GCC, or Rust toolchain needed).
+- Micro-TCB self-verification: 1,214 functions, 0 unsafe, 0 SMT errors (--strict --forbid-unsafe), cross-verified against 352-line 0-dep Rust sn-core via .snmir v2.
+- Standard library: ${STD_MODULES.length} std/*.sn modules + dsp_ui (${totalFns} public APIs), including std.container, generic Vec<T>/Map<K, V>/Option<T>/Result<T, E>, 0-shell std.https_posix, std.regex, std.time, std.fs_ext, std.sqlite, std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI.
+- Language & Tooling (v8.0.0): f"..." string interpolation (Secret E82 enforced), generalized if let / while let, official formatter (snc fmt + LSP textDocument/formatting), and zero-Docker native containers (snc box + std.container).
 - Diagnostics: ${ERROR_CODES.length} static/security codes (E10–E104), including Generics v2 where bounds (E102), explicit 'a lifetimes (E103), and strict Trait/0-Leak dyn Trait contracts (E104).
 - Performance: Beats rustc -O3 on both fannkuch-redux (147.7 ms, 5.6 KB) and n-body (170.5 ms, 8.7 KB); 0-VEX SSE2 fallback audited.
 
@@ -443,7 +444,7 @@ function buildLlmsFullTxt(): string {
     })
     .join('\n\n');
 
-  return `# Synapse Lang (snc) v7.0.0 — Full Machine-Readable Reference
+  return `# Synapse Lang (snc) v8.0.0 Final LTS — Full Machine-Readable Reference
 Canonical: ${origin}
 Repository: ${SITE_CONFIG.links.github}
 Stdlib Modules: ${STD_MODULES.length} std/*.sn + dsp_ui (${totalFns} public APIs)
@@ -455,13 +456,15 @@ Diagnostics: ${ERROR_CODES.length} codes (E10–E104)
 - Effects: explicit capability sets (\`pure\`, \`io\`, \`mem\`, \`fs_read\`, \`fs_write\`, \`shell\`, \`ffi\`, \`gc\`, user \`effect\`). Undeclared call fails with E47.
 - Contracts & Proofs: \`requires { ... }\`, \`ensures { ... }\`, \`invariant { ... }\`, \`decreases { ... }\`, \`prove { ... }\`, \`#[never_panics]\`, \`#[total]\`.
 - Ownership (OWN-ISLAND 5-tier): \`let own p = mem_alloc(n);\` (Tier 1), \`island\` / \`region\` (Tier 2), \`cslab\`/\`gcdom\` with \`effects { gc }\` (Tier 3), \`island_freeze()\` (Tier 4), \`Secret<T>\` / \`Tainted<T>\` information-flow & constant-time checks (E81/E82/E88).
-- Track C-1 (v7.0.0): multi-pass Generics v2 with \`where T: Trait\` bounds (E102), explicit \`'a\` lifetime outlives validation (E103), strict Trait contract validation & 0-leak static type-tag \`dyn Trait\` (E104).
+- Generics, Lifetimes & Ergonomics (v7.0–v8.0 LTS): multi-pass Generics v2 with \`where T: Trait\` bounds (E102), explicit \`'a\` lifetime outlives validation (E103), strict Trait contract validation & 0-leak static type-tag \`dyn Trait\` (E104), \`f"..."\` string interpolation (E82 Secret-safe), generalized \`if let\`/\`while let\`, and zero-boxing generic \`Vec<T>\`/\`Map<K, V>\`/\`Option<T>\`/\`Result<T, E>\`.
 - Algebraic Effects & CTFE: \`effect\`, \`eff fn\`, \`perform\`, \`handle ... with ...\`, \`resume\`/\`resume_clone\`/\`abort\` (E97–E99); \`const fn\` & \`const_table(N, f)\` (E100–E101).
 
-## 2. Essential CLI Commands (snc v7.0.0)
+## 2. Essential CLI Commands (snc v8.0.0 Final LTS)
 - \`snc verify <file.sn> --strict --forbid-unsafe [--emit-snmir out.snmir] [--json]\`
 - \`snc run <file.sn> --vm | --sandbox --leak-fail [--check-ct] [--seed N]\`
 - \`snc build <file.sn> --release [--cpu avx2|sse2] [--hardened] [--target native|native-dll|elf64|elf64-dyn|arm64-linux|arm64-macos|wasm|bytecode] [--emit-wit] -o <out>\`
+- \`snc fmt <path...> [--check] [--write] [--stdout]\`
+- \`snc box check [--json]\` · \`snc box run <file.sn|bin> [--vm] [--mem-mb N] [--timeout-ms N] [--no-net] [--strict-isolate]\`
 - \`snc test <file.sn> [--vm] [--seed N] [--cases N]\`
 - \`snc eval "<expr>"\` · \`snc repl\` · \`snc lsp\` · \`snc dap\` · \`snc hash <file>\`
 - \`sn-sec <path> [--sarif out.sarif] [--strict]\` (0-Dep pure .sn static & binary W^X/PIE/CodeSig scanner)
@@ -477,6 +480,12 @@ ${stdSections}
 function buildFeedXml(): string {
   const origin = SITE_CONFIG.canonicalOrigin;
   const entries = [
+    {
+      version: 'v8.0.0',
+      date: '2026-12-31T03:30:00Z',
+      title: 'Synapse Lang v8.0.0 Final LTS — Feature Complete (1.84 MiB, snc fmt, snc box Container, f-strings, Generic Collections, 0-Shell POSIX TLS)',
+      summary: 'Official Feature-Complete Long-Term Support release: -251 KB binary relief (1.84 MiB snc.exe, -406 KB ARM64), ARM64/x64 non-entry let own RAII, 0-shell libcurl+fmemopen std.https_posix, 458 KiB WASM v8.0 parity, f"..." interpolation & generalized if let/while let, generic Vec<T>/Map<K, V>/Option<T>/Result<T, E>, official snc fmt + LSP formatting, and zero-Docker std.container + snc box isolation.'
+    },
     {
       version: 'v7.0.0',
       date: '2026-12-30T10:00:00Z',
