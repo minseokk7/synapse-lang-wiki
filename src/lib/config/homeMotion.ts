@@ -36,24 +36,24 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'binary-size',
     figCode: 'FIG. 01',
     label: { ko: '단일 바이너리', en: 'Single Binary' },
-    targetValue: 1.84,
+    targetValue: 2.18,
     decimals: 2,
     suffix: ' MiB',
     detail: {
-      ko: 'v8.0.0 Final LTS · AOT + VM + fmt + box · 4대 타깃 고정점',
-      en: 'v8.0.0 Final LTS · AOT + VM + fmt + box · 4-target fixed point'
+      ko: 'v9.0.0 (5 MiB Frontier) · AOT + VM + SMT 2.0 + fmt/lint/box',
+      en: 'v9.0.0 (5 MiB Frontier) · AOT + VM + SMT 2.0 + fmt/lint/box'
     }
   },
   {
     id: 'tcb-audit',
     figCode: 'FIG. 02',
     label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' },
-    targetValue: 1214,
+    targetValue: 1372,
     decimals: 0,
     suffix: ' fns',
     detail: {
-      ko: '--strict --forbid-unsafe · Dual-Verifier .snmir v2 · smt 0',
-      en: '--strict --forbid-unsafe · Dual-Verifier .snmir v2 · 0 smt'
+      ko: '--strict --forbid-unsafe · SMT 2.0 · b7 캐시 · smt 0',
+      en: '--strict --forbid-unsafe · SMT 2.0 · b7 cache · 0 smt'
     },
     ok: true
   },
@@ -111,8 +111,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
       en: 'Direct 8-Target Machine Code Emission (Zero LLVM/Linker)'
     },
     desc: {
-      ko: 'Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, 바이트코드(.snb)까지 외부 툴체인 없이 1.84 MiB 단일 바이너리에서 직접 생성합니다.',
-      en: 'Emits Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, and .snb bytecode directly from one 1.84 MiB binary.'
+      ko: 'Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, 바이트코드(.snb)까지 외부 툴체인 없이 2.18 MiB 단일 바이너리에서 직접 생성합니다.',
+      en: 'Emits Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, and .snb bytecode directly from one 2.18 MiB binary.'
     },
     docSlug: 'cross-compile-deploy'
   },
@@ -140,8 +140,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     share: '14%',
     spanClass: 'col-span-6 sm:col-span-2',
     name: { ko: 'Micro-TCB', en: 'Micro-TCB' },
-    sub: '1,214 fns · smt=0',
-    badge: '1214 FNS · DUAL-VERIFY',
+    sub: '1,372 fns · SMT 2.0',
+    badge: '1372 FNS · DUAL-VERIFY',
     title: {
       ko: '독립 검증 커널 & 구체 반례 smtWitness',
       en: 'Independent Verification Kernel & Concrete smtWitness'
@@ -195,8 +195,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     share: '8%',
     spanClass: 'col-span-6',
     name: {
-      ko: '내장 LSP 3.0 · snc fmt · snc box 컨테이너 · DAP · Ed25519 · b6 캐시',
-      en: 'Built-in LSP 3.0 · snc fmt · snc box Container · DAP · Ed25519 · b6 Cache'
+      ko: '내장 LSP 3.0 · snc fmt/lint/box · -j 병렬 · DWARF5/PDB · b7 캐시',
+      en: 'Built-in LSP 3.0 · snc fmt/lint/box · -j Parallel · DWARF5/PDB · b7 Cache'
     },
     sub: 'ALL IN 1 EXE',
     badge: 'LSP + DAP + ED25519',

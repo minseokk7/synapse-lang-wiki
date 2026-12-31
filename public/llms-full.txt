@@ -1,4 +1,4 @@
-# Synapse Lang (snc) v8.0.0 Final LTS — Full Machine-Readable Reference
+# Synapse Lang (snc) v9.0.0 (5 MiB Frontier) — Full Machine-Readable Reference
 Canonical: https://sn.minseok.online
 Repository: https://github.com/synapse-sn/synapse-lang
 Stdlib Modules: 69 std/*.sn + dsp_ui (1195 public APIs)
@@ -10,14 +10,15 @@ Diagnostics: 47 codes (E10–E104)
 - Effects: explicit capability sets (`pure`, `io`, `mem`, `fs_read`, `fs_write`, `shell`, `ffi`, `gc`, user `effect`). Undeclared call fails with E47.
 - Contracts & Proofs: `requires { ... }`, `ensures { ... }`, `invariant { ... }`, `decreases { ... }`, `prove { ... }`, `#[never_panics]`, `#[total]`.
 - Ownership (OWN-ISLAND 5-tier): `let own p = mem_alloc(n);` (Tier 1), `island` / `region` (Tier 2), `cslab`/`gcdom` with `effects { gc }` (Tier 3), `island_freeze()` (Tier 4), `Secret<T>` / `Tainted<T>` information-flow & constant-time checks (E81/E82/E88).
-- Generics, Lifetimes & Ergonomics (v7.0–v8.0 LTS): multi-pass Generics v2 with `where T: Trait` bounds (E102), explicit `'a` lifetime outlives validation (E103), strict Trait contract validation & 0-leak static type-tag `dyn Trait` (E104), `f"..."` string interpolation (E82 Secret-safe), generalized `if let`/`while let`, and zero-boxing generic `Vec<T>`/`Map<K, V>`/`Option<T>`/`Result<T, E>`.
+- Language Core (v7.0–v9.0): multi-pass Generics v2 (`where T: Trait` E102), explicit `'a` lifetimes (E103), 0-leak `dyn Trait` (E104), value structs/enums/`Vec<T>`/`ValOption`/`ValResult`, first-class tuples & Pattern Matching 2.0 (OR/range/guard/nested), default trait methods + operator/`Display`/`Iterator` overloading, 64-capture `FnMut` closures & `String`, unified HIR expression `if`/`match` + nested `f"..."` (E82 Secret-safe), and `#[packed]` layout intrinsics.
 - Algebraic Effects & CTFE: `effect`, `eff fn`, `perform`, `handle ... with ...`, `resume`/`resume_clone`/`abort` (E97–E99); `const fn` & `const_table(N, f)` (E100–E101).
 
-## 2. Essential CLI Commands (snc v8.0.0 Final LTS)
-- `snc verify <file.sn> --strict --forbid-unsafe [--emit-snmir out.snmir] [--json]`
+## 2. Essential CLI Commands (snc v9.0.0 — 5 MiB Frontier)
+- `snc verify <file.sn> --strict --forbid-unsafe [--incremental] [--emit-snmir out.snmir] [--json]`
 - `snc run <file.sn> --vm | --sandbox --leak-fail [--check-ct] [--seed N]`
-- `snc build <file.sn> --release [--cpu avx2|sse2] [--hardened] [--target native|native-dll|elf64|elf64-dyn|arm64-linux|arm64-macos|wasm|bytecode] [--emit-wit] -o <out>`
-- `snc fmt <path...> [--check] [--write] [--stdout]`
+- `snc build <file.sn> --release [--debug] [--cpu avx2|sse2] [--hardened] [-j N] [--target native|native-dll|elf64|elf64-dyn|arm64-linux|arm64-macos|wasm|bytecode] [--emit-wit] -o <out>`
+- `snc check <file.sn...> [-j N] [--strict] [--json]`
+- `snc fmt <path...> [--check] [--write] [--stdout]` · `snc lint <path...> [--fix] [--json] [--deny-warnings]`
 - `snc box check [--json]` · `snc box run <file.sn|bin> [--vm] [--mem-mb N] [--timeout-ms N] [--no-net] [--strict-isolate]`
 - `snc test <file.sn> [--vm] [--seed N] [--cases N]`
 - `snc eval "<expr>"` · `snc repl` · `snc lsp` · `snc dap` · `snc hash <file>`

@@ -175,7 +175,7 @@
                 wikiStore.navigate('changelog');
               }}
             >
-              {wikiStore.locale === 'ko' ? '릴리즈 노트 (v8.0.0 LTS)' : 'Release Notes (v8.0.0 LTS)'}
+              {wikiStore.locale === 'ko' ? '릴리즈 노트 (v9.0.0)' : 'Release Notes (v9.0.0)'}
             </a>
           </li>
         </ul>

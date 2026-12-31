@@ -83,7 +83,7 @@
 <div class="space-y-4 rounded-lg border border-white/10 bg-[var(--bg-panel)] p-5">
   <div class="flex flex-wrap items-end justify-between gap-2">
     <div>
-      <div class="gestalt-sublabel font-mono text-[var(--accent-text)]">INTERACTIVE CLI BUILDER · snc v8.0.0 Final LTS</div>
+      <div class="gestalt-sublabel font-mono text-[var(--accent-text)]">INTERACTIVE CLI BUILDER · snc v9.0.0 (5 MiB Frontier)</div>
       <h3 class="mt-1 mb-0 text-base font-bold text-white/95">
         {wikiStore.locale === 'ko' ? '타깃 · 보안 옵션별 snc 명령 생성기' : 'Target & Security Option CLI Builder'}
       </h3>

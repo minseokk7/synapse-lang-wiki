@@ -419,12 +419,12 @@ export const ARTICLE_METAS: readonly ArticleMeta[] = [
     "slug": "changelog",
     "category": "reference",
     "title": {
-      "ko": "릴리즈 노트 & 버전 타임라인 (v5.3 – v8.0.0 Final LTS)",
-      "en": "Release Notes & Version Timeline (v5.3 – v8.0.0 Final LTS)"
+      "ko": "릴리즈 노트 & 버전 타임라인 (v5.3 – v9.0.0)",
+      "en": "Release Notes & Version Timeline (v5.3 – v9.0.0)"
     },
     "summary": {
-      "ko": "Synapse Lang(snc)의 최종 LTS 기능 동결 마일스톤(v8.0.0 Final LTS — 1.84 MiB 경량화, snc fmt, snc box 네이티브 컨테이너, f\"...\", 제네릭 표준 컬렉션)부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.",
-      "en": "Chronological changelog of verified Synapse Lang (snc) milestones through the official v8.0.0 Final LTS feature-complete release (1.84 MiB binary relief, snc fmt, snc box native containers, f\"...\", generic std collections, and 0-shell POSIX TLS)."
+      "ko": "Synapse Lang(snc)의 최신 메이저 릴리즈(v9.0.0 5 MiB Frontier — 2.18 MiB 단일 바이너리, 값 타입/패턴 2.0/튜플, 트레이트 기본 메서드/연산자 오버로딩/Iterator, 64-캡처 FnMut/String, 0-Shell -j 병렬 & b7 캐시, SMT 2.0 옥타곤, 네이티브 DWARF5/PDB, snc lint, 워크스페이스 LSP 3.0)부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.",
+      "en": "Chronological changelog of verified Synapse Lang (snc) milestones through v9.0.0 (5 MiB Frontier — 2.18 MiB binary, value types, Pattern Matching 2.0 & tuples, trait defaults/operators/Iterator, 64-capture FnMut & String, zero-shell -j parallel + b7 cache, SMT 2.0 Octagon + auto-invariants, native DWARF5/PDB, snc lint, and Workspace LSP 3.0)."
     }
   }
 ] as const;

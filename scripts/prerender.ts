@@ -400,16 +400,16 @@ function buildLlmsTxt(): string {
     (ch) => `- [Chapter ${ch.number}: ${ch.title.en}](${origin}/learn/${ch.slug}): ${ch.summary.en}`
   ).join('\n');
 
-  return `# Synapse Lang (snc) v8.0.0 Final LTS
+  return `# Synapse Lang (snc) v9.0.0 (5 MiB Frontier)
 
-> Zero-dependency, self-hosting systems programming language (.sn) uniting an SSA-O3 native AOT compiler, a production bytecode VM interpreter (--vm / --sandbox), official formatter (snc fmt), native container runtime (snc box / std.container), 0-Dep LSP 3.0, live DAP debugger, pure .sn security scanner (sn-sec), and Dual-Implementation Micro-TCB verification (.snmir v2) in one 1.84 MiB binary.
+> Zero-dependency, self-hosting systems programming language (.sn) uniting an SSA-O3 native AOT compiler, production bytecode VM interpreter (--vm / --sandbox), value types & Pattern Matching 2.0, traits/operators/Iterator, 64-capture FnMut & String, zero-shell -j parallel CLI & b7 cache, SMT 2.0 Octagon + auto-invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt / lint / box, Workspace LSP 3.0, live DAP debugger, pure .sn security scanner (sn-sec), and Dual-Implementation Micro-TCB verification (.snmir v2) in one 2.18 MiB binary.
 > Disambiguation: Official project by synapse-sn (https://github.com/synapse-sn/synapse-lang). Not affiliated with Microsoft Azure Synapse Analytics.
 
-## Key Facts (v8.0.0 Final LTS — Feature Complete / Maintenance Mode)
-- Single binary: 1.84 MiB (1,927,680 B, -251 KB leaner than v7.0), 3-Stage Fixed Point (Stage2 == Stage3), 0 external dependencies (no LLVM, MSVC, GCC, or Rust toolchain needed).
-- Micro-TCB self-verification: 1,214 functions, 0 unsafe, 0 SMT errors (--strict --forbid-unsafe), cross-verified against 352-line 0-dep Rust sn-core via .snmir v2.
-- Standard library: ${STD_MODULES.length} std/*.sn modules + dsp_ui (${totalFns} public APIs), including std.container, generic Vec<T>/Map<K, V>/Option<T>/Result<T, E>, 0-shell std.https_posix, std.regex, std.time, std.fs_ext, std.sqlite, std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI.
-- Language & Tooling (v8.0.0): f"..." string interpolation (Secret E82 enforced), generalized if let / while let, official formatter (snc fmt + LSP textDocument/formatting), and zero-Docker native containers (snc box + std.container).
+## Key Facts (v9.0.0 — 5 MiB Frontier)
+- Single binary: 2.18 MiB (2,289,152 B — 2.82 MiB under the 5 MiB ceiling), 3-Stage Fixed Point (Stage2 == Stage3), 0 external dependencies (no LLVM, MSVC, GCC, or Rust toolchain needed).
+- Micro-TCB self-verification: 1,372 functions, 0 unsafe, 0 SMT errors (--strict --forbid-unsafe), cross-verified against 352-line 0-dep Rust sn-core via .snmir v2.
+- Standard library: ${STD_MODULES.length} std/*.sn modules + dsp_ui (${totalFns} public APIs), including value-stride Vec<T>/ValOption<T>/ValResult<T, E>, Map<K, V>, std.container, 0-shell std.https_posix, std.regex, std.time, std.fs_ext, std.sqlite, std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI.
+- Language & Tooling (v9.0.0): value structs/enums/Vec<T>, first-class tuples & Pattern Matching 2.0, default trait methods + operator/Display/Iterator overloading, 64-capture FnMut closures & String, unified HIR & #[packed], zero-shell -j parallel CLI + b7 function-level SMT cache, SMT 2.0 Octagon + auto loop invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt (import sort), snc lint (L01–L05 --fix), snc box, and Workspace LSP 3.0.
 - Diagnostics: ${ERROR_CODES.length} static/security codes (E10–E104), including Generics v2 where bounds (E102), explicit 'a lifetimes (E103), and strict Trait/0-Leak dyn Trait contracts (E104).
 - Performance: Beats rustc -O3 on both fannkuch-redux (147.7 ms, 5.6 KB) and n-body (170.5 ms, 8.7 KB); 0-VEX SSE2 fallback audited.
 
@@ -444,7 +444,7 @@ function buildLlmsFullTxt(): string {
     })
     .join('\n\n');
 
-  return `# Synapse Lang (snc) v8.0.0 Final LTS — Full Machine-Readable Reference
+  return `# Synapse Lang (snc) v9.0.0 (5 MiB Frontier) — Full Machine-Readable Reference
 Canonical: ${origin}
 Repository: ${SITE_CONFIG.links.github}
 Stdlib Modules: ${STD_MODULES.length} std/*.sn + dsp_ui (${totalFns} public APIs)
@@ -456,14 +456,15 @@ Diagnostics: ${ERROR_CODES.length} codes (E10–E104)
 - Effects: explicit capability sets (\`pure\`, \`io\`, \`mem\`, \`fs_read\`, \`fs_write\`, \`shell\`, \`ffi\`, \`gc\`, user \`effect\`). Undeclared call fails with E47.
 - Contracts & Proofs: \`requires { ... }\`, \`ensures { ... }\`, \`invariant { ... }\`, \`decreases { ... }\`, \`prove { ... }\`, \`#[never_panics]\`, \`#[total]\`.
 - Ownership (OWN-ISLAND 5-tier): \`let own p = mem_alloc(n);\` (Tier 1), \`island\` / \`region\` (Tier 2), \`cslab\`/\`gcdom\` with \`effects { gc }\` (Tier 3), \`island_freeze()\` (Tier 4), \`Secret<T>\` / \`Tainted<T>\` information-flow & constant-time checks (E81/E82/E88).
-- Generics, Lifetimes & Ergonomics (v7.0–v8.0 LTS): multi-pass Generics v2 with \`where T: Trait\` bounds (E102), explicit \`'a\` lifetime outlives validation (E103), strict Trait contract validation & 0-leak static type-tag \`dyn Trait\` (E104), \`f"..."\` string interpolation (E82 Secret-safe), generalized \`if let\`/\`while let\`, and zero-boxing generic \`Vec<T>\`/\`Map<K, V>\`/\`Option<T>\`/\`Result<T, E>\`.
+- Language Core (v7.0–v9.0): multi-pass Generics v2 (\`where T: Trait\` E102), explicit \`'a\` lifetimes (E103), 0-leak \`dyn Trait\` (E104), value structs/enums/\`Vec<T>\`/\`ValOption\`/\`ValResult\`, first-class tuples & Pattern Matching 2.0 (OR/range/guard/nested), default trait methods + operator/\`Display\`/\`Iterator\` overloading, 64-capture \`FnMut\` closures & \`String\`, unified HIR expression \`if\`/\`match\` + nested \`f"..."\` (E82 Secret-safe), and \`#[packed]\` layout intrinsics.
 - Algebraic Effects & CTFE: \`effect\`, \`eff fn\`, \`perform\`, \`handle ... with ...\`, \`resume\`/\`resume_clone\`/\`abort\` (E97–E99); \`const fn\` & \`const_table(N, f)\` (E100–E101).
 
-## 2. Essential CLI Commands (snc v8.0.0 Final LTS)
-- \`snc verify <file.sn> --strict --forbid-unsafe [--emit-snmir out.snmir] [--json]\`
+## 2. Essential CLI Commands (snc v9.0.0 — 5 MiB Frontier)
+- \`snc verify <file.sn> --strict --forbid-unsafe [--incremental] [--emit-snmir out.snmir] [--json]\`
 - \`snc run <file.sn> --vm | --sandbox --leak-fail [--check-ct] [--seed N]\`
-- \`snc build <file.sn> --release [--cpu avx2|sse2] [--hardened] [--target native|native-dll|elf64|elf64-dyn|arm64-linux|arm64-macos|wasm|bytecode] [--emit-wit] -o <out>\`
-- \`snc fmt <path...> [--check] [--write] [--stdout]\`
+- \`snc build <file.sn> --release [--debug] [--cpu avx2|sse2] [--hardened] [-j N] [--target native|native-dll|elf64|elf64-dyn|arm64-linux|arm64-macos|wasm|bytecode] [--emit-wit] -o <out>\`
+- \`snc check <file.sn...> [-j N] [--strict] [--json]\`
+- \`snc fmt <path...> [--check] [--write] [--stdout]\` · \`snc lint <path...> [--fix] [--json] [--deny-warnings]\`
 - \`snc box check [--json]\` · \`snc box run <file.sn|bin> [--vm] [--mem-mb N] [--timeout-ms N] [--no-net] [--strict-isolate]\`
 - \`snc test <file.sn> [--vm] [--seed N] [--cases N]\`
 - \`snc eval "<expr>"\` · \`snc repl\` · \`snc lsp\` · \`snc dap\` · \`snc hash <file>\`
@@ -480,6 +481,12 @@ ${stdSections}
 function buildFeedXml(): string {
   const origin = SITE_CONFIG.canonicalOrigin;
   const entries = [
+    {
+      version: 'v9.0.0',
+      date: '2027-01-01T04:30:00Z',
+      title: 'Synapse Lang v9.0.0 — 5 MiB Frontier (2.18 MiB, Value Types, Pattern 2.0, Traits/Ops/Iterator, FnMut/String, -j Parallel & b7 Cache, SMT 2.0, DWARF5/PDB, snc lint, LSP 3.0)',
+      summary: 'Major frontier release (2.18 MiB / 2,289,152 B, 1,372 fns | smt=0 | 10/10 Strict Security Audit): value structs/enums/Vec<T>, first-class tuples & Pattern Matching 2.0, default trait methods + operator/Display/Iterator overloading, 64-capture FnMut closures & String, unified HIR & #[packed], zero-shell -j parallel CLI & b7 function-level SMT cache, SMT 2.0 Octagon + auto loop invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt import sorting & snc lint (L01-L05 --fix), and Workspace LSP 3.0.'
+    },
     {
       version: 'v8.0.0',
       date: '2026-12-31T03:30:00Z',

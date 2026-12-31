@@ -81,7 +81,7 @@ pub fn main() -> i64 effects { io, mem } {
   return 0;
 }`,
       rightLines: [
-        { text: '; snc v8.0.0 Final LTS --release (Direct PE32+ / ELF64 — 0 LLVM)', tone: 'cm' },
+        { text: '; snc v9.0.0 (5 MiB Frontier) --release (Direct PE32+ / ELF64 — 0 LLVM)', tone: 'cm' },
         { text: 'vmulsd      xmm3, xmm0, xmm0   ; dx*dx (0-spill)', tone: 'hot' },
         { text: 'vfmadd231sd xmm3, xmm1, xmm1   ; + dy*dy (FMA3)', tone: 'hot' },
         { text: 'vfmadd231sd xmm3, xmm2, xmm2   ; + dz*dz (FMA3)', tone: 'hot' },
@@ -131,7 +131,7 @@ pub fn main() -> i64 effects { io, mem } {
       statusPill: '● E81/E82/E88 PROVED · 0 UNSAFE',
       filename: 'src/verified_api.sn',
       rightTitle: 'MICRO-TCB STATIC PROOF LOG',
-      rightMetric: '1,214 compiler fns · smt=0',
+      rightMetric: '1,372 compiler fns · SMT 2.0',
       cmd: 'snc verify src/verified_api.sn --strict --forbid-unsafe',
       output: '42 · [snc verify] PASSED · smt=0 · unsafe=0',
       docSlug: 'effects-contracts',
@@ -231,8 +231,8 @@ fn triangular(n: i64) -> i64
         en: 'Self-Hosted snc × 352-Line Independent Rust Kernel (sn-core)'
       },
       desc: {
-        ko: '컴파일러 스스로를 1,214개 함수 smt=0으로 증명하고, SHA-256 변조 봉인된 .snmir v2 스냅샷을 외부 크레이트 0개 독립 Rust 커널로 교차 재검증합니다.',
-        en: 'Self-verifies all 1,214 compiler functions with smt=0 and cross-checks SHA-256 tamper-sealed .snmir v2 IR against an independent 0-dep Rust kernel.'
+        ko: '컴파일러 스스로를 1,372개 함수 smt=0으로 증명하고, SHA-256 변조 봉인된 .snmir v2 스냅샷을 외부 크레이트 0개 독립 Rust 커널로 교차 재검증합니다.',
+        en: 'Self-verifies all 1,372 compiler functions with smt=0 and cross-checks SHA-256 tamper-sealed .snmir v2 IR against an independent 0-dep Rust kernel.'
       },
       docPath: '/docs/security-dual-verifier',
       disclosureLabel: { ko: '교차 검증 CLI & 실측 로그 보기', en: 'Inspect Dual-Verify CLI & Output' },
@@ -305,8 +305,8 @@ fn triangular(n: i64) -> i64
         en: 'Win · Linux · ARM64 · macOS · WASM'
       },
       desc: {
-        ko: '실기 Apple Silicon 2-Stage 고정점, WASI Preview 2 WIT/ESM 바인드젠, 공식 포매터(snc fmt), 초경량 컨테이너(snc box)까지 1.84 MiB 단일 바이너리로 제공합니다.',
-        en: 'Cross-compile to Windows PE32+, Linux PIE ELF64, ARM64, Apple Silicon Mach-O, WASM + WIT, plus built-in snc fmt & snc box from one 1.84 MiB executable.'
+        ko: '실기 Apple Silicon 2-Stage 고정점, DWARF v5/PDB 디버그, 0-Shell -j 병렬 실행, snc fmt/lint/box까지 2.18 MiB 단일 바이너리로 제공합니다.',
+        en: 'Cross-compile to Windows PE32+, Linux PIE ELF64, ARM64, Apple Silicon Mach-O, WASM + WIT, plus DWARF5/PDB, -j parallel CLI, and snc fmt/lint/box in one 2.18 MiB binary.'
       },
       docPath: '/docs/cross-compile-deploy',
       disclosureLabel: { ko: '크로스 빌드 명령 보기', en: 'View Cross-Build CLI' },
@@ -517,7 +517,7 @@ fn triangular(n: i64) -> i64
           onclick={() => wikiStore.navigate('changelog')}
         >
           <span aria-hidden="true">●</span>
-          <span>RELEASE v8.0.0 — FINAL LTS (FEATURE COMPLETE) →</span>
+          <span>RELEASE v9.0.0 — 5 MiB FRONTIER (VALUE TYPES · SMT 2.0 · -j PARALLEL · LSP 3.0) →</span>
         </button>
         <span class="font-semibold text-[var(--muted)]">
           ZERO LLVM · 3-STAGE FIXED POINT · 10/10 SECURITY AUDIT
@@ -531,10 +531,10 @@ fn triangular(n: i64) -> i64
             {#if wikiStore.locale === 'ko'}
               외부 툴체인 0%,<br />
               <span class="text-[var(--accent-text)]">Rust를 추월하는</span><br />
-              1.84 MiB 언어.
+              2.18 MiB 언어.
             {:else}
               Zero-dependency<br />
-              <span class="text-[var(--accent-text)]">1.84 MiB language</span><br />
+              <span class="text-[var(--accent-text)]">2.18 MiB language</span><br />
               faster than Rust.
             {/if}
           </h1>
@@ -704,7 +704,7 @@ fn triangular(n: i64) -> i64
           <div class="overflow-x-auto bg-[var(--screen-bg)] px-5 py-5 lg:col-span-6">
             <div class="mb-3 flex items-center justify-between border-b border-[var(--screen-line)] pb-2.5 font-mono text-xs text-[var(--screen-muted)]">
               <span class="font-semibold">{activeDemo.filename}</span>
-              <span>SYNAPSE LANG v8.0.0 LTS</span>
+              <span>SYNAPSE LANG v9.0.0</span>
             </div>
             <pre class="m-0 font-mono text-[0.85rem] leading-[1.74] text-[var(--screen-ink)]"><code>{@html sanitizedDemoHtml}</code></pre>
           </div>
@@ -881,8 +881,8 @@ fn triangular(n: i64) -> i64
         <summary class="flex w-full items-center justify-between px-5 py-4 font-mono text-xs font-bold text-[var(--ink)] hover:bg-[var(--bg-panel-hover)]">
           <span>
             {wikiStore.locale === 'ko'
-              ? '인터랙티브 하드웨어 랩 펼치기 (1.84 MiB 실리콘 다이 해부도 · OWN-ISLAND 슬랩 체험)'
-              : 'Expand Interactive Hardware Labs (1.84 MiB Silicon Die X-Ray · OWN-ISLAND Slab Bench)'}
+              ? '인터랙티브 하드웨어 랩 펼치기 (2.18 MiB 실리콘 다이 해부도 · OWN-ISLAND 슬랩 체험)'
+              : 'Expand Interactive Hardware Labs (2.18 MiB Silicon Die X-Ray · OWN-ISLAND Slab Bench)'}
           </span>
         </summary>
         <div class="border-t border-[var(--border-fg)]">

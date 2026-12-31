@@ -3,10 +3,17 @@
   <id>https://sn.minseok.online/feed.xml</id>
   <title>Synapse Lang (snc) Releases</title>
   <subtitle>Official releases for Synapse Lang — Zero-Dependency Self-Hosting Systems Programming Language</subtitle>
-  <updated>2026-12-31T03:30:00Z</updated>
+  <updated>2027-01-01T04:30:00Z</updated>
   <link rel="self" href="https://sn.minseok.online/feed.xml" />
   <link rel="alternate" href="https://sn.minseok.online/docs/changelog" />
   <author><name>Synapse Lang Team (synapse-sn)</name></author>
+  <entry>
+    <id>tag:sn.minseok.online,2026:release:v9.0.0</id>
+    <title>Synapse Lang v9.0.0 — 5 MiB Frontier (2.18 MiB, Value Types, Pattern 2.0, Traits/Ops/Iterator, FnMut/String, -j Parallel &amp; b7 Cache, SMT 2.0, DWARF5/PDB, snc lint, LSP 3.0)</title>
+    <updated>2027-01-01T04:30:00Z</updated>
+    <link rel="alternate" href="https://github.com/synapse-sn/synapse-lang/releases/tag/v9.0.0" />
+    <summary>Major frontier release (2.18 MiB / 2,289,152 B, 1,372 fns | smt=0 | 10/10 Strict Security Audit): value structs/enums/Vec&lt;T&gt;, first-class tuples &amp; Pattern Matching 2.0, default trait methods + operator/Display/Iterator overloading, 64-capture FnMut closures &amp; String, unified HIR &amp; #[packed], zero-shell -j parallel CLI &amp; b7 function-level SMT cache, SMT 2.0 Octagon + auto loop invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt import sorting &amp; snc lint (L01-L05 --fix), and Workspace LSP 3.0.</summary>
+  </entry>
   <entry>
     <id>tag:sn.minseok.online,2026:release:v8.0.0</id>
     <title>Synapse Lang v8.0.0 Final LTS — Feature Complete (1.84 MiB, snc fmt, snc box Container, f-strings, Generic Collections, 0-Shell POSIX TLS)</title>

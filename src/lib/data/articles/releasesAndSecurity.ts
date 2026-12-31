@@ -4,19 +4,20 @@ export const RELEASES_AND_SECURITY_ARTICLES: readonly WikiArticle[] = [
   {
     slug: 'changelog',
     category: 'reference',
-    badge: { ko: '릴리즈 히스토리 · v8.0.0 Final LTS', en: 'Release History · v8.0.0 Final LTS' },
+    badge: { ko: '릴리즈 히스토리 · v9.0.0 (5 MiB Frontier)', en: 'Release History · v9.0.0 (5 MiB Frontier)' },
     title: {
-      ko: '릴리즈 노트 & 버전 타임라인 (v5.3 – v8.0.0 Final LTS)',
-      en: 'Release Notes & Version Timeline (v5.3 – v8.0.0 Final LTS)'
+      ko: '릴리즈 노트 & 버전 타임라인 (v5.3 – v9.0.0)',
+      en: 'Release Notes & Version Timeline (v5.3 – v9.0.0)'
     },
     summary: {
-      ko: 'Synapse Lang(snc)의 최종 LTS 기능 동결 마일스톤(v8.0.0 Final LTS — 1.84 MiB 경량화, snc fmt, snc box 네이티브 컨테이너, f"...", 제네릭 표준 컬렉션)부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.',
-      en: 'Chronological changelog of verified Synapse Lang (snc) milestones through the official v8.0.0 Final LTS feature-complete release (1.84 MiB binary relief, snc fmt, snc box native containers, f"...", generic std collections, and 0-shell POSIX TLS).'
+      ko: 'Synapse Lang(snc)의 최신 메이저 릴리즈(v9.0.0 5 MiB Frontier — 2.18 MiB 단일 바이너리, 값 타입/패턴 2.0/튜플, 트레이트 기본 메서드/연산자 오버로딩/Iterator, 64-캡처 FnMut/String, 0-Shell -j 병렬 & b7 캐시, SMT 2.0 옥타곤, 네이티브 DWARF5/PDB, snc lint, 워크스페이스 LSP 3.0)부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.',
+      en: 'Chronological changelog of verified Synapse Lang (snc) milestones through v9.0.0 (5 MiB Frontier — 2.18 MiB binary, value types, Pattern Matching 2.0 & tuples, trait defaults/operators/Iterator, 64-capture FnMut & String, zero-shell -j parallel + b7 cache, SMT 2.0 Octagon + auto-invariants, native DWARF5/PDB, snc lint, and Workspace LSP 3.0).'
     },
     keywords: [
       'changelog',
       'release',
       'releases',
+      'v9.0.0',
       'v8.0.0',
       'lts',
       'v7.0.0',
@@ -28,6 +29,56 @@ export const RELEASES_AND_SECURITY_ARTICLES: readonly WikiArticle[] = [
       '변경 이력'
     ],
     sections: [
+      {
+        id: 'v9-0-0',
+        title: { ko: 'v9.0.0 (5 MiB Frontier) — 값 타입 · 패턴 2.0 · 트레이트/연산자 · SMT 2.0 · -j 병렬 · DWARF5/PDB · snc lint · LSP 3.0', en: 'v9.0.0 (5 MiB Frontier) — Value Types, Pattern 2.0, Traits/Ops, SMT 2.0, -j Parallel, DWARF5/PDB, snc lint & LSP 3.0' },
+        blocks: [
+          {
+            kind: 'callout',
+            tone: 'info',
+            title: { ko: 'v9.0.0 (5 MiB Frontier) — 2.18 MiB 단일 바이너리 · 2.82 MiB 여유', en: 'v9.0.0 (5 MiB Frontier) — 2.18 MiB Single Binary (2.82 MiB Headroom)' },
+            body: {
+              ko: '5 MiB 상한 내에서 현대 시스템 언어의 핵심 인체공학(값 타입 `struct`/`enum`/`Vec<T>`, 1급 튜플 & 패턴 매칭 2.0, 트레이트 기본 메서드·연산자 오버로딩·`Iterator`, 64-캡처 `FnMut`·`String`, 통합 HIR·`#[packed]`)과 엔터프라이즈 툴체인(0-Shell `-j N` 병렬 실행, `b7` 함수 단위 증분 SMT 캐시, SMT 2.0 옥타곤·자동 루프 불변식, 네이티브 DWARF v5/MSF 7.0 PDB, `snc lint`, 워크스페이스 LSP 3.0)을 모두 단일 `2.18 MiB` 바이너리에 통합했습니다.',
+              en: 'Unites full modern systems-language ergonomics (value structs/enums/Vec<T>, first-class tuples & Pattern Matching 2.0, default trait methods/operator overloading/Iterator, 64-capture FnMut & String, unified HIR & #[packed]) with enterprise tooling (zero-shell -j parallel CLI, b7 per-function SMT cache, SMT 2.0 Octagon + auto loop invariants, native DWARF v5 / MSF 7.0 PDB, snc lint, and Workspace LSP 3.0) inside one 2.18 MiB binary.'
+            }
+          },
+          {
+            kind: 'metrics',
+            items: [
+              { label: { ko: '단일 바이너리', en: 'Single Binary' }, value: '2.18 MiB', detail: { ko: '2,289,152 B · 5 MiB 상한 대비 2.82 MiB 여유', en: '2,289,152 B · 2.82 MiB under 5 MiB cap' }, accent: 'amber' },
+              { label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' }, value: '1,372 fns', detail: { ko: 'unsafe 0 · smt 0 · O3 폴백 0', en: '0 unsafe · 0 smt · 0 O3 fallbacks' }, accent: 'green' },
+              { label: { ko: 'CI VM & 스냅샷', en: 'CI VM & Dual-Verify' }, value: '98 VM / 0 괴리', detail: { ko: '102/102 AOT · 68/68 Rust · 35/35 Dual', en: '102/102 AOT · 68/68 Rust · 35/35 Dual' }, accent: 'blue' },
+              { label: { ko: '10계층 보안 감사', en: '10-Layer Security' }, value: '10/10 PASS', detail: { ko: 'sn-sec 208소스 0건 · Fuzz 350/350', en: 'sn-sec 208 srcs 0 · 350/350 fuzz' }, accent: 'green' }
+            ]
+          },
+          {
+            kind: 'list',
+            items: [
+              {
+                lead: { ko: '언어 핵심 도약 (값 타입 · 패턴 2.0/튜플 · 트레이트 기본 메서드/연산자/Iterator · 64-캡처 FnMut/String · 통합 HIR & #[packed])', en: 'Core Language Leap (Value Types, Pattern 2.0/Tuples, Trait Defaults/Ops/Iterator, 64-Capture FnMut/String, Unified HIR & #[packed])' },
+                text: {
+                  ko: '컴파일러 테이블 8배 확장, `stack_alloc`/`__ptr_cast` 기반 값 `struct`/`enum`/`Vec<T>`/`ValOption`/`ValResult`, 1급 튜플(`.0`/`.1`·구조 분해)·OR/범위/가드 패턴 매칭 2.0, `Add`/`Sub`/`Mul`/`Div`/`Eq`/`Ord`/`Display`/`Iterator` 오버로딩, 64-캡처 가변 `FnMut` 클로저 & 1급 `String`, 식 위치 `if`/`match` + 중첩 `f"..."`, `#[packed]` + `size_of`/`align_of`/`packed_size_of`를 x64/ARM64/WASM/VM 전역에 구현했습니다.',
+                  en: 'Expanded compiler tables 8x and shipped stack-allocated value structs/enums/Vec<T>/ValOption/ValResult, first-class tuples & Pattern Matching 2.0 (OR/range/guard/nested), default trait methods + operator/Display/Iterator overloading, 64-capture FnMut closures & String, expression if/match + nested f"...", and #[packed] layout intrinsics across x64/ARM64/WASM/VM.'
+                }
+              },
+              {
+                lead: { ko: '0-Shell 병렬 CLI (`-j N`) & `b7` 함수 단위 증분 SMT 캐시', en: 'Zero-Shell Parallel CLI (`-j N`) & `b7` Per-Function SMT Cache' },
+                text: {
+                  ko: 'Windows `CreateProcessW`·POSIX `fork+execvp` 네이티브 워커 풀(셸 호출 0회)로 `snc check/test/build -j N`을 결정론 출력 순서와 PID/ASLR 솔트로 병렬 실행하며, `b7` 함수 단위 SHA-256 캐시(`snc verify --incremental`)로 수정된 함수만 재검증합니다.',
+                  en: 'Native Windows CreateProcessW & POSIX fork+execvp worker pools (zero shell invocation) execute `snc check/test/build -j N` with deterministic log replay and PID/ASLR-salted temps, while `b7` function-level SHA-256 caching re-verifies only edited functions.'
+                }
+              },
+              {
+                lead: { ko: 'SMT 2.0 · 네이티브 DWARF v5 / MSF 7.0 PDB · `snc lint` · 워크스페이스 LSP 3.0', en: 'SMT 2.0, Native DWARF v5 / MSF 7.0 PDB, `snc lint` & Workspace LSP 3.0' },
+                text: {
+                  ko: '128-간선 5-Hop 차분 그래프 + 옥타곤 합 제약(`x + y <= c`) + 2-Pass 자동 루프 불변식 추론 + 증명 기반 BCE를 탑재했고, DWARF v5(`DW_TAG_structure_type`/`DW_OP_fbreg`) + MSF 7.0 PDB(`TPI`/`S_REGREL32`) + CodeView v2를 직접 방출합니다. `snc fmt` 최상위 `use` 정렬, `snc lint`(`L01`–`L05`, `--fix`, `--json`, `--deny-warnings`), 그리고 `signatureHelp`·`semanticTokens/full`·64문서 형제 `use` 자동 색인·실행 가능 `WorkspaceEdit` Quick Fix를 포함한 LSP 3.0을 완성했습니다.',
+                  en: 'Upgraded SMT to 128-edge 5-hop Difference Graph + Octagon sum constraints + 2-pass automatic loop-invariant inference + proof-guided BCE; emitted native DWARF v5 (DW_TAG_structure_type/DW_OP_fbreg), MSF 7.0 PDB (TPI/S_REGREL32), and CodeView v2; added top-level `use` sorting in `snc fmt`, `snc lint` (L01–L05, --fix, --json, --deny-warnings), and Workspace LSP 3.0 (signatureHelp, semanticTokens/full, 64-doc sibling auto-indexer, executable WorkspaceEdit Quick Fixes).'
+                }
+              }
+            ]
+          }
+        ]
+      },
       {
         id: 'v8-0-0',
         title: { ko: 'v8.0.0 Final LTS — 공식 기능 완결 & 장기 유지보수 동결', en: 'v8.0.0 Final LTS — Official Feature Complete & LTS Freeze' },
@@ -228,7 +279,7 @@ powershell -File scripts/sec_audit.ps1 -Strict -FuzzCases 100`
             columns: [
               { label: { ko: '계층', en: 'Layer' } },
               { label: { ko: '도구 / 검증 대상', en: 'Tool & Scope' } },
-              { label: { ko: 'v8.0.0 LTS 통과 기준', en: 'v8.0.0 LTS Pass Gate' } }
+              { label: { ko: 'v9.0.0 통과 기준', en: 'v9.0.0 Pass Gate' } }
             ],
             rows: [
               ['1–2. 내부 정적 검증', '`snc verify --strict --forbid-unsafe` · `sn-sec`', { ko: '1,158 fns `smt=0` · 196소스+2바이너리 오류/경고 0건', en: '1,158 fns `smt=0`, 0 errors / 0 warnings across 196 files + 2 bins' }],

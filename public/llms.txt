@@ -1,13 +1,13 @@
-# Synapse Lang (snc) v8.0.0 Final LTS
+# Synapse Lang (snc) v9.0.0 (5 MiB Frontier)
 
-> Zero-dependency, self-hosting systems programming language (.sn) uniting an SSA-O3 native AOT compiler, a production bytecode VM interpreter (--vm / --sandbox), official formatter (snc fmt), native container runtime (snc box / std.container), 0-Dep LSP 3.0, live DAP debugger, pure .sn security scanner (sn-sec), and Dual-Implementation Micro-TCB verification (.snmir v2) in one 1.84 MiB binary.
+> Zero-dependency, self-hosting systems programming language (.sn) uniting an SSA-O3 native AOT compiler, production bytecode VM interpreter (--vm / --sandbox), value types & Pattern Matching 2.0, traits/operators/Iterator, 64-capture FnMut & String, zero-shell -j parallel CLI & b7 cache, SMT 2.0 Octagon + auto-invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt / lint / box, Workspace LSP 3.0, live DAP debugger, pure .sn security scanner (sn-sec), and Dual-Implementation Micro-TCB verification (.snmir v2) in one 2.18 MiB binary.
 > Disambiguation: Official project by synapse-sn (https://github.com/synapse-sn/synapse-lang). Not affiliated with Microsoft Azure Synapse Analytics.
 
-## Key Facts (v8.0.0 Final LTS — Feature Complete / Maintenance Mode)
-- Single binary: 1.84 MiB (1,927,680 B, -251 KB leaner than v7.0), 3-Stage Fixed Point (Stage2 == Stage3), 0 external dependencies (no LLVM, MSVC, GCC, or Rust toolchain needed).
-- Micro-TCB self-verification: 1,214 functions, 0 unsafe, 0 SMT errors (--strict --forbid-unsafe), cross-verified against 352-line 0-dep Rust sn-core via .snmir v2.
-- Standard library: 69 std/*.sn modules + dsp_ui (1195 public APIs), including std.container, generic Vec<T>/Map<K, V>/Option<T>/Result<T, E>, 0-shell std.https_posix, std.regex, std.time, std.fs_ext, std.sqlite, std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI.
-- Language & Tooling (v8.0.0): f"..." string interpolation (Secret E82 enforced), generalized if let / while let, official formatter (snc fmt + LSP textDocument/formatting), and zero-Docker native containers (snc box + std.container).
+## Key Facts (v9.0.0 — 5 MiB Frontier)
+- Single binary: 2.18 MiB (2,289,152 B — 2.82 MiB under the 5 MiB ceiling), 3-Stage Fixed Point (Stage2 == Stage3), 0 external dependencies (no LLVM, MSVC, GCC, or Rust toolchain needed).
+- Micro-TCB self-verification: 1,372 functions, 0 unsafe, 0 SMT errors (--strict --forbid-unsafe), cross-verified against 352-line 0-dep Rust sn-core via .snmir v2.
+- Standard library: 69 std/*.sn modules + dsp_ui (1195 public APIs), including value-stride Vec<T>/ValOption<T>/ValResult<T, E>, Map<K, V>, std.container, 0-shell std.https_posix, std.regex, std.time, std.fs_ext, std.sqlite, std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI.
+- Language & Tooling (v9.0.0): value structs/enums/Vec<T>, first-class tuples & Pattern Matching 2.0, default trait methods + operator/Display/Iterator overloading, 64-capture FnMut closures & String, unified HIR & #[packed], zero-shell -j parallel CLI + b7 function-level SMT cache, SMT 2.0 Octagon + auto loop invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt (import sort), snc lint (L01–L05 --fix), snc box, and Workspace LSP 3.0.
 - Diagnostics: 47 static/security codes (E10–E104), including Generics v2 where bounds (E102), explicit 'a lifetimes (E103), and strict Trait/0-Leak dyn Trait contracts (E104).
 - Performance: Beats rustc -O3 on both fannkuch-redux (147.7 ms, 5.6 KB) and n-body (170.5 ms, 8.7 KB); 0-VEX SSE2 fallback audited.
 
@@ -52,7 +52,7 @@
 - [Standard Library Full API Catalog (69 std/* Modules + dsp_ui)](https://sn.minseok.online/docs/stdlib-catalog): Browse and search ground-truth public function signatures, layout notes, and required effects extracted from all 69 std/*.sn modules (including std.container, generic Vec<T>/Map<K,V>/Option<T>/Result<T,E>, 0-shell std.https_posix, std.regex, std.sqlite, and std.verify) plus packages/synapse-dsp-ui.
 - [Compiler Error Codes & Real Fix Patterns (E10–E104)](https://sn.minseok.online/docs/error-codes): Complete searchable index of `snc` diagnostics (`E10`–`E104`) covering lexer/parser, types/effects, SMT/`prove`/`#[never_panics]`/`#[total]` (`E71`–`E77`), security/constant-time/leveled locks (`E81`–`E89`), OWN-ISLAND (`E90`–`E95`), algebraic effects/CTFE (`E97`–`E101`), and Generics v2/'a lifetimes/Trait contracts (`E102`–`E104`).
 - [Frequently Asked Questions (FAQ) & Disambiguation](https://sn.minseok.online/docs/faq): Direct answers on zero-dependency self-hosting, AOT vs Production VM, browser playground vs local CLI scope, OWN-ISLAND vs Rust borrow checking, and disambiguation.
-- [Release Notes & Version Timeline (v5.3 – v8.0.0 Final LTS)](https://sn.minseok.online/docs/changelog): Chronological changelog of verified Synapse Lang (snc) milestones through the official v8.0.0 Final LTS feature-complete release (1.84 MiB binary relief, snc fmt, snc box native containers, f"...", generic std collections, and 0-shell POSIX TLS).
+- [Release Notes & Version Timeline (v5.3 – v9.0.0)](https://sn.minseok.online/docs/changelog): Chronological changelog of verified Synapse Lang (snc) milestones through v9.0.0 (5 MiB Frontier — 2.18 MiB binary, value types, Pattern Matching 2.0 & tuples, trait defaults/operators/Iterator, 64-capture FnMut & String, zero-shell -j parallel + b7 cache, SMT 2.0 Octagon + auto-invariants, native DWARF5/PDB, snc lint, and Workspace LSP 3.0).
 
 ## Interactive Learning Manual (17 Chapters)
 - [Chapter 0: Ch 0. Grammar at a Glance — Syntax Formulas & ✅/❌ Cheat Sheet](https://sn.minseok.online/learn/00-grammar-cheatsheet): A single-page parser-accurate reference to file anatomy, comments, literals, statement & expression formulas, operator precedence, and 15 common ❌ vs ✅ syntax pitfalls.
