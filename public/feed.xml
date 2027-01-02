@@ -3,10 +3,17 @@
   <id>https://sn.minseok.online/feed.xml</id>
   <title>Synapse Lang (snc) Releases</title>
   <subtitle>Official releases for Synapse Lang — Zero-Dependency Self-Hosting Systems Programming Language</subtitle>
-  <updated>2027-01-01T04:30:00Z</updated>
+  <updated>2027-01-01T06:00:00Z</updated>
   <link rel="self" href="https://sn.minseok.online/feed.xml" />
   <link rel="alternate" href="https://sn.minseok.online/docs/changelog" />
   <author><name>Synapse Lang Team (synapse-sn)</name></author>
+  <entry>
+    <id>tag:sn.minseok.online,2026:release:v9.0.1</id>
+    <title>Synapse Lang v9.0.1 — Compiler clos_str &amp; Zero-WebView UI Bugfix Patch (BUG-01..05)</title>
+    <updated>2027-01-01T06:00:00Z</updated>
+    <link rel="alternate" href="https://github.com/synapse-sn/synapse-lang/releases/tag/v9.0.1" />
+    <summary>Patches 5 production bugs: dynamic buffers in snc_clos_str.sn (&gt;4KB string literals), accurate overflow:auto wheel scrolling with content-height clamp, Pass 2 percentage width re-resolution inside flex-1 containers, parenthesis-aware border rgba(...) parsing, and full UTF-8 caret editing for built-in text inputs.</summary>
+  </entry>
   <entry>
     <id>tag:sn.minseok.online,2026:release:v9.0.0</id>
     <title>Synapse Lang v9.0.0 — 5 MiB Frontier (2.18 MiB, Value Types, Pattern 2.0, Traits/Ops/Iterator, FnMut/String, -j Parallel &amp; b7 Cache, SMT 2.0, DWARF5/PDB, snc lint, LSP 3.0)</title>

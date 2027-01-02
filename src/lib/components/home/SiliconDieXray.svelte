@@ -22,7 +22,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <span class="tabular font-mono text-xs font-semibold text-[var(--ok)]">
-          2,289,152 BYTES · ZERO EXTERNAL DEPS
+          2,289,664 BYTES · ZERO EXTERNAL DEPS
         </span>
         <button
           type="button"

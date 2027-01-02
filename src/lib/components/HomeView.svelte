@@ -517,7 +517,7 @@ fn triangular(n: i64) -> i64
           onclick={() => wikiStore.navigate('changelog')}
         >
           <span aria-hidden="true">●</span>
-          <span>RELEASE v9.0.0 — 5 MiB FRONTIER (VALUE TYPES · SMT 2.0 · -j PARALLEL · LSP 3.0) →</span>
+          <span>RELEASE v9.0.1 — 5 MiB FRONTIER (UI &amp; COMPILER HOTFIX · 2.18 MiB) →</span>
         </button>
         <span class="font-semibold text-[var(--muted)]">
           ZERO LLVM · 3-STAGE FIXED POINT · 10/10 SECURITY AUDIT
@@ -704,7 +704,7 @@ fn triangular(n: i64) -> i64
           <div class="overflow-x-auto bg-[var(--screen-bg)] px-5 py-5 lg:col-span-6">
             <div class="mb-3 flex items-center justify-between border-b border-[var(--screen-line)] pb-2.5 font-mono text-xs text-[var(--screen-muted)]">
               <span class="font-semibold">{activeDemo.filename}</span>
-              <span>SYNAPSE LANG v9.0.0</span>
+              <span>SYNAPSE LANG v9.0.1</span>
             </div>
             <pre class="m-0 font-mono text-[0.85rem] leading-[1.74] text-[var(--screen-ink)]"><code>{@html sanitizedDemoHtml}</code></pre>
           </div>

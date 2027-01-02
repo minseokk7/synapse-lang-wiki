@@ -1,4 +1,4 @@
-# Synapse Lang (snc) v9.0.0 (5 MiB Frontier) — Full Machine-Readable Reference
+# Synapse Lang (snc) v9.0.1 (5 MiB Frontier) — Full Machine-Readable Reference
 Canonical: https://sn.minseok.online
 Repository: https://github.com/synapse-sn/synapse-lang
 Stdlib Modules: 69 std/*.sn + dsp_ui (1195 public APIs)

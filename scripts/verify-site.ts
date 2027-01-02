@@ -162,11 +162,11 @@ function verifyPrerenderedRoutes(): number {
 
   // AI 에이전트용 llms.txt / llms-full.txt 및 Atom 피드 feed.xml 검증
   const llmsTxt = readFileSync(join(DIST, 'llms.txt'), 'utf8');
-  assert(llmsTxt.includes('v9.0.0') && llmsTxt.includes('llms-full.txt'), 'dist/llms.txt 내용 누락');
+  assert(llmsTxt.includes('v9.0.1') && llmsTxt.includes('llms-full.txt'), 'dist/llms.txt 내용 누락');
   const llmsFull = readFileSync(join(DIST, 'llms-full.txt'), 'utf8');
   assert(llmsFull.includes('std.container') && llmsFull.includes('std.sqlite') && llmsFull.includes('E104') && llmsFull.includes('SN-LIFE-001'), 'dist/llms-full.txt 내용 누락');
   const feedXml = readFileSync(join(DIST, 'feed.xml'), 'utf8');
-  assert(feedXml.includes('<feed xmlns="http://www.w3.org/2005/Atom">') && feedXml.includes('v9.0.0'), 'dist/feed.xml Atom 검증 실패');
+  assert(feedXml.includes('<feed xmlns="http://www.w3.org/2005/Atom">') && feedXml.includes('v9.0.1'), 'dist/feed.xml Atom 검증 실패');
 
   return checked;
 }

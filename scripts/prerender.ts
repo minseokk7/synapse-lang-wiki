@@ -400,7 +400,7 @@ function buildLlmsTxt(): string {
     (ch) => `- [Chapter ${ch.number}: ${ch.title.en}](${origin}/learn/${ch.slug}): ${ch.summary.en}`
   ).join('\n');
 
-  return `# Synapse Lang (snc) v9.0.0 (5 MiB Frontier)
+  return `# Synapse Lang (snc) v9.0.1 (5 MiB Frontier)
 
 > Zero-dependency, self-hosting systems programming language (.sn) uniting an SSA-O3 native AOT compiler, production bytecode VM interpreter (--vm / --sandbox), value types & Pattern Matching 2.0, traits/operators/Iterator, 64-capture FnMut & String, zero-shell -j parallel CLI & b7 cache, SMT 2.0 Octagon + auto-invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt / lint / box, Workspace LSP 3.0, live DAP debugger, pure .sn security scanner (sn-sec), and Dual-Implementation Micro-TCB verification (.snmir v2) in one 2.18 MiB binary.
 > Disambiguation: Official project by synapse-sn (https://github.com/synapse-sn/synapse-lang). Not affiliated with Microsoft Azure Synapse Analytics.
@@ -444,7 +444,7 @@ function buildLlmsFullTxt(): string {
     })
     .join('\n\n');
 
-  return `# Synapse Lang (snc) v9.0.0 (5 MiB Frontier) — Full Machine-Readable Reference
+  return `# Synapse Lang (snc) v9.0.1 (5 MiB Frontier) — Full Machine-Readable Reference
 Canonical: ${origin}
 Repository: ${SITE_CONFIG.links.github}
 Stdlib Modules: ${STD_MODULES.length} std/*.sn + dsp_ui (${totalFns} public APIs)
@@ -481,6 +481,12 @@ ${stdSections}
 function buildFeedXml(): string {
   const origin = SITE_CONFIG.canonicalOrigin;
   const entries = [
+    {
+      version: 'v9.0.1',
+      date: '2027-01-01T06:00:00Z',
+      title: 'Synapse Lang v9.0.1 — Compiler clos_str & Zero-WebView UI Bugfix Patch (BUG-01..05)',
+      summary: 'Patches 5 production bugs: dynamic buffers in snc_clos_str.sn (>4KB string literals), accurate overflow:auto wheel scrolling with content-height clamp, Pass 2 percentage width re-resolution inside flex-1 containers, parenthesis-aware border rgba(...) parsing, and full UTF-8 caret editing for built-in text inputs.'
+    },
     {
       version: 'v9.0.0',
       date: '2027-01-01T04:30:00Z',

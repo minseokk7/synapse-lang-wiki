@@ -4,10 +4,10 @@ export const RELEASES_AND_SECURITY_ARTICLES: readonly WikiArticle[] = [
   {
     slug: 'changelog',
     category: 'reference',
-    badge: { ko: '릴리즈 히스토리 · v9.0.0 (5 MiB Frontier)', en: 'Release History · v9.0.0 (5 MiB Frontier)' },
+    badge: { ko: '릴리즈 히스토리 · v9.0.1', en: 'Release History · v9.0.1' },
     title: {
-      ko: '릴리즈 노트 & 버전 타임라인 (v5.3 – v9.0.0)',
-      en: 'Release Notes & Version Timeline (v5.3 – v9.0.0)'
+      ko: '릴리즈 노트 & 버전 타임라인 (v5.3 – v9.0.1)',
+      en: 'Release Notes & Version Timeline (v5.3 – v9.0.1)'
     },
     summary: {
       ko: 'Synapse Lang(snc)의 최신 메이저 릴리즈(v9.0.0 5 MiB Frontier — 2.18 MiB 단일 바이너리, 값 타입/패턴 2.0/튜플, 트레이트 기본 메서드/연산자 오버로딩/Iterator, 64-캡처 FnMut/String, 0-Shell -j 병렬 & b7 캐시, SMT 2.0 옥타곤, 네이티브 DWARF5/PDB, snc lint, 워크스페이스 LSP 3.0)부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.',
@@ -29,6 +29,38 @@ export const RELEASES_AND_SECURITY_ARTICLES: readonly WikiArticle[] = [
       '변경 이력'
     ],
     sections: [
+      {
+        id: 'v9-0-1',
+        title: { ko: 'v9.0.1 — 실전 GUI & 컴파일러 5대 버그 패치 (BUG-01 ~ BUG-05)', en: 'v9.0.1 — Production GUI & Compiler 5-Bug Patch (BUG-01 ~ BUG-05)' },
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              {
+                lead: { ko: 'BUG-01 (`selfhost/snc_clos_str.sn`) — >4KB 문자열 리터럴 힙 오염(`0xC0000374`) 수정', en: 'BUG-01 (`selfhost/snc_clos_str.sn`) — Fixed >4KB String Literal Heap Corruption (`0xC0000374`)' },
+                text: {
+                  ko: '`cur_buf`, `lb`/`rb`, `seg_buf`, `nb`, `abuf` 고정 4096B 버퍼를 입력 슬라이스 비례 동적 할당 + 자동 확장(grow)으로 교체해 `str` 파라미터/메서드와 대형 문자열 리터럴 공존 시 크래시를 제거했습니다.',
+                  en: 'Replaced fixed 4096B/2048B buffers with dynamic slice-proportional allocation + auto-grow so >4KB string literals compile safely alongside `str` parameters and methods.'
+                }
+              },
+              {
+                lead: { ko: 'BUG-02 & BUG-03 (`std/ui_dom.sn`, `std/ui_layout.sn`) — 마우스 휠 스크롤 클램프 & `flex-1` 내부 `w-full` Pass 2 재계산', en: 'BUG-02 & BUG-03 (`std/ui_dom.sn`, `std/ui_layout.sn`) — Wheel Scroll Clamping & `flex-1` `w-full` Pass 2 Re-Resolution' },
+                text: {
+                  ko: '루트(`tgt=0`)·`overflow:hidden` 무단 스크롤을 제거하고 `overflow:auto|scroll`의 실제 콘텐츠 초과량(`max(content_h - inner_h, 0)`)으로 클램프·버블링하며, `flex-1 + padding` 내부의 `w-full`(`100%`) 자식이 우측 경계를 넘지 않도록 Pass 1/Pass 2 퍼센트 치수 처리를 보강했습니다.',
+                  en: 'Removed root/overflow-hidden wheel fallback, clamped scrolling to real `overflow:auto|scroll` content height with bubbling, and fixed Pass 1/Pass 2 percentage width calculation inside `flex-1 + padding` containers.'
+                }
+              },
+              {
+                lead: { ko: 'BUG-04 & BUG-05 (`std/ui_css.sn`, `std/ui_dom.sn`, `std/ui_input.sn`) — `border` 공백 `rgba(...)` 파싱 & `<input type="text">` UTF-8 커서 편집', en: 'BUG-04 & BUG-05 (`std/ui_css.sn`, `std/ui_dom.sn`, `std/ui_input.sn`) — `border` `rgba(...)` Parsing & `<input type="text">` Caret Editing' },
+                text: {
+                  ko: '`border: 1px solid rgba(255, 255, 255, 0.10)`처럼 공백 포함 함수형 색상을 괄호 깊이 추적으로 정확 파싱하고, 내장 `<input type="text">`에 `←`/`→`/`Home`/`End`/`Delete`/`Ctrl+A`·마우스 클릭 커서 이동·가로 스크롤·캐럿/선택 렌더링을 추가했습니다.',
+                  en: 'Tracked parenthesis depth in `border` shorthand parsing for spaced `rgba(...)` colors, and added full UTF-8 caret navigation (`Left`/`Right`/`Home`/`End`/`Delete`/`Ctrl+A`, click hit-testing, horizontal scroll, caret/selection rendering) to built-in text inputs.'
+                }
+              }
+            ]
+          }
+        ]
+      },
       {
         id: 'v9-0-0',
         title: { ko: 'v9.0.0 (5 MiB Frontier) — 값 타입 · 패턴 2.0 · 트레이트/연산자 · SMT 2.0 · -j 병렬 · DWARF5/PDB · snc lint · LSP 3.0', en: 'v9.0.0 (5 MiB Frontier) — Value Types, Pattern 2.0, Traits/Ops, SMT 2.0, -j Parallel, DWARF5/PDB, snc lint & LSP 3.0' },
