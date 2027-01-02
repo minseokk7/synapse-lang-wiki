@@ -81,7 +81,7 @@ pub fn main() -> i64 effects { io, mem } {
   return 0;
 }`,
       rightLines: [
-        { text: '; snc v9.0.0 (5 MiB Frontier) --release (Direct PE32+ / ELF64 — 0 LLVM)', tone: 'cm' },
+        { text: '; snc v9.0.1 (5 MiB Frontier) --release (Direct PE32+ / ELF64 — 0 LLVM)', tone: 'cm' },
         { text: 'vmulsd      xmm3, xmm0, xmm0   ; dx*dx (0-spill)', tone: 'hot' },
         { text: 'vfmadd231sd xmm3, xmm1, xmm1   ; + dy*dy (FMA3)', tone: 'hot' },
         { text: 'vfmadd231sd xmm3, xmm2, xmm2   ; + dz*dz (FMA3)', tone: 'hot' },

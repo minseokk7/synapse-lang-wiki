@@ -40,8 +40,8 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     decimals: 2,
     suffix: ' MiB',
     detail: {
-      ko: 'v9.0.0 (5 MiB Frontier) · AOT + VM + SMT 2.0 + fmt/lint/box',
-      en: 'v9.0.0 (5 MiB Frontier) · AOT + VM + SMT 2.0 + fmt/lint/box'
+      ko: 'v9.0.1 (5 MiB Frontier) · AOT + VM + SMT 2.0 + fmt/lint/box',
+      en: 'v9.0.1 (5 MiB Frontier) · AOT + VM + SMT 2.0 + fmt/lint/box'
     }
   },
   {

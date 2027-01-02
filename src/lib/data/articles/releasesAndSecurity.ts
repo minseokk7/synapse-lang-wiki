@@ -10,13 +10,14 @@ export const RELEASES_AND_SECURITY_ARTICLES: readonly WikiArticle[] = [
       en: 'Release Notes & Version Timeline (v5.3 – v9.0.1)'
     },
     summary: {
-      ko: 'Synapse Lang(snc)의 최신 메이저 릴리즈(v9.0.0 5 MiB Frontier — 2.18 MiB 단일 바이너리, 값 타입/패턴 2.0/튜플, 트레이트 기본 메서드/연산자 오버로딩/Iterator, 64-캡처 FnMut/String, 0-Shell -j 병렬 & b7 캐시, SMT 2.0 옥타곤, 네이티브 DWARF5/PDB, snc lint, 워크스페이스 LSP 3.0)부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.',
-      en: 'Chronological changelog of verified Synapse Lang (snc) milestones through v9.0.0 (5 MiB Frontier — 2.18 MiB binary, value types, Pattern Matching 2.0 & tuples, trait defaults/operators/Iterator, 64-capture FnMut & String, zero-shell -j parallel + b7 cache, SMT 2.0 Octagon + auto-invariants, native DWARF5/PDB, snc lint, and Workspace LSP 3.0).'
+      ko: 'Synapse Lang(snc)의 최신 패치 릴리즈(v9.0.1 — BUG-01~05 수정, 2.18 MiB 단일 바이너리) 및 v9.0.0 5 MiB Frontier부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.',
+      en: 'Chronological changelog of verified Synapse Lang (snc) milestones through v9.0.1 (BUG-01..05 compiler & Zero-WebView UI patch on the 2.18 MiB 5 MiB Frontier binary) back to v5.3.'
     },
     keywords: [
       'changelog',
       'release',
       'releases',
+      'v9.0.1',
       'v9.0.0',
       'v8.0.0',
       'lts',
@@ -311,10 +312,10 @@ powershell -File scripts/sec_audit.ps1 -Strict -FuzzCases 100`
             columns: [
               { label: { ko: '계층', en: 'Layer' } },
               { label: { ko: '도구 / 검증 대상', en: 'Tool & Scope' } },
-              { label: { ko: 'v9.0.0 통과 기준', en: 'v9.0.0 Pass Gate' } }
+              { label: { ko: 'v9.0.1 통과 기준', en: 'v9.0.1 Pass Gate' } }
             ],
             rows: [
-              ['1–2. 내부 정적 검증', '`snc verify --strict --forbid-unsafe` · `sn-sec`', { ko: '1,158 fns `smt=0` · 196소스+2바이너리 오류/경고 0건', en: '1,158 fns `smt=0`, 0 errors / 0 warnings across 196 files + 2 bins' }],
+              ['1–2. 내부 정적 검증', '`snc verify --strict --forbid-unsafe` · `sn-sec`', { ko: '1,372 fns `smt=0` · 전체 소스+바이너리 오류/경고 0건', en: '1,372 fns `smt=0`, 0 errors / 0 warnings across all sources + bins' }],
               ['3–4. 퍼징 · 품질 래칫', '`sec_fuzz.py`(4트랙) · `ratchet_gate.py`', { ko: '프론트엔드/VM 탈출/`.snb`/WASM 퍼징 0실패 · 0-VEX · 0B 블로트', en: '0 fuzz failures across 4 tracks · 0-VEX · 0 B unused bloat' }],
               ['5–6. 이중 검증 · 바이너리', '`dual_verify.py` · `pefile` · `wasm-tools` + `wasmtime`', { ko: '`.snmir` v2 35케이스 괴리 0 · PE `rwx=[] NX=True ASLR=True`', en: '0 dual-verifier divergences · PE `rwx=[] NX=True ASLR=True`' }],
               ['7–10. 공급망 · 시크릿', '`gitleaks` · `osv-scanner` · `cargo-audit/deny` · `bun audit` · SLSA 고정 시드', { ko: '전체 Git 이력 시크릿 0건 · 취약점 0건 · 외부 크레이트 0개', en: '0 git secret leaks · 0 CVEs · 0 external Rust crates · SLSA pinned seed' }]
