@@ -419,12 +419,12 @@ export const ARTICLE_METAS: readonly ArticleMeta[] = [
     "slug": "changelog",
     "category": "reference",
     "title": {
-      "ko": "릴리즈 노트 & 버전 타임라인 (v5.3 – v9.0.1)",
-      "en": "Release Notes & Version Timeline (v5.3 – v9.0.1)"
+      "ko": "릴리즈 노트 & 버전 타임라인 (v5.3 – v9.1.0)",
+      "en": "Release Notes & Version Timeline (v5.3 – v9.1.0)"
     },
     "summary": {
-      "ko": "Synapse Lang(snc)의 최신 패치 릴리즈(v9.0.1 — BUG-01~05 수정, 2.18 MiB 단일 바이너리) 및 v9.0.0 5 MiB Frontier부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.",
-      "en": "Chronological changelog of verified Synapse Lang (snc) milestones through v9.0.1 (BUG-01..05 compiler & Zero-WebView UI patch on the 2.18 MiB 5 MiB Frontier binary) back to v5.3."
+      "ko": "Synapse Lang(snc)의 최신 릴리즈(v9.1.0 — 1급 106-bit F128 & 전 코드베이스 하드닝, 2.30 MiB 단일 바이너리)부터 v9.0.0 5 MiB Frontier 및 v5.3까지의 검증된 아티팩트 변화를 정리합니다.",
+      "en": "Chronological changelog of verified Synapse Lang (snc) milestones through v9.1.0 (First-Class 106-bit F128 & Full-Codebase Hardening on the 2.30 MiB 5 MiB Frontier binary) back to v5.3."
     }
   }
 ] as const;

@@ -25,7 +25,8 @@
       'std.provide',
       'std.prop',
       'std.verify',
-      'std.async_rt'
+      'std.async_rt',
+      'std.f128'
     ] as readonly string[],
     dspUiModuleName: 'dsp_ui'
   } as const;

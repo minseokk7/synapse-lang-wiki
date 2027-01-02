@@ -36,19 +36,19 @@ export const HOME_KPI_METRICS: readonly HeroKpiMetric[] = [
     id: 'binary-size',
     figCode: 'FIG. 01',
     label: { ko: '단일 바이너리', en: 'Single Binary' },
-    targetValue: 2.18,
+    targetValue: 2.30,
     decimals: 2,
     suffix: ' MiB',
     detail: {
-      ko: 'v9.0.1 (5 MiB Frontier) · AOT + VM + SMT 2.0 + fmt/lint/box',
-      en: 'v9.0.1 (5 MiB Frontier) · AOT + VM + SMT 2.0 + fmt/lint/box'
+      ko: 'v9.1.0 (5 MiB Frontier) · 106-bit F128 + AOT + VM + SMT 2.0',
+      en: 'v9.1.0 (5 MiB Frontier) · 106-bit F128 + AOT + VM + SMT 2.0'
     }
   },
   {
     id: 'tcb-audit',
     figCode: 'FIG. 02',
     label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' },
-    targetValue: 1372,
+    targetValue: 1442,
     decimals: 0,
     suffix: ' fns',
     detail: {
@@ -111,8 +111,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
       en: 'Direct 8-Target Machine Code Emission (Zero LLVM/Linker)'
     },
     desc: {
-      ko: 'Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, 바이트코드(.snb)까지 외부 툴체인 없이 2.18 MiB 단일 바이너리에서 직접 생성합니다.',
-      en: 'Emits Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, and .snb bytecode directly from one 2.18 MiB binary.'
+      ko: 'Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, 바이트코드(.snb)까지 외부 툴체인 없이 2.30 MiB 단일 바이너리에서 직접 생성합니다.',
+      en: 'Emits Windows PE32+/DLL, Linux Static PIE ELF64, ARM64 Linux/macOS, WebAssembly 1.0, and .snb bytecode directly from one 2.30 MiB binary.'
     },
     docSlug: 'cross-compile-deploy'
   },
@@ -140,8 +140,8 @@ export const SILICON_DIE_BLOCKS: readonly SiliconDieBlock[] = [
     share: '14%',
     spanClass: 'col-span-6 sm:col-span-2',
     name: { ko: 'Micro-TCB', en: 'Micro-TCB' },
-    sub: '1,372 fns · SMT 2.0',
-    badge: '1372 FNS · DUAL-VERIFY',
+    sub: '1,442 fns · SMT 2.0',
+    badge: '1442 FNS · DUAL-VERIFY',
     title: {
       ko: '독립 검증 커널 & 구체 반례 smtWitness',
       en: 'Independent Verification Kernel & Concrete smtWitness'

@@ -4,19 +4,21 @@ export const RELEASES_AND_SECURITY_ARTICLES: readonly WikiArticle[] = [
   {
     slug: 'changelog',
     category: 'reference',
-    badge: { ko: '릴리즈 히스토리 · v9.0.1', en: 'Release History · v9.0.1' },
+    badge: { ko: '릴리즈 히스토리 · v9.1.0', en: 'Release History · v9.1.0' },
     title: {
-      ko: '릴리즈 노트 & 버전 타임라인 (v5.3 – v9.0.1)',
-      en: 'Release Notes & Version Timeline (v5.3 – v9.0.1)'
+      ko: '릴리즈 노트 & 버전 타임라인 (v5.3 – v9.1.0)',
+      en: 'Release Notes & Version Timeline (v5.3 – v9.1.0)'
     },
     summary: {
-      ko: 'Synapse Lang(snc)의 최신 패치 릴리즈(v9.0.1 — BUG-01~05 수정, 2.18 MiB 단일 바이너리) 및 v9.0.0 5 MiB Frontier부터 v5.3까지의 검증된 아티팩트 변화를 정리합니다.',
-      en: 'Chronological changelog of verified Synapse Lang (snc) milestones through v9.0.1 (BUG-01..05 compiler & Zero-WebView UI patch on the 2.18 MiB 5 MiB Frontier binary) back to v5.3.'
+      ko: 'Synapse Lang(snc)의 최신 릴리즈(v9.1.0 — 1급 106-bit F128 & 전 코드베이스 하드닝, 2.30 MiB 단일 바이너리)부터 v9.0.0 5 MiB Frontier 및 v5.3까지의 검증된 아티팩트 변화를 정리합니다.',
+      en: 'Chronological changelog of verified Synapse Lang (snc) milestones through v9.1.0 (First-Class 106-bit F128 & Full-Codebase Hardening on the 2.30 MiB 5 MiB Frontier binary) back to v5.3.'
     },
     keywords: [
       'changelog',
       'release',
       'releases',
+      'v9.1.0',
+      'f128',
       'v9.0.1',
       'v9.0.0',
       'v8.0.0',
@@ -30,6 +32,56 @@ export const RELEASES_AND_SECURITY_ARTICLES: readonly WikiArticle[] = [
       '변경 이력'
     ],
     sections: [
+      {
+        id: 'v9-1-0',
+        title: { ko: 'v9.1.0 — 1급 106-bit F128 4배정밀도 & 전 코드베이스 하드닝 (Track A–D)', en: 'v9.1.0 — First-Class 106-bit F128 Quad-Precision & Full-Codebase Hardening (Tracks A–D)' },
+        blocks: [
+          {
+            kind: 'callout',
+            tone: 'info',
+            title: { ko: 'v9.1.0 — 2.30 MiB 단일 바이너리 · 2.70 MiB 여유 · 1,442 fns smt=0', en: 'v9.1.0 — 2.30 MiB Single Binary (2.70 MiB Headroom) · 1,442 fns smt=0' },
+            body: {
+              ko: 'Track A(1급 106-bit `#[value] F128` · IEEE-754 `std.math` 완전 교정 · AVX2 AutoVec/백엔드/프론트엔드 하드닝), Track B(SMT 2.0 건전성 · 보안 태그 · `sn-sec v9.1.0`/`fmt`/`lint`/`lsp`/`dwarf`), Track C(69/69 크로스플랫폼 `std/` 무스텁 & 혼합 실수 FFI · Seccomp-BPF 24/26), Track D(브라우저 WASM `v9.1` 패리티 · Rust Dual-TCB 실수 MIR · `std/` v9.0 현대화)를 단일 `2.30 MiB` (`2,407,936 B`) 3-Stage 고정점 바이너리에 통합했습니다.',
+              en: 'Unifies Track A (first-class 106-bit #[value] F128, full IEEE-754 std.math fixes, AVX2 AutoVec/codegen/frontend hardening), Track B (SMT 2.0 soundness, Secret/Tainted bypass closure, sn-sec v9.1.0 & fmt/lint/lsp/dwarf), Track C (69/69 cross-platform std/ parity with zero-stub WASAPI/CoreAudio/ALSA & X11/Cocoa/Win32, mixed float FFI, Seccomp-BPF 24/26), and Track D (v9.1 Browser WASM Playground parity, Rust Dual-TCB float MIR, and std/ v9.0 modernization) in one 2.30 MiB (2,407,936 B) 3-Stage Fixed Point binary.'
+            }
+          },
+          {
+            kind: 'metrics',
+            items: [
+              { label: { ko: '단일 바이너리', en: 'Single Binary' }, value: '2.30 MiB', detail: { ko: '2,407,936 B · 5 MiB 상한 대비 2.70 MiB 여유', en: '2,407,936 B · 2.70 MiB under 5 MiB cap' }, accent: 'amber' },
+              { label: { ko: 'Micro-TCB 감사', en: 'Micro-TCB Audit' }, value: '1,442 fns', detail: { ko: 'unsafe 0 · smt 0 · O3 폴백 0', en: '0 unsafe · 0 smt · 0 O3 fallbacks' }, accent: 'green' },
+              { label: { ko: '표준 & 이중 검증', en: 'Stdlib & Dual-Verify' }, value: '69/69 · 104 VM', detail: { ko: '69/69 std 린트/검증 0경고 · Dual 35/35 괴리 0', en: '69/69 std strict 0 warnings · 35/35 Dual 0 diff' }, accent: 'blue' },
+              { label: { ko: 'WASM v9.1 패리티', en: 'WASM v9.1 Parity' }, value: '571.8 KiB', detail: { ko: '585,560 B · 0 외부크레이트 · 23/23 PASS', en: '585,560 B · 0 external crates · 23/23 PASS' }, accent: 'green' }
+            ]
+          },
+          {
+            kind: 'list',
+            items: [
+              {
+                lead: { ko: 'Track A — 1급 106-bit `#[value] F128`, IEEE-754 `std.math` & 코드젠 하드닝', en: 'Track A — First-Class 106-bit `#[value] F128`, IEEE-754 `std.math` & Codegen Hardening' },
+                text: {
+                  ko: '34자리 `_f128`·과학적 표기 리터럴, 0-힙 `#[value] F128` 연산자·`Display` 오버로딩과 5-타겟(x64 FMA3/SSE2 · ARM64 `FMADD` · WASM · VM) Double-Double 런타임을 탑재하고, `std/math.sn`(`f64_exp` Horner 상수항 복구 등) IEEE-754 경계값, AVX2 AutoVec, 백엔드 레지스터·프론트엔드 동적 버퍼를 전면 교정했습니다.',
+                  en: 'Added 34-digit _f128 & scientific literals, zero-heap #[value] F128 operator/Display overloading across 5 targets (x64 FMA3/SSE2, ARM64 FMADD, WASM, VM), fixed IEEE-754 std/math.sn edge cases (including f64_exp Horner constant term), and hardened AVX2 AutoVec, backend spilling, and frontend sbuf_* buffers.'
+                }
+              },
+              {
+                lead: { ko: 'Track B & C — SMT 2.0/보안 하드닝 · 69/69 크로스플랫폼 `std/` 무스텁 완성', en: 'Track B & C — SMT 2.0 & Security Hardening + 69/69 Cross-Platform `std/` Zero-Stub Parity' },
+                text: {
+                  ko: 'SMT 2.0 `f64 /`·`#[total]` 종료성 검사와 `Secret`/`Tainted` 이펙트 우회 차단을 강화하고 `sn-sec v9.1.0` 및 `fmt`/`lint`/`lsp`/`dwarf`를 하드닝했습니다. WASAPI/CoreAudio/ALSA 오디오와 X11/Cocoa/Win32 UI 스텁을 제거하고 혼합 정수+실수 FFI(`dll_call_i2f1`/`dll_call_i2f64`), Linux Seccomp-BPF `24`/`26` 확장, 표준 `FNV-64`(`0xCBF29CE484222325`) + RFC 8032 Ed25519 재서명을 완료해 69/69 `std/*.sn` 엄격 검증·린트 0경고를 달성했습니다.',
+                  en: 'Hardened SMT 2.0 division/termination checks, Secret/Tainted effect enforcement, sn-sec v9.1.0, and fmt/lint/lsp/dwarf. Eliminated WASAPI/CoreAudio/ALSA audio & X11/Cocoa/Win32 UI stubs, added mixed int+float FFI (dll_call_i2f1/dll_call_i2f64), expanded Linux Seccomp-BPF filters (24/26), standardized FNV-64 with RFC 8032 Ed25519 verification, and achieved 69/69 std/*.sn strict verify + 0-warning lint.'
+                }
+              },
+              {
+                lead: { ko: 'Track D — 브라우저 WASM `v9.1` 패리티 · Rust Dual-TCB 실수 MIR · `std/` v9.0 현대화', en: 'Track D — Browser WASM `v9.1` Parity, Rust Dual-TCB Float MIR & `std/` v9.0 Modernization' },
+                text: {
+                  ko: '브라우저 WASM Playground(`585,560 B`, 0 외부크레이트)에 1급 튜플·패턴 매칭 2.0·연산자/`Display` 오버로딩·1급 `String`·`FnMut`·`Iterator`·106-bit `F128`을 탑재하고(`23/23` PASS), Rust Dual-TCB 전 크레이트에 네이티브 `f64` MIR을 추가(`35/35` 괴리 0)했으며 `std/float`·`std/iter`·`std/slice`·`std/str`·`std/option`·`std/result`를 v9.0 값 타입 기준으로 현대화했습니다.',
+                  en: 'Delivered full v9.0/v9.1 feature parity in the 0-crate Browser WASM Playground (585,560 B, 23/23 tests PASS: tuples, Pattern 2.0, operators/Display, String, FnMut, Iterator, 106-bit F128), added native f64 MIR across all Rust Dual-TCB crates (35/35 Dual-Verify, 0 divergences), and modernized std/float, iter, slice, str, option, and result with zero-heap #[value] types.'
+                }
+              }
+            ]
+          }
+        ]
+      },
       {
         id: 'v9-0-1',
         title: { ko: 'v9.0.1 — 실전 GUI & 컴파일러 5대 버그 패치 (BUG-01 ~ BUG-05)', en: 'v9.0.1 — Production GUI & Compiler 5-Bug Patch (BUG-01 ~ BUG-05)' },
@@ -312,10 +364,10 @@ powershell -File scripts/sec_audit.ps1 -Strict -FuzzCases 100`
             columns: [
               { label: { ko: '계층', en: 'Layer' } },
               { label: { ko: '도구 / 검증 대상', en: 'Tool & Scope' } },
-              { label: { ko: 'v9.0.1 통과 기준', en: 'v9.0.1 Pass Gate' } }
+              { label: { ko: 'v9.1.0 통과 기준', en: 'v9.1.0 Pass Gate' } }
             ],
             rows: [
-              ['1–2. 내부 정적 검증', '`snc verify --strict --forbid-unsafe` · `sn-sec`', { ko: '1,372 fns `smt=0` · 전체 소스+바이너리 오류/경고 0건', en: '1,372 fns `smt=0`, 0 errors / 0 warnings across all sources + bins' }],
+              ['1–2. 내부 정적 검증', '`snc verify --strict --forbid-unsafe` · `sn-sec`', { ko: '1,442 fns `smt=0` · 69/69 `std/` 0경고 · 전체 소스+바이너리 오류 0건', en: '1,442 fns `smt=0`, 69/69 `std/` 0 warnings, 0 errors across all sources + bins' }],
               ['3–4. 퍼징 · 품질 래칫', '`sec_fuzz.py`(4트랙) · `ratchet_gate.py`', { ko: '프론트엔드/VM 탈출/`.snb`/WASM 퍼징 0실패 · 0-VEX · 0B 블로트', en: '0 fuzz failures across 4 tracks · 0-VEX · 0 B unused bloat' }],
               ['5–6. 이중 검증 · 바이너리', '`dual_verify.py` · `pefile` · `wasm-tools` + `wasmtime`', { ko: '`.snmir` v2 35케이스 괴리 0 · PE `rwx=[] NX=True ASLR=True`', en: '0 dual-verifier divergences · PE `rwx=[] NX=True ASLR=True`' }],
               ['7–10. 공급망 · 시크릿', '`gitleaks` · `osv-scanner` · `cargo-audit/deny` · `bun audit` · SLSA 고정 시드', { ko: '전체 Git 이력 시크릿 0건 · 취약점 0건 · 외부 크레이트 0개', en: '0 git secret leaks · 0 CVEs · 0 external Rust crates · SLSA pinned seed' }]

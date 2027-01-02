@@ -400,16 +400,16 @@ function buildLlmsTxt(): string {
     (ch) => `- [Chapter ${ch.number}: ${ch.title.en}](${origin}/learn/${ch.slug}): ${ch.summary.en}`
   ).join('\n');
 
-  return `# Synapse Lang (snc) v9.0.1 (5 MiB Frontier)
+  return `# Synapse Lang (snc) v9.1.0 (5 MiB Frontier — Quad-Precision F128 & Hardening)
 
-> Zero-dependency, self-hosting systems programming language (.sn) uniting an SSA-O3 native AOT compiler, production bytecode VM interpreter (--vm / --sandbox), value types & Pattern Matching 2.0, traits/operators/Iterator, 64-capture FnMut & String, zero-shell -j parallel CLI & b7 cache, SMT 2.0 Octagon + auto-invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt / lint / box, Workspace LSP 3.0, live DAP debugger, pure .sn security scanner (sn-sec), and Dual-Implementation Micro-TCB verification (.snmir v2) in one 2.18 MiB binary.
+> Zero-dependency, self-hosting systems programming language (.sn) uniting an SSA-O3 native AOT compiler, production bytecode VM interpreter (--vm / --sandbox), first-class 106-bit F128 & IEEE-754 math, value types & Pattern Matching 2.0, traits/operators/Iterator, 64-capture FnMut & String, zero-shell -j parallel CLI & b7 cache, SMT 2.0 Octagon + auto-invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt / lint / box, Workspace LSP 3.0, live DAP debugger, pure .sn security scanner (sn-sec v9.1.0), and Dual-Implementation Micro-TCB verification (.snmir v2) in one 2.30 MiB binary.
 > Disambiguation: Official project by synapse-sn (https://github.com/synapse-sn/synapse-lang). Not affiliated with Microsoft Azure Synapse Analytics.
 
-## Key Facts (v9.0.0 — 5 MiB Frontier)
-- Single binary: 2.18 MiB (2,289,152 B — 2.82 MiB under the 5 MiB ceiling), 3-Stage Fixed Point (Stage2 == Stage3), 0 external dependencies (no LLVM, MSVC, GCC, or Rust toolchain needed).
-- Micro-TCB self-verification: 1,372 functions, 0 unsafe, 0 SMT errors (--strict --forbid-unsafe), cross-verified against 352-line 0-dep Rust sn-core via .snmir v2.
-- Standard library: ${STD_MODULES.length} std/*.sn modules + dsp_ui (${totalFns} public APIs), including value-stride Vec<T>/ValOption<T>/ValResult<T, E>, Map<K, V>, std.container, 0-shell std.https_posix, std.regex, std.time, std.fs_ext, std.sqlite, std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI.
-- Language & Tooling (v9.0.0): value structs/enums/Vec<T>, first-class tuples & Pattern Matching 2.0, default trait methods + operator/Display/Iterator overloading, 64-capture FnMut closures & String, unified HIR & #[packed], zero-shell -j parallel CLI + b7 function-level SMT cache, SMT 2.0 Octagon + auto loop invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt (import sort), snc lint (L01–L05 --fix), snc box, and Workspace LSP 3.0.
+## Key Facts (v9.1.0 — 5 MiB Frontier)
+- Single binary: 2.30 MiB (2,407,936 B — 2.70 MiB under the 5 MiB ceiling), 3-Stage Fixed Point (Stage2 == Stage3), 0 external dependencies (no LLVM, MSVC, GCC, or Rust toolchain needed).
+- Micro-TCB self-verification: 1,442 functions, 0 unsafe, 0 SMT errors (--strict --forbid-unsafe), cross-verified against 0-dep Rust sn-core via .snmir v2 (35/35 cases, 0 divergences).
+- Standard library: ${STD_MODULES.length} std/*.sn modules + dsp_ui (${totalFns} public APIs, 69/69 strict verify + 0-warning lint), including 106-bit std.f128, IEEE-754 std.math, value-stride Vec<T>/ValOption<T>/ValResult<T, E>, Map<K, V>, std.container (Seccomp-BPF 24/26), 0-shell std.https_posix, std.regex, std.time, std.fs_ext, std.sqlite (mixed float FFI), zero-stub std.audio (WASAPI/CoreAudio/ALSA), and Zero-WebView UI (Win32/Cocoa/X11).
+- Language & Tooling (v9.1.0): first-class 106-bit #[value] F128 + 34-digit _f128 literals across 5 targets, value structs/enums/Vec<T>, first-class tuples & Pattern Matching 2.0, default trait methods + operator/Display/Iterator overloading, 64-capture FnMut closures & String, unified HIR & #[packed], zero-shell -j parallel CLI + b7 function-level SMT cache, SMT 2.0 Octagon + auto loop invariants, native DWARF v5 / MSF 7.0 PDB, snc fmt (import sort), snc lint (L01–L05 --fix), snc box, Workspace LSP 3.0, and v9.1 Browser WASM Playground (571.8 KiB, 0 external crates).
 - Diagnostics: ${ERROR_CODES.length} static/security codes (E10–E104), including Generics v2 where bounds (E102), explicit 'a lifetimes (E103), and strict Trait/0-Leak dyn Trait contracts (E104).
 - Performance: Beats rustc -O3 on both fannkuch-redux (147.7 ms, 5.6 KB) and n-body (170.5 ms, 8.7 KB); 0-VEX SSE2 fallback audited.
 
@@ -444,7 +444,7 @@ function buildLlmsFullTxt(): string {
     })
     .join('\n\n');
 
-  return `# Synapse Lang (snc) v9.0.1 (5 MiB Frontier) — Full Machine-Readable Reference
+  return `# Synapse Lang (snc) v9.1.0 (5 MiB Frontier — Quad-Precision F128 & Hardening) — Full Machine-Readable Reference
 Canonical: ${origin}
 Repository: ${SITE_CONFIG.links.github}
 Stdlib Modules: ${STD_MODULES.length} std/*.sn + dsp_ui (${totalFns} public APIs)
@@ -456,10 +456,10 @@ Diagnostics: ${ERROR_CODES.length} codes (E10–E104)
 - Effects: explicit capability sets (\`pure\`, \`io\`, \`mem\`, \`fs_read\`, \`fs_write\`, \`shell\`, \`ffi\`, \`gc\`, user \`effect\`). Undeclared call fails with E47.
 - Contracts & Proofs: \`requires { ... }\`, \`ensures { ... }\`, \`invariant { ... }\`, \`decreases { ... }\`, \`prove { ... }\`, \`#[never_panics]\`, \`#[total]\`.
 - Ownership (OWN-ISLAND 5-tier): \`let own p = mem_alloc(n);\` (Tier 1), \`island\` / \`region\` (Tier 2), \`cslab\`/\`gcdom\` with \`effects { gc }\` (Tier 3), \`island_freeze()\` (Tier 4), \`Secret<T>\` / \`Tainted<T>\` information-flow & constant-time checks (E81/E82/E88).
-- Language Core (v7.0–v9.0): multi-pass Generics v2 (\`where T: Trait\` E102), explicit \`'a\` lifetimes (E103), 0-leak \`dyn Trait\` (E104), value structs/enums/\`Vec<T>\`/\`ValOption\`/\`ValResult\`, first-class tuples & Pattern Matching 2.0 (OR/range/guard/nested), default trait methods + operator/\`Display\`/\`Iterator\` overloading, 64-capture \`FnMut\` closures & \`String\`, unified HIR expression \`if\`/\`match\` + nested \`f"..."\` (E82 Secret-safe), and \`#[packed]\` layout intrinsics.
+- Language Core (v7.0–v9.1): first-class 106-bit \`#[value] F128\` & 34-digit \`_f128\` literals across 5 targets, multi-pass Generics v2 (\`where T: Trait\` E102), explicit \`'a\` lifetimes (E103), 0-leak \`dyn Trait\` (E104), value structs/enums/\`Vec<T>\`/\`ValOption\`/\`ValResult\`, first-class tuples & Pattern Matching 2.0 (OR/range/guard/nested), default trait methods + operator/\`Display\`/\`Iterator\` overloading, 64-capture \`FnMut\` closures & \`String\`, unified HIR expression \`if\`/\`match\` + nested \`f"..."\` (E82 Secret-safe), and \`#[packed]\` layout intrinsics.
 - Algebraic Effects & CTFE: \`effect\`, \`eff fn\`, \`perform\`, \`handle ... with ...\`, \`resume\`/\`resume_clone\`/\`abort\` (E97–E99); \`const fn\` & \`const_table(N, f)\` (E100–E101).
 
-## 2. Essential CLI Commands (snc v9.0.0 — 5 MiB Frontier)
+## 2. Essential CLI Commands (snc v9.1.0 — 5 MiB Frontier)
 - \`snc verify <file.sn> --strict --forbid-unsafe [--incremental] [--emit-snmir out.snmir] [--json]\`
 - \`snc run <file.sn> --vm | --sandbox --leak-fail [--check-ct] [--seed N]\`
 - \`snc build <file.sn> --release [--debug] [--cpu avx2|sse2] [--hardened] [-j N] [--target native|native-dll|elf64|elf64-dyn|arm64-linux|arm64-macos|wasm|bytecode] [--emit-wit] -o <out>\`
@@ -481,6 +481,12 @@ ${stdSections}
 function buildFeedXml(): string {
   const origin = SITE_CONFIG.canonicalOrigin;
   const entries = [
+    {
+      version: 'v9.1.0',
+      date: '2027-01-02T11:00:00Z',
+      title: 'Synapse Lang v9.1.0 — First-Class 106-bit F128 Quad-Precision & Full-Codebase Hardening (2.30 MiB, 1,442 fns, 69/69 std, WASM v9.1)',
+      summary: 'Unified 4-track hardening & precision release (2.30 MiB / 2,407,936 B, 1,442 fns | smt=0 | 0 O3 fallbacks): first-class 106-bit #[value] F128 with 34-digit _f128 literals across 5 targets, full IEEE-754 std.math fixes, SMT 2.0 & compiler/toolchain security hardening (sn-sec v9.1.0), 69/69 cross-platform std/ zero-stub parity (WASAPI/CoreAudio/ALSA, X11/Cocoa/Win32, mixed float FFI, Seccomp-BPF 24/26), and v9.1 Browser WASM Playground (571.8 KiB) + Rust Dual-TCB float MIR parity.'
+    },
     {
       version: 'v9.0.1',
       date: '2027-01-01T06:00:00Z',

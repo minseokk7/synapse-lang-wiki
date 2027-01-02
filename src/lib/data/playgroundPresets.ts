@@ -57,6 +57,79 @@ pub fn main() -> i64 effects { io, mem } {
 }`
   },
   {
+    id: 'v91-f128-parity',
+    label: { ko: 'v9.1 106-bit F128 · 튜플 · 패턴 2.0 · FnMut', en: 'v9.1 106-bit F128 · Tuples · Pattern 2.0' },
+    description: {
+      ko: 'v9.1.0 브라우저 WASM 패리티: 34자리 _f128 리터럴·106-bit Double-Double F128 정밀 연산, 1급 튜플, 패턴 매칭 2.0(OR/범위/가드), 연산자·Display 오버로딩, FnMut 가변 캡처 및 1급 String을 브라우저에서 즉시 실행합니다.',
+      en: 'v9.1.0 browser WASM parity: 34-digit _f128 literals & 106-bit Double-Double F128 math, first-class tuples, Pattern Matching 2.0 (OR/range/guard), operator & Display overloading, FnMut captures, and first-class String.'
+    },
+    defaultMode: 'run',
+    code: `// Synapse Lang v9.1.0 — 106-bit F128 Quad-Precision & v9.1 WASM 패리티 쇼케이스
+trait Scale {
+  fn magnitude_sq(self: Self) -> i64 effects { pure };
+  fn doubled(self: Self) -> i64 effects { pure } {
+    return self.magnitude_sq() * 2;
+  }
+}
+
+struct Vec2 { x: i64, y: i64 }
+
+impl Scale for Vec2 {
+  fn magnitude_sq(self: Vec2) -> i64 effects { pure } {
+    return self.x * self.x + self.y * self.y;
+  }
+}
+
+impl Add for Vec2 {
+  fn add(self: Vec2, rhs: Vec2) -> Vec2 effects { pure } {
+    return Vec2 { x: self.x + rhs.x, y: self.y + rhs.y };
+  }
+}
+
+impl Display for Vec2 {
+  fn fmt(self: Vec2) -> str effects { pure } {
+    return f"({self.x}, {self.y})";
+  }
+}
+
+pub fn main() -> i64 effects { io, mem } {
+  // 1) 106-bit Double-Double F128 (f64는 1e16 + 1.0 - 1e16 == 0.0으로 소실되지만 F128은 정확히 1.0 유지!)
+  let big = 10000000000000000.0_f128;
+  let survived = (big + 1.0_f128) - big;
+  assert((survived - 1.0_f128).abs().to_f64() < 1e-30);
+
+  let pi = 3.1415926535897932384626433832795_f128;
+  let sqrt2 = F128::from_i64(2).sqrt();
+  assert((pi - F128::pi()).abs().to_f64() < 1e-30);
+  assert((sqrt2 * sqrt2 - F128::from_i64(2)).abs().to_f64() < 1e-29);
+
+  // 2) 1급 튜플 구조 분해 + 패턴 매칭 2.0 (OR / 범위 / 가드)
+  let mut pair = (10, 32);
+  pair.0 = 12;
+  let (a, b) = pair;
+  let tier = match a + b {
+    1 | 2 => "tiny",
+    40..=50 if a == 12 => "frontier-ok",
+    _ => "other",
+  };
+  assert(tier == "frontier-ok");
+
+  // 3) 연산자 오버로딩 + Display + 트레이트 기본 메서드 + FnMut 가변 캡처 + 1급 String
+  let sum_v = Vec2 { x: 3, y: 4 } + Vec2 { x: 5, y: 6 };
+  let mut acc = 0;
+  let mut bump = |d: i64| { acc = acc + d; acc };
+  assert(bump(sum_v.doubled()) == 328);
+  let label = String::from("Synapse") + " v9.1.0";
+  assert(label.contains("9.1.0"));
+
+  println(f"{label} | tier={tier} | vec={sum_v}");
+  println(f"F128 pi    = {pi}");
+  println(f"F128 sqrt2 = {sqrt2}");
+  println(f"F128 (1e16 + 1) - 1e16 = {survived}");
+  return 0;
+}`
+  },
+  {
     id: 'smt-security',
     label: { ko: 'SMT 계약 · Secret/Tainted', en: 'SMT · Secret/Tainted' },
     description: {

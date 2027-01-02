@@ -3,10 +3,17 @@
   <id>https://sn.minseok.online/feed.xml</id>
   <title>Synapse Lang (snc) Releases</title>
   <subtitle>Official releases for Synapse Lang — Zero-Dependency Self-Hosting Systems Programming Language</subtitle>
-  <updated>2027-01-01T06:00:00Z</updated>
+  <updated>2027-01-02T11:00:00Z</updated>
   <link rel="self" href="https://sn.minseok.online/feed.xml" />
   <link rel="alternate" href="https://sn.minseok.online/docs/changelog" />
   <author><name>Synapse Lang Team (synapse-sn)</name></author>
+  <entry>
+    <id>tag:sn.minseok.online,2026:release:v9.1.0</id>
+    <title>Synapse Lang v9.1.0 — First-Class 106-bit F128 Quad-Precision &amp; Full-Codebase Hardening (2.30 MiB, 1,442 fns, 69/69 std, WASM v9.1)</title>
+    <updated>2027-01-02T11:00:00Z</updated>
+    <link rel="alternate" href="https://github.com/synapse-sn/synapse-lang/releases/tag/v9.1.0" />
+    <summary>Unified 4-track hardening &amp; precision release (2.30 MiB / 2,407,936 B, 1,442 fns | smt=0 | 0 O3 fallbacks): first-class 106-bit #[value] F128 with 34-digit _f128 literals across 5 targets, full IEEE-754 std.math fixes, SMT 2.0 &amp; compiler/toolchain security hardening (sn-sec v9.1.0), 69/69 cross-platform std/ zero-stub parity (WASAPI/CoreAudio/ALSA, X11/Cocoa/Win32, mixed float FFI, Seccomp-BPF 24/26), and v9.1 Browser WASM Playground (571.8 KiB) + Rust Dual-TCB float MIR parity.</summary>
+  </entry>
   <entry>
     <id>tag:sn.minseok.online,2026:release:v9.0.1</id>
     <title>Synapse Lang v9.0.1 — Compiler clos_str &amp; Zero-WebView UI Bugfix Patch (BUG-01..05)</title>

@@ -35,7 +35,7 @@
     { id: 'linux', label: 'Linux / macOS', sub: 'x64 · ARM64 · Silicon' },
     { id: 'bun', label: 'Bun / npm', sub: 'bun add -g synapse-lang' },
     { id: 'scoop', label: 'Scoop', sub: 'Windows Bucket' },
-    { id: 'winget', label: 'WinGet', sub: 'v9.0.1 매니페스트' },
+    { id: 'winget', label: 'WinGet', sub: 'v9.1.0 매니페스트' },
     { id: 'vscode', label: 'VS Code / Open VSX', sub: 'LSP 3.0 + Live DAP' }
   ];
 </script>
@@ -169,16 +169,16 @@ snc --version`}
       {:else if activeTab === 'winget'}
         <CodeBlock
           lang="powershell"
-          filename="WinGet v9.0.1 Manifest (Windows)"
-          code={`# 공식 WinGet 9.0.1 매니페스트 검증 및 로컬 설치
+          filename="WinGet v9.1.0 Manifest (Windows)"
+          code={`# 공식 WinGet 9.1.0 매니페스트 검증 및 로컬 설치
 git clone --depth 1 https://github.com/synapse-sn/synapse-lang.git
-winget validate --manifest .\\synapse-lang\\packaging\\winget\\manifests\\s\\SynapseSN\\SynapseLang\\9.0.1
-winget install --manifest .\\synapse-lang\\packaging\\winget\\manifests\\s\\SynapseSN\\SynapseLang\\9.0.1`}
+winget validate --manifest .\\synapse-lang\\packaging\\winget\\manifests\\s\\SynapseSN\\SynapseLang\\9.1.0
+winget install --manifest .\\synapse-lang\\packaging\\winget\\manifests\\s\\SynapseSN\\SynapseLang\\9.1.0`}
         />
       {:else}
         <CodeBlock
           lang="bash"
-          filename="VS Code Marketplace & Open VSX (v9.0.1)"
+          filename="VS Code Marketplace & Open VSX (v9.1.0)"
           code={`# VS Code 공식 마켓플레이스 원클릭 설치 (synapse-sn.synapse-snc)
 code --install-extension synapse-sn.synapse-snc
 

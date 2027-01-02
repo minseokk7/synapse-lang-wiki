@@ -33,11 +33,11 @@
       note: { ko: '직접 범프 포인터 + RBP-less 프레임 + 콜드 침강 · Rust 아레나(329.4 ms) 49 ms 추월', en: 'Direct bump-pointer + RBP-less frame + cold sinking · beats Rust Arena (329.4 ms) by 49 ms' }
     },
     {
-      target: 'snc Self-Hosting (v9.0.0 Frontier)',
+      target: 'snc Self-Hosting (v9.1.0 Frontier)',
       binary: '4-Target Native Self-Hosting (Win/Lin/ARM64/macOS)',
-      size: '2.18 MiB',
-      time: '1.15 s',
-      note: { ko: 'Stage2 == Stage3 비트 동일 고정점 · 1,372 fns · O3 TV 폴백 0 · 값 타입 · 패턴 2.0 · SMT 2.0 · -j 병렬 · DWARF5/PDB · snc fmt/lint/box · 69 std/*', en: 'Stage2 == Stage3 bit-identical fixed point · 1,372 fns · 0 O3 TV fallbacks · value types · Pattern 2.0 · SMT 2.0 · -j parallel · DWARF5/PDB · snc fmt/lint/box · 69 std/*' }
+      size: '2.30 MiB',
+      time: '1.52 s',
+      note: { ko: 'Stage2 == Stage3 비트 동일 고정점 · 1,442 fns · O3 TV 폴백 0 · 106-bit F128 · IEEE-754 math · SMT 2.0 하드닝 · 69/69 std/*', en: 'Stage2 == Stage3 bit-identical fixed point · 1,442 fns · 0 O3 TV fallbacks · 106-bit F128 · IEEE-754 math · SMT 2.0 hardening · 69/69 std/*' }
     },
     {
       target: 'Production VM (--vm)',
